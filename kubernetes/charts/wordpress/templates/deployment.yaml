@@ -100,6 +100,10 @@ spec:
               # The image brings Akismet and Hello Dolly into every site; a site that wants Akismet
               # lists it in its values, and the loop puts it back.
               rm -rf plugins/akismet plugins/hello.php
+              # What it installs, for the metrics script beside the vulnerability check (README
+              # "Nightly updates"); emptied first, in case this container runs again.
+              mkdir -p mu-plugins/vulnerability-check
+              : > mu-plugins/vulnerability-check/installed.txt
               grep -v '^#' /config/plugins.txt | while read -r kind slug range; do
                 [ -n "$kind" ] || continue
                 # Without a version, downloads.wordpress.org serves the development version (trunk),
@@ -121,6 +125,7 @@ spec:
                 fi
                 echo "$kind $slug ${range:+$range -> }${version:-trunk}"
                 fetch "https://downloads.wordpress.org/$kind/$slug${version:+.$version}.zip" "${kind}s"
+                echo "$kind $slug ${version:-trunk}" >> mu-plugins/vulnerability-check/installed.txt
               done
               # Not on wordpress.org; the release zip has its files at the root.
               mkdir -p plugins/s3-uploads mu-plugins
@@ -134,11 +139,12 @@ spec:
               # where WPConsent is installed.
               cp /config/wpconsent-cache.php mu-plugins/
               # The daily vulnerability check and, in a directory of its own so WordPress does not
-              # load it, the script nginx's metrics port runs to report it (README "Vulnerability
-              # check").
+              # load them, the script nginx's metrics port runs to report it and, for its update
+              # check, this list and the range logic - php-fpm does not mount /config (README
+              # "Vulnerability check", "Nightly updates").
               cp /config/vulnerability-check.php mu-plugins/
-              mkdir -p mu-plugins/vulnerability-check
               cp /config/vulnerability-metrics.php mu-plugins/vulnerability-check/metrics.php
+              cp /config/plugins.txt /config/plugin-range.php mu-plugins/vulnerability-check/
               # "Delete data" for inactive plugins (README "Plugins"), its translations in a
               # directory of their own like the login's.
               cp /config/plugin-data.php mu-plugins/

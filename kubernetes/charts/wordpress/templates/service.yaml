@@ -11,3 +11,8 @@ spec:
       port: 80
       # Varnish when the page cache is on (values pageCache), nginx otherwise.
       targetPort: {{ if .Values.pageCache.enabled }}cache{{ else }}http{{ end }}
+    # php-fpm's figures and the vulnerability check's result, for the CronJob plugin-updates
+    # (cronjob-plugin-updates.yaml); Prometheus scrapes the pod directly.
+    - name: metrics
+      port: 9253
+      targetPort: metrics

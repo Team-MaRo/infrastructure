@@ -352,14 +352,16 @@ etcd members at once. All times are Europe/Zurich; the nodes' clocks stay on UTC
 | 03:30 + up to 15 min | OS updates (unattended-upgrades) |
 | 04:00-05:30 | reboots by kured, only where a kernel update asks for one |
 | 05:50 | pods moved back onto a node the reboots left empty (descheduler; moves pods, never touches a node - a moved single-replica site is down for minutes, so this stays in the night) |
+| 05:55 | WordPress sites restarted where a plugin or theme has a newer release its range allows and the running pod has not installed it - one the reboots or the descheduler restarted is not restarted again (CronJob `plugin-updates`, from the sites' own check at 00:45; restarts a pod, never touches a node - a rolling update of 1-2.5 minutes, the site stays up; a stuck rollout keeps the old pod serving) |
 
 Each window is described with its owner: etcd snapshots in
 [`kubernetes/clusters/prod/etcd-snapshots/README.md`](kubernetes/clusters/prod/etcd-snapshots/README.md),
 k3s upgrades in
 [`kubernetes/components/system-upgrade-controller/README.md`](kubernetes/components/system-upgrade-controller/README.md),
 OS updates in [`ansible/roles/os_updates/README.md`](ansible/roles/os_updates/README.md),
-reboots in [`kubernetes/components/kured/README.md`](kubernetes/components/kured/README.md).
-A new scheduled job that touches nodes must fit between them.
+reboots in [`kubernetes/components/kured/README.md`](kubernetes/components/kured/README.md),
+WordPress restarts in [`kubernetes/charts/wordpress/README.md`](kubernetes/charts/wordpress/README.md)
+("Nightly updates"). A new scheduled job that touches nodes must fit between them.
 
 ## What a second cluster would need
 

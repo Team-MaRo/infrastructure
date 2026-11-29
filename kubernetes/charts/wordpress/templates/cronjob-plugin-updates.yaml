@@ -1,0 +1,117 @@
+---
+# Restarts the site at night when a plugin or theme has a newer release its version or range in
+# the values allows (README "Nightly updates"): the init container `plugins` installs it at the
+# start. Whether there is one the site's own daily check says at 00:45
+# (files/vulnerability-check.php), held against what the running pod installed
+# (`wordpress_update_available` on the metrics port), so this needs no internet and no rights in
+# WordPress' pod - only restarting the Deployment web.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: plugin-updates
+---
+# kubectl rollout restart reads and patches the Deployment; rollout status watches it (a list
+# where the watch cannot stream the current state) - restricted to it by name.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: plugin-updates
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [web]
+    verbs: [get, list, watch, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: plugin-updates
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: plugin-updates
+subjects:
+  - kind: ServiceAccount
+    name: plugin-updates
+---
+# At 05:55, after kured's reboots and the descheduler (AGENTS.md, "The night's maintenance
+# order"): a site they restarted has installed the update, so its metric is gone and it is not
+# restarted again. A rolling update with a surge of one: the old pod serves until the new one is
+# ready, so the site stays up. A new pod that does not get ready fails the Job (KubeJobFailed);
+# the old one keeps serving.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: plugin-updates
+spec:
+  schedule: "55 5 * * *"
+  timeZone: Europe/Zurich
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 86400
+      backoffLimit: 0
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          serviceAccountName: plugin-updates
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: plugin-updates
+              # An exact tag: the image has no minor tag to float on, and kubectl stays within one
+              # minor of the cluster (as components/mariadb's kubectl jobs); kubectl's own image
+              # has no shell.
+              image: docker.io/alpine/kubectl:1.37.2
+              env:
+                # kubectl keeps its discovery cache under $HOME.
+                - name: HOME
+                  value: /tmp
+              # A result older than a day means the check stopped (WordPressVulnerabilityCheckStale):
+              # it would restart the site every night for an update installed long ago.
+              command:
+                - sh
+                - -euc
+                - |
+                  for attempt in 1 2 3 4 5; do
+                    metrics=$(wget -T 10 -qO- http://web:9253/wordpress) && break
+                    sleep 10
+                  done
+                  checked=$(echo "$metrics" | sed -n 's/^wordpress_vulnerability_check_timestamp_seconds //p')
+                  if [ -z "$checked" ]; then
+                    echo "No answer from http://web:9253/wordpress."
+                    exit 1
+                  fi
+                  if [ $(($(date +%s) - checked)) -gt 86400 ]; then
+                    echo "The last check is older than a day ($(date -d "@$checked" 2>/dev/null || echo "$checked")) - no restart."
+                    exit 0
+                  fi
+                  updates=$(echo "$metrics" | sed -n 's/^wordpress_update_available{\(.*\)} 1$/\1/p')
+                  if [ -z "$updates" ]; then
+                    echo "Every plugin and theme is up to date - no restart."
+                    exit 0
+                  fi
+                  echo "Restarting for:"
+                  echo "$updates"
+                  kubectl rollout restart deployment/web
+                  kubectl rollout status deployment/web --timeout=12m
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 16Mi
