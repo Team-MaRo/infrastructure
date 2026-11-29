@@ -6,7 +6,7 @@ kind: Deployment
 metadata:
   name: clamav
   annotations:
-    # Floating tags (components/keel): a new ClamAV or exporter release rolls the pod.
+    # Floating tags (components/keel): a new ClamAV, exporter or busybox release rolls the pod.
     keel.sh/policy: force
     keel.sh/matchTag: "true"
     keel.sh/trigger: poll
@@ -256,6 +256,10 @@ spec:
           imagePullPolicy: Always
           args:
             - --clamav.address=tcp://localhost:3310
+            # A busy clamd answers later than the default 5 s about twice an hour, and the scrape
+            # then lacks the signatures' build time. Below the scrape's own 10 s; no retries,
+            # which could run past it.
+            - --clamav.timeout=8s
           securityContext:
             # The image's own user, nobody - by number, which runAsNonRoot needs.
             runAsUser: 65534
@@ -268,6 +272,58 @@ spec:
           ports:
             - name: metrics
               containerPort: 9906
+        # The newest signatures ClamAV has published, for ClamavSignaturesBehind (rules.yaml): every
+        # 30 minutes the DNS record freshclam reads itself, its daily version and time as a text
+        # file for Prometheus (pod-monitor.yaml). A failed lookup keeps the last values and leaves
+        # the check's time alone, which ClamavPublishedVersionUnknown watches. The trailing dot
+        # skips the pod's search domains.
+        - name: published
+          image: busybox:1
+          imagePullPolicy: Always
+          command:
+            - sh
+            - -c
+            - |
+              trap 'exit 0' TERM
+              httpd -f -p 9907 -h /published &
+              httpd=$!
+              while true; do
+                kill -0 "$httpd" || exit 1
+                txt=$(nslookup -type=TXT current.cvd.clamav.net. 2>/dev/null | sed -n 's/.*text = "\(.*\)"$/\1/p')
+                daily=$(echo "$txt" | cut -d: -f3)
+                time=$(echo "$txt" | cut -d: -f4)
+                case "$daily:$time" in
+                  *[!0-9:]* | :* | *:)
+                    echo "WARNING: no answer from current.cvd.clamav.net - keeping the last values" ;;
+                  *)
+                    cat > /published/metrics.tmp <<METRICS
+              # HELP clamav_published_daily_version The newest daily signatures ClamAV has published.
+              # TYPE clamav_published_daily_version gauge
+              clamav_published_daily_version $daily
+              # HELP clamav_published_daily_timestamp_seconds The time in ClamAV's record of its newest signatures.
+              # TYPE clamav_published_daily_timestamp_seconds gauge
+              clamav_published_daily_timestamp_seconds $time
+              # HELP clamav_published_check_timestamp_seconds When ClamAV's record was last read.
+              # TYPE clamav_published_check_timestamp_seconds gauge
+              clamav_published_check_timestamp_seconds $(date +%s)
+              METRICS
+                    mv /published/metrics.tmp /published/metrics.txt ;;
+                esac
+                sleep 1800 &
+                wait $!
+              done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: published
+              containerPort: 9907
+          volumeMounts:
+            - name: published
+              mountPath: /published
       volumes:
         - name: config
           configMap:
@@ -275,6 +331,10 @@ spec:
         - name: signatures
           emptyDir:
             sizeLimit: 512Mi
+        # published's metrics file.
+        - name: published
+          emptyDir:
+            sizeLimit: 1Mi
         # backup's archive while it uploads.
         - name: backup
           emptyDir:
