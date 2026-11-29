@@ -8,9 +8,12 @@ spec:
   groups:
     - name: clamav
       rules:
-        # The exporter cannot reach clamd, or the pod is not scraped at all.
+        # The exporter cannot reach clamd, or the exporter is not scraped at all - its own up, as
+        # the container published is scraped by the same job.
         - alert: ClamavDown
-          expr: clamav_up{job="clamav/clamav"} == 0 or absent(up{job="clamav/clamav"} == 1)
+          expr: >-
+            clamav_up{job="clamav/clamav"} == 0
+            or absent(up{job="clamav/clamav", container="exporter"} == 1)
           for: 5m
           labels:
             severity: warning
@@ -21,16 +24,56 @@ spec:
               Nothing can be scanned, so uploads are refused. Check the pod (kubectl --context
               d3strukt0r-prod-admin -n clamav get pods) and the logs of its containers clamd and
               freshclam (README, "When ClamavDown fires").
-        # The daily signatures are published several times a day.
-        - alert: ClamavSignaturesStale
-          expr: time() - clamav_db_timestamp_seconds{job="clamav/clamav"} > 2 * 86400
+        # Our daily signatures against the newest ClamAV has published (the container published
+        # reads its DNS record), so a holiday without releases fires nothing. Newly published ones
+        # reach the mirrors and freshclam's 12 checks a day within hours; 8 hours behind is not
+        # that. max_over_time bridges a scrape the exporter could not finish, keep_firing_for a
+        # longer gap.
+        - alert: ClamavSignaturesBehind
+          expr: >-
+            max(max_over_time(clamav_published_daily_version{job="clamav/clamav"}[10m]))
+            - max(max_over_time(clamav_db_version{job="clamav/clamav"}[10m])) > 0
+          for: 8h
+          keep_firing_for: 30m
+          labels:
+            severity: warning
+            namespace: clamav
+          annotations:
+            summary: "clamd's daily signatures are {{ $value }} versions behind ClamAV's."
+            description: >-
+              freshclam does not get the signatures ClamAV has published - usually the mirror
+              refusing our address for too many downloads (a cool-down freshclam names in its
+              log), a network problem, or freshclam itself (README, "Signatures behind").
+        # Without a successful lookup ClamavSignaturesBehind compares against an old version and
+        # stays silent.
+        - alert: ClamavPublishedVersionUnknown
+          expr: >-
+            time() - max(clamav_published_check_timestamp_seconds{job="clamav/clamav"}) > 86400
+            or absent(clamav_published_check_timestamp_seconds{job="clamav/clamav"})
           for: 1h
+          labels:
+            severity: warning
+            namespace: clamav
+          annotations:
+            summary: "ClamAV's published signatures could not be read for a day."
+            description: >-
+              The container published in the clamav pod reads ClamAV's DNS record every 30
+              minutes; without it ClamavSignaturesBehind cannot fire. Its log says why (README,
+              "Signatures behind").
+        # A safety net for when the published-version check is broken itself. A scrape the
+        # exporter could not finish lacks the build time; keep_firing_for bridges it instead of a
+        # new alert.
+        - alert: ClamavSignaturesStale
+          expr: time() - clamav_db_timestamp_seconds{job="clamav/clamav"} > 7 * 86400
+          for: 1h
+          keep_firing_for: 30m
           labels:
             severity: warning
             namespace: clamav
           annotations:
             summary: "clamd's signatures are {{ $value | humanizeDuration }} old."
             description: >-
-              freshclam does not get new ones - usually the mirror refusing our address for too
-              many downloads, or a network problem. Its log says which (README, "Signatures
-              stale").
+              A safety net for when the published-version check (ClamavSignaturesBehind) is
+              broken itself. "up-to-date" in freshclam's log means ClamAV published nothing for
+              a week. Otherwise usually the mirror refusing our address for too many downloads,
+              or a network problem (README, "Signatures stale").

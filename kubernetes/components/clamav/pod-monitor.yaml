@@ -1,5 +1,6 @@
 ---
-# clamd's figures from the exporter beside it (deployment.yaml). The job is clamav/clamav.
+# clamd's figures from the exporter beside it, and ClamAV's published signatures from the
+# container published (deployment.yaml). Both are the job clamav/clamav.
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
@@ -10,3 +11,6 @@ spec:
       app.kubernetes.io/name: clamav
   podMetricsEndpoints:
     - port: metrics
+    # busybox httpd serves the file as text/plain by its extension, which Prometheus 3 accepts.
+    - port: published
+      path: /metrics.txt
