@@ -7,7 +7,7 @@ metadata:
 data:
   # What the init container `plugins` installs into wp-content at every start, as
   # `<kind> <slug> [<version or range>]` (values plugins and themes; the ranges are in
-  # files/plugin-version.php). WordPress cannot install anything
+  # files/plugin-range.php). WordPress cannot install anything
   # itself (DISALLOW_FILE_MODS), so this list is the site's plugins and themes; whether a plugin is
   # active stays in the database. S3-Uploads is installed beside these (deployment.yaml).
   plugins.txt: |
@@ -56,6 +56,8 @@ data:
     {{- .Files.Get "files/vulnerability-metrics.php" | nindent 4 }}
   plugin-version.php: |
     {{- .Files.Get "files/plugin-version.php" | nindent 4 }}
+  plugin-range.php: |
+    {{- .Files.Get "files/plugin-range.php" | nindent 4 }}
   plugin-data.php: |
     {{- .Files.Get "files/plugin-data.php" | nindent 4 }}
   plugin-data-de.l10n.php: |
