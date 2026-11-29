@@ -12,7 +12,7 @@ call clean. Being rolled out: today it scans the Traefik dashboard's route; ever
 
 ## Design
 
-- **One pod, four containers** (`deployment.yaml`), each started directly instead of through
+- **One pod, five containers** (`deployment.yaml`), each started directly instead of through
   the image's entrypoint, which runs clamd and freshclam in the background and stays up when
   clamd dies:
   - `clamd` scans, over TCP 3310 (`clamd.conf`);
@@ -25,8 +25,11 @@ call clean. Being rolled out: today it scans the Traefik dashboard's route; ever
     one before (`rekzi/clamav-prometheus-exporter`) had no release since 2026-01 and left
     security fixes unmerged;
   - `backup` keeps the last good signatures in the private bucket `d3strukt0r-prod-clamav`
-    (below).
-- **Floating tags through Keel** (`clamav/clamav:stable_base`, the exporter's `latest`;
+    (below);
+  - `published` (`busybox:1`) reads the newest signatures ClamAV has published, for
+    `ClamavSignaturesBehind` ("Signatures behind" below).
+- **Floating tags through Keel** (`clamav/clamav:stable_base`, the exporter's `latest`,
+  `busybox:1`;
   [`keel/README.md`](../keel/README.md)): every new release rolls the pod by itself, a new
   feature release (1.6) included - nothing to change here (user decision 2026-11-06). `stable` is
   not among the tags ClamAV's image documentation describes (it names `X.Y`, `X.Y.Z` and
@@ -45,9 +48,9 @@ call clean. Being rolled out: today it scans the Traefik dashboard's route; ever
   `backup` uploads them as one archive (`signatures.tar`, about 115 MB) whenever they changed,
   checking every 6 hours; the init container `restore` unpacks it before freshclam runs, which
   then fetches only what changed since. When the mirror refuses this address, clamd starts with
-  the copy (at most a few hours behind) and only freshness suffers (`ClamavSignaturesStale` after
-  two days). The bucket stays private - S3 key `secret/clamav-s3`, its policy in
-  `tofu/objectstorage`. Not a mirror of our own (ClamAV's cvdupdate): freshclam cannot sign S3
+  the copy (at most a few hours behind) and only freshness suffers (`ClamavSignaturesBehind`
+  after 8 hours behind ClamAV's newest). The bucket stays private - S3 key `secret/clamav-s3`,
+  its policy in `tofu/objectstorage`. Not a mirror of our own (ClamAV's cvdupdate): freshclam cannot sign S3
   requests, so a mirror would need the bucket public or a server in front of it, and ClamAV
   recommends one only from more than ten hosts - here is one clamd for everything (2026-11-06).
   A failed upload only shows in `backup`'s log; it matters only for a start during a block.
@@ -93,9 +96,9 @@ call clean. Being rolled out: today it scans the Traefik dashboard's route; ever
   `imageMaximumGCAge`, [`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md)).
   Larger uploads would need the plugin to spool to disk, `StreamMaxLength` raised (at most 4 GB)
   and `/tmp` with it.
-- **clamd has no login**, so `network-policy.yaml` admits only Prometheus (the exporter's port)
-  and Traefik (3310). Traefik runs on the host network: on clamav's own node kube-router admits
-  it anyway, and from another node it arrives from that node's `.0` address, so the Kyverno
+- **clamd has no login**, so `network-policy.yaml` admits only Prometheus (the ports of
+  `exporter` and `published`) and Traefik (3310). Traefik runs on the host network: on clamav's
+  own node kube-router admits it anyway, and from another node it arrives from that node's `.0` address, so the Kyverno
   GeneratingPolicy `clamav-from-nodes` creates a NetworkPolicy `clamav-from-<node>` for every
   ingress node - the pattern and Kyverno rights of `prometheus-from-nodes`
   ([`kube-prometheus-stack/README.md`](../kube-prometheus-stack/README.md)).
@@ -107,7 +110,8 @@ call clean. Being rolled out: today it scans the Traefik dashboard's route; ever
   nested zips ran into `MaxScanTime` (`Heuristics.Limits.Exceeded.MaxScanTime`, as intended). By
   the repo's rule: request 976Mi (the p95), limit 2016Mi (2 x the working set's p95, above the
   load peak x 1.1). freshclam: request 16Mi (p95 5 MiB, at most 20 MiB), limit 768Mi for the
-  main.cvd check (376 MiB); exporter and backup fit the LimitRange's defaults. To repeat the load
+  main.cvd check (376 MiB); exporter, backup and published fit the LimitRange's defaults
+  (published: 2 MiB in Docker, 2026-11-29). To repeat the load
   test: port-forward `svc/clamav` 3310, send several `zINSTREAM` scans at once (EICAR built in
   memory from two halves, never a file), and read `/sys/fs/cgroup/memory.current` minus
   `inactive_file` from `memory.stat` in the clamd container every second.
@@ -130,7 +134,16 @@ kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd --
 ```
 
 `ClamavDown` (`rules.yaml`) fires when clamd does not answer for 5 minutes,
-`ClamavSignaturesStale` when the signatures are older than two days.
+`ClamavSignaturesBehind` when its signatures have been behind ClamAV's newest for 8 hours,
+`ClamavPublishedVersionUnknown` when ClamAV's newest could not be read for a day, and
+`ClamavSignaturesStale` when the signatures are older than a week ("Signatures behind" below). A
+busy clamd sometimes answers the exporter late; the exporter then reports only `clamav_up 0` for
+that scrape, without the signatures' version and build time. It waits 8 s for clamd
+(`--clamav.timeout`, default 5 s, which ran out about twice an hour - 45 times in 24 hours,
+measured 2026-11-29), inside Prometheus' 10 s scrape timeout; `ClamavSignaturesBehind` takes the
+highest version of the last 10 minutes, and both it and `ClamavSignaturesStale` keep firing for 30
+minutes after the condition last held (`keep_firing_for`), so a missed scrape no longer resolves
+an alert and fires it again (the old age check did 9 times 2026-11-25..28).
 
 ### When `ClamavDown` fires
 
@@ -182,9 +195,49 @@ kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd --
 The answer is `stream: Eicar-Test-Signature FOUND` (tested 2026-11-06); a clean input says
 `stream: OK`.
 
+### Signatures behind
+
+An age limit cannot tell a broken freshclam from ClamAV publishing nothing: over US Thanksgiving
+it published nothing 2026-11-25..28, and the old two-day limit fired for days with nothing to do.
+So the alert compares our signatures with what ClamAV has published. ClamAV announces its newest
+versions in a DNS record, the one freshclam itself reads before it downloads anything:
+
+```shell
+dig +short TXT current.cvd.clamav.net
+# "1.4.7:63:28196:1795982400:1:90:49192:339"
+```
+
+The third field is the newest daily version, the fourth the record's time. The container
+`published` reads it every 30 minutes (busybox `nslookup`) and serves
+`clamav_published_daily_version`, `clamav_published_daily_timestamp_seconds` and
+`clamav_published_check_timestamp_seconds` (the last successful lookup) on port 9907
+(`/metrics.txt`, which busybox `httpd` serves as `text/plain` - a type Prometheus 3 accepts); a
+failed lookup keeps the last values and leaves the check's time as it was. Against the exporter's `clamav_db_version`:
+
+- `ClamavSignaturesBehind`: our daily version below the published one for 8 hours - newly
+  published signatures reach the mirrors and freshclam's 12 checks a day well within that.
+  freshclam does not get them: usually the mirror refusing our address for too many downloads (a
+  cool-down it names in its log), which clears by itself once the cool-down is over; otherwise a
+  network problem or freshclam itself. Restarting the pod does not help - it would only fetch again
+  from the same address.
+- `ClamavPublishedVersionUnknown`: no successful lookup for a day, or `published` not scraped for
+  an hour; without it `ClamavSignaturesBehind` compares against an old version and stays silent.
+  `published`'s log says why.
+- `ClamavSignaturesStale`: signatures older than a week - a safety net for when the published
+  check is broken itself.
+
+To compare by hand, ClamAV's newest (above) against what clamd has loaded (the middle number):
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd -- sh -c 'echo VERSION | nc localhost 3310'
+# ClamAV 1.5.5/28196/Sun Nov 29 06:25:42 2026
+kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c freshclam --tail=20
+kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c published --tail=5
+```
+
 ### Signatures stale
 
-`ClamavSignaturesStale`: freshclam's log says why. The usual cause is the mirror refusing our
-address for too many downloads (a cool-down it names in the log); it clears by itself once the
-cool-down is over. Restarting the pod does not help - it would only fetch again from the same
-address.
+`ClamavSignaturesStale` with `ClamavSignaturesBehind` silent: first check the published check
+(`ClamavPublishedVersionUnknown`, the comparison above). When freshclam's log says "up-to-date"
+and the versions match, ClamAV has published nothing for a week - nothing to do, the alert clears
+with the next release. Otherwise it has the causes of "Signatures behind".
