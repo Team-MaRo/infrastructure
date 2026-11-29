@@ -1,7 +1,9 @@
 ---
 # Alerts from the WordPress sites' daily vulnerability check (the chart's
 # files/vulnerability-check.php, served on each pod's metrics port as /wordpress). Grouped by
-# what is affected, not by pod, so a restart does not open a new alert.
+# what is affected, not by pod, so a restart does not open a new alert. A failed scrape leaves a
+# gap in the findings; keep_firing_for bridges a few, a fixed item clears about 10 minutes after
+# the check.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -14,6 +16,7 @@ spec:
         # never fire for the same finding.
         - alert: WordPressVulnerability
           expr: max by (namespace, kind, slug, version, id, title, fixed_in, link) (wordpress_vulnerability{kev="false"} < 9)
+          keep_firing_for: 10m
           labels:
             severity: warning
           annotations:
@@ -29,6 +32,7 @@ spec:
             max by (namespace, kind, slug, version, id, title, fixed_in, link) (wordpress_vulnerability >= 9)
             or
             max by (namespace, kind, slug, version, id, title, fixed_in, link) (wordpress_vulnerability{kev="true"})
+          keep_firing_for: 10m
           labels:
             severity: critical
           annotations:
@@ -39,6 +43,7 @@ spec:
         # wordpress.org closed it: no fixes any more, and the chart installs it from trunk.
         - alert: WordPressPluginClosed
           expr: max by (namespace, kind, slug, version, closed_date, reason) (wordpress_closed)
+          keep_firing_for: 10m
           labels:
             severity: warning
           annotations:

@@ -657,7 +657,10 @@ and for plugins wordpress.org has closed; Prometheus alerts like on anything els
   directory WordPress loads plugins from, started with `SHORTINIT` so no plugin or theme runs -
   serves it on nginx's metrics port as `/wordpress` (cluster-internal, like `/metrics`), scraped
   every minute through the PodMonitor (a longer interval leaves gaps past Prometheus' five-minute
-  lookback, and the alerts' `for` would keep restarting).
+  lookback, and the alerts' `for` would keep restarting). That endpoint carries the label
+  `endpoint="wordpress"` (a relabeling): on the same port as `/metrics` its `up` and `scrape_*`
+  series had the same labels as php-fpm's, and Prometheus rejected one of the two samples as out
+  of order.
 - **Sources**: known vulnerabilities from [WPVulnerability.net](https://www.wpvulnerability.net/)
   (free, no account, CC0 data; it gathers CVE/NVD, Patchstack, WPScan and Wordfence), one
   request per item; closures from api.wordpress.org (`error: closed` with date and reason). The
@@ -676,6 +679,9 @@ and for plugins wordpress.org has closed; Prometheus alerts like on anything els
 - **Alerts**: `WordPressVulnerability` (warning), `WordPressVulnerabilityCritical` (CVSS 9 and
   above, or exploited in the wild per CISA's KEV list; to the phone), `WordPressPluginClosed`, and
   `WordPressVulnerabilityCheckStale` (no result for two days, or a source unreachable for two).
+  The first three keep firing 10 minutes after their finding last showed (`keep_firing_for`), so a
+  failed scrape does not resolve them and fire them again (arepazo, 2026-11-28); a fixed item
+  clears about 10 minutes after the check.
   Tested 2026-10-22 against WPVulnerability's answers: the Timber 1.23.1 that ran until that day
   would have raised CVE-2024-45411 (CVSS 8.6, fixed in 1.23.3).
 
