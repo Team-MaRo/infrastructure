@@ -14,8 +14,8 @@ values written into each Application. A staged rollout needs the chart in a regi
 
 ## What runs
 
-One pod (`templates/deployment.yaml`) and a CronJob (`templates/cronjob.yaml`), in a namespace
-named after the site:
+One pod (`templates/deployment.yaml`) and two CronJobs (`templates/cronjob.yaml`,
+`templates/cronjob-plugin-updates.yaml`), in a namespace named after the site:
 
 | Container | Image | Does |
 |---|---|---|
@@ -26,10 +26,12 @@ named after the site:
 | `nginx` | `nginxinc/nginx-unprivileged:mainline` (nginx's own recommendation: every fix, not only critical ones) | serves it on 8081 (`files/default.conf`), and php-fpm's pool figures on 9253 for Prometheus |
 | `uploads-proxy` | `ghcr.io/nginx/nginx-s3-gateway/nginx-oss-s3-gateway:unprivileged-oss` | serves `/wp-content/uploads/` from the private bucket |
 | CronJob `wp-cron` | `curlimages/curl` | calls `http://web/wp-cron.php` every five minutes |
+| CronJob `plugin-updates` | `docker.io/alpine/kubectl:1.37.2` | at 05:55 restarts the pod when a plugin or theme has a newer release its range allows ("Nightly updates") |
 
 Beside them: the Service and Ingress `web` (cert-manager creates the Certificate `web-tls` from
-its annotation), the ExternalSecrets `web`
-and `uploads-proxy`, the PodMonitor `php-fpm`, and in the namespace `mariadb` the site's
+its annotation; the Service also carries nginx's metrics port 9253 for `plugin-updates`), the
+ExternalSecrets `web` and `uploads-proxy`, the PodMonitor `php-fpm`, the ServiceAccount, Role and
+RoleBinding `plugin-updates` (restarting the Deployment `web`, nothing else), and in the namespace `mariadb` the site's
 `Database`, `User`, `Grant` and the ExternalSecret `<site>-db` (`templates/database.yaml`). The
 site's database is dumped every night with all the others (`components/mariadb` README,
 "Dumping and importing one database").
@@ -132,11 +134,13 @@ variable, stops the rendering with a message naming it.
 
 - **No image of its own, no build, no volume.** The stock images, and the site assembled at every
   start: core from the WordPress image, plugins and themes from wordpress.org (the latest release
-  of each unless the values limit it), S3-Uploads from its GitHub release (pinned, 3.0.10).
+  of each unless the values limit it), S3-Uploads from its GitHub release (pinned, 3.0.10). A
+  newer release reaches the site at the next start - the night after its release at the latest,
+  since `plugin-updates` restarts the site for it ("Nightly updates").
   The release is the version wordpress.org's API names: the unversioned download is the
   development version (trunk), which ran Jetpack and Yoast pre-releases until 2026-10-22. A
-  version in the values is a range, read by `files/plugin-version.php` from the API's list of
-  versions, like an image tag or a chart range: `5`, `5.12` or `5.12.3` takes the newest release
+  version in the values is a range, read by `files/plugin-range.php` (called by
+  `files/plugin-version.php`) from the API's list of versions, like an image tag or a chart range: `5`, `5.12` or `5.12.3` takes the newest release
   that is it or starts with it plus `.`; `~5.12.3` the newest 5.12.x from 5.12.3 on (patches);
   `^5.12.3` the newest 5.x from 5.12.3 on (`^0.7.1`: 0.7.x). Never a pre-release (a letter in the
   version) and never a tag newer than the release; no match stops the start, the range named in
@@ -651,9 +655,11 @@ Every site checks WordPress, its plugins and its themes once a day for known vul
 and for plugins wordpress.org has closed; Prometheus alerts like on anything else (rules in
 [`../../components/kube-prometheus-stack/wordpress.yaml`](../../components/kube-prometheus-stack/wordpress.yaml)).
 
-- **How**: the must-use plugin `files/vulnerability-check.php` schedules a daily event in
-  WordPress' own cron (run by the CronJob `wp-cron`), asks for every installed item and stores the
-  result in the option `vulnerability_check`. `files/vulnerability-metrics.php` - outside the
+- **How**: the must-use plugin `files/vulnerability-check.php` schedules a daily event at 00:45
+  Zurich time in WordPress' own cron (run by the CronJob `wp-cron`), asks for every installed item
+  and stores the result in the option `vulnerability_check`. A daily event moves by an hour when
+  the clocks change, so an event at any other time (also one an older version scheduled at a
+  pod's first start) is scheduled anew at the next request. `files/vulnerability-metrics.php` - outside the
   directory WordPress loads plugins from, started with `SHORTINIT` so no plugin or theme runs -
   serves it on nginx's metrics port as `/wordpress` (cluster-internal, like `/metrics`), scraped
   every minute through the PodMonitor (a longer interval leaves gaps past Prometheus' five-minute
@@ -673,6 +679,7 @@ and for plugins wordpress.org has closed; Prometheus alerts like on anything els
   only), Patchstack (paid), OSV (no WordPress).
 - **Metrics**: `wordpress_vulnerability{kind, slug, version, id, title, fixed_in, kev, link}`
   (value: CVSS score), `wordpress_closed{kind, slug, version, closed_date, reason}`,
+  `wordpress_update_available{kind, slug, installed, available}` ("Nightly updates"),
   `wordpress_vulnerability_check_timestamp_seconds` (0 before the first check) and
   `wordpress_vulnerability_check_errors`. A source that does not answer keeps that item's last
   findings - an outage never clears an alert - and counts as an error.
@@ -685,8 +692,8 @@ and for plugins wordpress.org has closed; Prometheus alerts like on anything els
   Tested 2026-10-22 against WPVulnerability's answers: the Timber 1.23.1 that ran until that day
   would have raised CVE-2024-45411 (CVSS 8.6, fixed in 1.23.3).
 
-**On an alert**: update the item (a newer release arrives at the next start; one limited by a
-range only if the range allows it, otherwise the range is raised), replace it or remove it from the site's values; the alert clears after the next
+**On an alert**: update the item (a newer release arrives at the next start, the next night at
+the latest; one limited by a range only if the range allows it, otherwise the range is raised), replace it or remove it from the site's values; the alert clears after the next
 check. A false positive or an accepted risk gets an Alertmanager silence on its `id`. To check at
 once instead of waiting for the next day, and to read the result:
 
@@ -694,6 +701,57 @@ once instead of waiting for the next day, and to read the result:
 kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- php -r '$_SERVER["HTTP_HOST"] = "localhost"; require "/var/www/html/wp-load.php"; vulnerability_check_run();'
 kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress
 ```
+
+## Nightly updates
+
+A plugin or theme reaches the site only when the pod starts, so a fixed release used to wait for
+the next restart (arepazo ran PDF Invoices 6.0.0, CVSS 7.2, for days after 6.0.1). Now every night
+a site restarts when anything it installs from wordpress.org has a newer release its version or
+range in the values allows - any release, not only security fixes (decided 2026-11-29).
+
+- **What triggers a restart**: the daily check (00:45, "Vulnerability check") compares, for every
+  line of the site's `plugins.txt` (`templates/configmap.yaml`; the init container copies it and
+  `files/plugin-range.php` next to the metrics script, since php-fpm does not mount `/config`),
+  the installed version on disk with the release the init container would pick from wordpress.org's
+  answer - the same range logic, the same request, user agent `vulnerability-check`. A newer one
+  is stored with the result; up to date, closed, not on wordpress.org or no matching release
+  store nothing. A request without an answer keeps the last result while the same version runs,
+  and counts in `wordpress_vulnerability_check_errors`. A header that leaves out a trailing `.0`
+  of the tag (`6.0` for `6.0.0`) counts as the same version. S3-Uploads (pinned in the chart) and
+  themes the image brings are not on the list.
+- **Against the running pod**: the init container writes what it installed, `<kind> <slug>
+  <version>` per line (`trunk` for a closed plugin), to `installed.txt` beside the metrics script.
+  `files/vulnerability-metrics.php` reports `wordpress_update_available{kind, slug, installed,
+  available} 1` only while the stored release is newer than that, `installed` being the running
+  pod's version. So any restart - kured, the descheduler, Keel, a values change, by hand - clears
+  the updates it brought at once, not only the next check. An item missing from the file, or a pod
+  without it, reports the check's own result, so an update never disappears unseen.
+- **The restart**: the CronJob `plugin-updates` (`templates/cronjob-plugin-updates.yaml`) at 05:55
+  Zurich time (AGENTS.md, "The night's maintenance order"): after kured's reboots (04:00-05:30)
+  and the descheduler (05:50), which restart pods anyway - a site one of them restarted has
+  installed the update and is not restarted again - and done by 06:00, a rollout taking 1-2.5
+  minutes. It reads `http://web:9253/wordpress` through the Service - no internet, and
+  WordPress' pod gets no rights in the API - and when it lists an update runs
+  `kubectl rollout restart deployment/web` and `kubectl rollout status --timeout=12m`. A rolling update with a surge of one: the old pod serves until the new one is
+  ready, so the site stays up. A new pod that does not get ready (a download failing, a release
+  that breaks the start) fails the Job after up to 12 minutes, `KubeJobFailed` fires, and the old
+  pod keeps serving. A result older than a day restarts nothing - the check has stopped
+  (`WordPressVulnerabilityCheckStale`).
+- **Its rights**: a Role on the Deployment `web` alone (by name) with `get` and `patch` for the
+  restart and `watch` for `rollout status` - enough with kubectl 1.37, which streams the current
+  state through the watch (tested on a local k3s v1.37.2); `list`, also restricted to `web`, for
+  when the watch cannot do that and kubectl falls back to listing. Another Deployment is refused.
+  The image is pinned (`docker.io/alpine/kubectl:1.37.2`, no minor tag to float on); kubectl stays
+  within one minor of the cluster, so it moves with k3s like `components/mariadb`'s jobs.
+- **How to see it**: what triggered a run and the rollout are in the Job's log, kept a day, and in
+  Loki: `{namespace="<site>", container="plugin-updates"}`; what is still to install:
+  `kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress | grep update_available`.
+  To run it now instead of at night:
+  `kubectl --context d3strukt0r-prod-admin -n <site> create job --from=cronjob/plugin-updates plugin-updates-manual`.
+- **How to stop it**: pin the version in the site's values (`<slug> 6.0.0`, "Plugins"), or a range
+  that leaves out what should wait (`~6.0.0` for patches only); the check then reports nothing for
+  it. There is no switch per site; suspending the CronJob with `kubectl patch` would be undone by
+  Argo CD's self-heal.
 
 ## WooCommerce
 
@@ -793,7 +851,8 @@ running pods stay. A renamed or removed value changes in the same commit as ever
   afterwards). A failure shows as a notice and in php-fpm's log.
 - **A plugin release breaks the site** (a 500 with its path in the php-fpm log): pin the last good
   version (`<slug> 6.0.0` - a full version, so only a hotfix with a fourth number would move it).
-  Every start installs the latest release otherwise.
+  Every start installs the latest release otherwise, and `plugin-updates` starts the site anew the
+  night after a release ("Nightly updates").
 - **A new WordPress major or PHP version** comes with the image tags (`7-php8.5-fpm` twice and
   `cli-2-php8.5` in `templates/deployment.yaml`) - a chart change, for every site at once. The
   init container `plugins` runs the database update. Dump the sites' databases first - the
