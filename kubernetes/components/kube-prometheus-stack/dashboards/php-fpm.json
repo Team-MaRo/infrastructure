@@ -28,7 +28,7 @@
       "description": "1 when the status pool answers. It answers even while every worker is busy, so 0 means php-fpm or nginx is down or hung.",
       "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "max(up{job=\"$namespace/php-fpm\"})" }],
+      "targets": [{ "refId": "A", "expr": "max(up{job=\"$namespace/php-fpm\", endpoint=\"metrics\"})" }],
       "fieldConfig": {
         "defaults": {
           "mappings": [{ "type": "value", "options": { "0": { "text": "down", "color": "red" }, "1": { "text": "up", "color": "green" } } }],

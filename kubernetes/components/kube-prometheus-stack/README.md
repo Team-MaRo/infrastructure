@@ -231,7 +231,9 @@ The operator does not resize an existing volume. Grow the volume before pushing 
 - **php-fpm of the PHP apps** (`php-fpm.yaml`; the metrics come from each app's
   `pod-monitor.yaml`, job `<namespace>/php-fpm`): `PhpFpmRequestsQueued` (requests waiting for a
   worker), `PhpFpmNoIdleWorker` (all busy) and `PhpFpmStatusDown` (php-fpm's status pool,
-  which answers even while every worker is busy, does not answer), each after 5 minutes. A slow
+  which answers even while every worker is busy, does not answer; only the endpoint `metrics`,
+  since a WordPress site's vulnerability check is scraped under the same job as `wordpress`),
+  each after 5 minutes. A slow
   spell like arepazo's (2026-10-11, every request 6-9 s for 2.5 hours) shows up as the first
   two; what the workers wait on is in the app's slow log. php-fpm does not report its pool
   size (`pm.max_children`), so neither alerts nor dashboard assume one: "no idle worker" is
@@ -242,7 +244,10 @@ The operator does not resize an existing volume. Grow the volume before pushing 
   `WordPressPluginClosed` and `WordPressVulnerabilityCheckStale`. Grouped by the affected item,
   not the pod, so a restart opens no new alert; a warning and a critical one never fire for the
   same finding, and they have different names so a critical one does not silence the site's other
-  warnings (the inhibit rule matches on alertname).
+  warnings (the inhibit rule matches on alertname). The first three keep firing 10 minutes after
+  their finding last showed (`keep_firing_for`): one failed scrape resolved an alert and fired it
+  again with a new start (arepazo, 2026-11-28), while a fixed item still clears about 10 minutes
+  after the check.
 
 ## Grafana
 

@@ -22,3 +22,8 @@ spec:
     - port: metrics
       path: /wordpress
       interval: 1m
+      # Same port, so without its own endpoint label its up and scrape_* series would be the
+      # first endpoint's, and Prometheus rejects one of the two samples as out of order.
+      relabelings:
+        - targetLabel: endpoint
+          replacement: wordpress

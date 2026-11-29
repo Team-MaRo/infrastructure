@@ -36,9 +36,10 @@ spec:
               {namespace="{{ $labels.namespace }}", container="php-fpm"} |= "too slow"
               (dashboard "php-fpm").
         # The status pool answers even while every worker is busy, so no answer means php-fpm
-        # itself is down or hung - or nginx, which passes the figures on.
+        # itself is down or hung - or nginx, which passes the figures on. Only the endpoint
+        # metrics: the WordPress chart scrapes its vulnerability check under the same job.
         - alert: PhpFpmStatusDown
-          expr: max by (namespace) (up{job=~".+/php-fpm"}) == 0
+          expr: max by (namespace) (up{job=~".+/php-fpm", endpoint="metrics"}) == 0
           for: 5m
           labels:
             severity: warning
