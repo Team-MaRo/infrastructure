@@ -85,7 +85,7 @@ Only what differs between sites; `values.yaml` holds the defaults and says what 
 | `phpIni` | `{}` | PHP settings of the site, after `files/php.ini` so they win (e.g. `opcache.interned_strings_buffer: 64`) |
 | `phpFpm.resources` | 192Mi / 768Mi | the php-fpm container's memory |
 | `wpCli.memoryLimit` | empty | PHP's `memory_limit` for wp-cli in the init container (`WP_CLI_PHP_ARGS`) |
-| `wpCli.resources` | limit 256Mi | the init container `plugins`' memory |
+| `wpCli.resources` | limit 320Mi | the init container `plugins`' memory; the limit holds php.ini's `memory_limit` of 256M plus the PHP process, since a large plugin update killed here keeps the new pod from starting - a site sets only its measured request |
 | `nginx.contentSecurityPolicy` | empty | the CSP header; empty: none |
 | `nginx.xmlrpcAllow` | WordPress.com's ranges | who may reach `xmlrpc.php` (Jetpack); empty: nobody |
 | `nginx.deniedUploadPaths` | `[]` | directories under uploads nginx refuses (regular expressions) |
