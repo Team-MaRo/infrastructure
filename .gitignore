@@ -1,4 +1,7 @@
 .idea/
 
+# Python's bytecode cache, left by checks on the skills' scripts.
+__pycache__/
+
 # Local Claude Code entry point - a one-line import of AGENTS.md (see AGENTS.md).
 CLAUDE.md

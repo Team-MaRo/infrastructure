@@ -116,14 +116,14 @@ spec:
                 capabilities:
                   drop:
                     - ALL
-              # Over 2026-11-16..30: real memory (working set minus active file cache) p95 6 MiB,
-              # the request; peak 24 MiB. The limit holds one row of up to 64M, the server's
-              # max_allowed_packet (mariadb.yaml).
+              # Real memory p95 6 MiB over 2026-11-16..30, the request. A dump is too short for
+              # the 30 s samples to see its peak, so the limit is the 256Mi it ran with before -
+              # room for rows up to the server's 64M max_allowed_packet (mariadb.yaml).
               resources:
                 requests:
                   memory: 16Mi
                 limits:
-                  memory: 128Mi
+                  memory: 256Mi
               volumeMounts:
                 - name: dumps
                   mountPath: /dumps

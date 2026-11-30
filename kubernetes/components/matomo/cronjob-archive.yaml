@@ -63,13 +63,14 @@ spec:
                 capabilities:
                   drop:
                     - ALL
-              # Over 2026-11-16..30: real memory (working set minus active file cache) p95
-              # 47 MiB, the request; peak 47 MiB ÷ 0.8, the limit.
+              # Real memory p95 47 MiB over 2026-11-16..30, the request. It runs for seconds, too
+              # short for the 30 s samples to see its peak: unpacking the plugins was OOM-killed
+              # at 64Mi (2026-11-30), so the limit is the 256Mi it ran with before.
               resources:
                 requests:
                   memory: 48Mi
                 limits:
-                  memory: 64Mi
+                  memory: 256Mi
               volumeMounts:
                 - name: html
                   mountPath: /matomo
