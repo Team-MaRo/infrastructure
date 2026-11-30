@@ -35,8 +35,8 @@ Loki as a datasource (`additionalDataSources` in the kube-prometheus-stack value
   else is searched in the line, not labelled - Loki stays fast with few labels.
 - **Restarted by Reloader** when Secret `loki-s3` changes in OpenBao (environment variables read at
   start; `singleBinary.annotations`, [`../reloader/README.md`](../reloader/README.md)).
-- **Memory 384Mi / 576Mi** (`singleBinary.resources`; real-memory p95 383 MiB; working set p95
-  392 MiB, peak 448 MiB over 2026-11-13..18).
+- **Memory 304Mi / 640Mi** (`singleBinary.resources`; real-memory p95 291 MiB, peak 497 MiB over
+  2026-11-16..30).
 
 ## Searching logs
 

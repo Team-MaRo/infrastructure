@@ -97,12 +97,11 @@ spec:
               value: 100M
           securityContext: *restricted
           resources:
-            # The request the p95 of real memory, working set minus active file cache (101 MiB;
-            # working set p95 126 MiB, peak 128 MiB over 2026-10-23..11-02, still with Apache);
-            # PHP may use up to 512 MB for one request (MEMORY_LIMIT), which large imports and
-            # exports do.
+            # The request the p95 of real memory, working set minus active file cache (40 MiB;
+            # peak 69 MiB over 2026-11-16..30). The limit stays: PHP may use up to 512 MB for one
+            # request (MEMORY_LIMIT), which large imports and exports do.
             requests:
-              memory: 112Mi
+              memory: 48Mi
             limits:
               memory: 640Mi
           volumeMounts:

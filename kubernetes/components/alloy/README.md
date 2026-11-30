@@ -85,8 +85,8 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   (`/var/lib/alloy`), so a restarted pod neither re-sends nor skips lines, and it mounts
   `/etc/machine-id`, by which the journal reader finds the node's own journal.
 - **Memory** (`values.yaml`; kube-system has no LimitRange), the request from real memory's
-  p95, the limit from the peak ÷ 0.8: Alloy 240Mi / 544Mi (real p95 230 MiB over
-  2026-10-23..11-02; the kernel's peak 419 MiB over 2026-11-13..18), its config reloader 16Mi / 64Mi (14; peak
+  p95, the limit from the peak ÷ 0.8: Alloy 192Mi / 544Mi (real p95 178 MiB, peak 411 MiB over
+  2026-11-16..30), its config reloader 16Mi / 64Mi (14; peak
   31 MiB over 2026-11-13..18) instead of the chart's 50Mi request without a limit.
 - **Its chart's RBAC is not used.** Alloy's chart role reads every Secret and ConfigMap, so
   `rbac.create: false` and `clusterrole.yaml` grants only pods, namespaces and events.

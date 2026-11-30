@@ -26,8 +26,7 @@ which no longer served it) redirects here (`redirect.yaml`, a temporary 302 with
   pipeline broken (`docker.yml`: `imagetools create` refuses `manifest:` annotations, and CI's
   Trivy scan fails), so no newer release reaches the cluster until the repository fixes that and
   releases again.
-- **Memory from Kyverno's defaults** (32Mi request, 128Mi limit) until a few days of use are
-  measured (the `resources` skill).
+- **Memory 112Mi / 160Mi**: real-memory p95 102 MiB, peak 122 MiB over 2026-11-16..30.
 - **The Ingress** with `cloudflare-only` first, like every proxied name (charts/cloudflare-only);
   its certificate from cert-manager.
 

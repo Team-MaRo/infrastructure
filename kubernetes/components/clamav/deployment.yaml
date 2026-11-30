@@ -89,12 +89,13 @@ spec:
               drop:
                 - ALL
           # A whole set of signatures in memory while it is checked: 376 MiB peak for main.cvd
-          # (Docker, 2026-11-06); the LimitRange's 128Mi got it OOM-killed four times.
+          # (Docker, 2026-11-06) ÷ 0.8, the limit; the LimitRange's 128Mi got it OOM-killed four
+          # times.
           resources:
             requests:
               memory: 64Mi
             limits:
-              memory: 768Mi
+              memory: 480Mi
           volumeMounts:
             - name: config
               mountPath: /etc/clamav/freshclam.conf
@@ -146,10 +147,9 @@ spec:
             periodSeconds: 60
             timeoutSeconds: 10
             failureThreshold: 15
-          # Memory, 2026-11-06..09 on the cluster (nine pods, reloads included): real use p95
-          # 969 MiB, working set p95 999 MiB, highest 1031 MiB; four scans at once (2 x 90 MB, a
-          # zip unpacking to 90 MB, nested zips) peaked at 1108 MiB (README). Request the p95,
-          # limit 2 x the working set's p95 - above the load peak x 1.1. Disk: its /tmp may fill
+          # Memory over 2026-11-16..30: real use p95 969 MiB, the request; peak 1104 MiB. Four
+          # scans at once (2 x 90 MB, a zip unpacking to 90 MB, nested zips) peaked at 1108 MiB
+          # (README) ÷ 0.8, the limit. Disk: its /tmp may fill
           # to 3584Mi under load (below); the limit lets the pod's local storage add up to that
           # and the other folders, which the LimitRange's 1Gi per container would not.
           resources:
@@ -157,7 +157,7 @@ spec:
               memory: 976Mi
               ephemeral-storage: 512Mi
             limits:
-              memory: 2016Mi
+              memory: 1408Mi
               ephemeral-storage: 4Gi
           volumeMounts:
             - name: config
@@ -182,13 +182,13 @@ spec:
             capabilities:
               drop:
                 - ALL
-          # Like the first download when main.cvd changes (376 MiB peak); otherwise at most
-          # 20 MiB (2026-11-06..09), real use p95 5 MiB.
+          # Like the first download when main.cvd changes (376 MiB peak ÷ 0.8, the limit); over
+          # 2026-11-16..30 real use p95 6 MiB, peak 266 MiB.
           resources:
             requests:
               memory: 16Mi
             limits:
-              memory: 768Mi
+              memory: 480Mi
           volumeMounts:
             - name: config
               mountPath: /etc/clamav/clamd.conf

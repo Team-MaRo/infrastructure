@@ -67,8 +67,8 @@ manifests and layers by digest pass. `resolveTags: false` stays set so the inten
 | `registryFilters`, `resolveTags: false` | tags never (above) |
 | `debugWebEnabled: false` | its debug pages are on by default |
 
-Memory stays at the chart's 128Mi request and limit until measured (the sizing rule in
-`AGENTS.md`); Spegel's `GOMEMLIMIT` follows the limit.
+Memory 48Mi / 128Mi (`resources`; the sizing rule in `AGENTS.md`): real-memory p95 46 MiB, peak
+89 MiB over 2026-11-16..30. The limit is the chart's own, which Spegel's `GOMEMLIMIT` follows.
 
 ## What it needs
 

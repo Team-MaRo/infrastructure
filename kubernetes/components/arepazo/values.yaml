@@ -100,11 +100,11 @@ phpFpm:
     max_spare_servers: 4
   # Six workers run at once under load, about 90 MB each plus the shared opcache; 512Mi was
   # OOM-killed twice right after the switch. The request the p95 of real memory, working set
-  # minus active file cache (324 MiB; working set p95 361 MiB, peak 493 MiB over
-  # 2026-10-23..11-02); the limit is the one the pool above was sized against.
+  # minus active file cache (291 MiB over 2026-11-16..30); the limit stays, the one the pool above
+  # was sized against.
   resources:
     requests:
-      memory: 336Mi
+      memory: 304Mi
     limits:
       memory: 1280Mi
 

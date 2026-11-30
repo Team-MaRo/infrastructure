@@ -52,7 +52,9 @@ is why the run is in the night.
 ## Design
 
 - **No CPU limit; memory from the namespace's defaults** (Kyverno's LimitRange, 32Mi / 128Mi)
-  instead of the chart's 500m CPU limit and 256Mi: not measured yet, sized by the rule later.
+  instead of the chart's 500m CPU limit and 256Mi. Its runs last 3-7 s, shorter than the 30 s
+  scrape, so they cannot be measured; never OOM-killed on the defaults over 14 days, so it stays on
+  them until a kill says otherwise.
 - **`seccompProfile: RuntimeDefault`** in the pod's security context: the restricted Pod Security
   Standard requires it and the chart leaves it out.
 - **No priority class** instead of the chart's `system-cluster-critical`: a job that runs once a

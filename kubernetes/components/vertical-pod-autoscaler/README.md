@@ -32,8 +32,8 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
   UID.
 - **Logs at `-v=0`**: errors, warnings and plain info. From `1` on (the chart sets `4`) it logs
   ~23 lines a minute removing empty aggregates (`V(1)` in 1.8.1), about 33,000 a day into Loki.
-- **Memory 64Mi / 256Mi, not measured yet** (upstream requests 500Mi for large clusters); size it
-  by the rule after a week.
+- **Memory 80Mi / 128Mi** (upstream requests 500Mi for large clusters): real-memory p95 75 MiB,
+  peak 83 MiB over 2026-11-16..30.
 - **No finalizer**: the chart brings the CRDs `verticalpodautoscalers` and
   `verticalpodautoscalercheckpoints`, and deleting them would delete every VPA object. The chart
   also marks them `helm.sh/resource-policy: keep`.

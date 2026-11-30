@@ -57,14 +57,14 @@ singleBinary:
   # start).
   annotations:
     secret.reloader.stakater.com/reload: loki-s3
-  # Memory only; the CPU request comes from the namespace's LimitRange. Over 2026-11-13..18 (5
-  # days, a longer window to come): real memory (working set minus active file cache) p95 383 MiB,
-  # the request; working set p95 392 MiB, peak 448 MiB ÷ 0.8, the limit.
+  # Memory only; the CPU request comes from the namespace's LimitRange. Over 2026-11-16..30: real
+  # memory (working set minus active file cache) p95 291 MiB, the request; peak 497 MiB ÷ 0.8, the
+  # limit.
   resources:
     requests:
-      memory: 384Mi
+      memory: 304Mi
     limits:
-      memory: 576Mi
+      memory: 640Mi
 
 # The chart defaults these to 3 replicas each, which it refuses next to the single binary.
 write:

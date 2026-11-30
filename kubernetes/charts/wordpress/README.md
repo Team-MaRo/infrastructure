@@ -83,7 +83,7 @@ Only what differs between sites; `values.yaml` holds the defaults and says what 
 | `reloader` | `true` | the Reloader annotation; needs the namespace in Reloader's list |
 | `phpFpm.pool` | `{}` | `pm.*` settings, e.g. `max_children: 6`; empty: the image's five workers |
 | `phpIni` | `{}` | PHP settings of the site, after `files/php.ini` so they win (e.g. `opcache.interned_strings_buffer: 64`) |
-| `phpFpm.resources` | 224Mi / 768Mi | the php-fpm container's memory |
+| `phpFpm.resources` | 192Mi / 768Mi | the php-fpm container's memory |
 | `wpCli.memoryLimit` | empty | PHP's `memory_limit` for wp-cli in the init container (`WP_CLI_PHP_ARGS`) |
 | `wpCli.resources` | limit 256Mi | the init container `plugins`' memory |
 | `nginx.contentSecurityPolicy` | empty | the CSP header; empty: none |

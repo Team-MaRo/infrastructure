@@ -39,13 +39,12 @@ alloy:
         - ALL
     seccompProfile:
       type: RuntimeDefault
-  # kube-system has no LimitRange. Over 2026-10-23..11-02: real memory (working set minus active
-  # file cache) p95 230 MiB, the request. Over 2026-11-13..18 (5 days, a longer window to come):
-  # the kernel's peak 419 MiB ÷ 0.8, the limit.
+  # kube-system has no LimitRange. Over 2026-11-16..30: real memory (working set minus active file
+  # cache) p95 178 MiB, the request; peak 411 MiB ÷ 0.8, the limit.
   resources:
     requests:
       cpu: 20m
-      memory: 240Mi
+      memory: 192Mi
     limits:
       memory: 544Mi
   configMap:

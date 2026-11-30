@@ -39,15 +39,14 @@ rbac:
         resources: [cronjobs]
         verbs: [get, list, watch, update]
 
-# No CPU limit (null removes the chart's 100m). Memory over 2026-10-23..11-02: real memory
-# (working set minus active file cache) p95 47 MiB, the request; working set p95 66 MiB, peak
-# 71 MiB, the limit twice that p95.
+# No CPU limit (null removes the chart's 100m). Memory over 2026-11-16..30: real memory
+# (working set minus active file cache) p95 50 MiB, the request; peak 66 MiB ÷ 0.8, the limit.
 resources:
   requests:
-    memory: 48Mi
+    memory: 64Mi
   limits:
     cpu: null
-    memory: 160Mi
+    memory: 96Mi
 
 podSecurityContext:
   runAsNonRoot: true

@@ -11,22 +11,22 @@ crds:
 startupapicheck:
   enabled: false
 
-# The controller. Over 2026-10-23..11-02: real memory (working set minus active file cache) p95
-# 52 MiB, the request; working set p95 78 MiB, peak 83 MiB, the limit twice that p95. The webhook
-# (real p95 19 MiB, peak 38 MiB) stays on the LimitRange defaults.
+# The controller. Over 2026-11-16..30: real memory (working set minus active file cache) p95
+# 56 MiB, the request; peak 77 MiB ÷ 0.8, the limit. The webhook (over 2026-10-23..11-02 real p95
+# 19 MiB, peak 38 MiB) stays on the LimitRange defaults.
 resources:
   requests:
     memory: 64Mi
   limits:
-    memory: 160Mi
+    memory: 128Mi
 
 # The cainjector holds every certificate, CRD and webhook configuration it patches in memory: the
 # namespace's LimitRange limit of 128Mi got it OOM-killed when many CRDs arrived at once
-# (2026-10-02). Over 2026-11-13..18 (5 days, a longer window to come): real memory p95 131 MiB,
-# the request; working set peak 132 MiB ÷ 0.8 - the limit stays.
+# (2026-10-02). Over 2026-11-16..30: real memory p95 131 MiB, the request; peak 152 MiB ÷ 0.8,
+# the limit.
 cainjector:
   resources:
     requests:
       memory: 144Mi
     limits:
-      memory: 288Mi
+      memory: 192Mi

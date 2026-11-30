@@ -69,11 +69,11 @@ spec:
             capabilities:
               drop:
                 - ALL
-          # Over 2026-10-23..11-02: real memory (working set minus active file cache) p95 248 MiB,
-          # the request; working set p95 301 MiB, peak 302 MiB, the limit twice that p95.
+          # Over 2026-11-16..30: real memory (working set minus active file cache) p95 259 MiB,
+          # the request; peak 307 MiB. The limit stays: large result sets are held in memory.
           resources:
             requests:
-              memory: 256Mi
+              memory: 272Mi
             limits:
               memory: 608Mi
           readinessProbe:
