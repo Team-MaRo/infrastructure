@@ -10,8 +10,9 @@ Every proxied route goes through its namespace's copy of `cloudflare-only`, whos
 `cloudflare-rate-limit` is a token bucket per visitor (`CF-Connecting-IP`): `burst` tokens at
 most, refilled at `average` a second, one per request. The default (20/100) is in
 `kubernetes/charts/cloudflare-only/files/middleware.yaml`; an app whose genuine use it refuses
-raises its own copy - why, how and the 80 % target are in that chart's README, "Raising the limit
-for one app". This skill measures; changing a limit follows that README.
+raises its own copy - why, how and the 80 % target are in [that chart's README, "Raising the limit
+for one app"](../../../kubernetes/charts/cloudflare-only/README.md#raising-the-limit-for-one-app).
+This skill measures; changing a limit follows that README.
 
 ## Run
 

@@ -27,7 +27,7 @@ are there, and `hosts:` and `serial:` are play-level settings a role cannot chan
   in `home`; the third is `prod_agents`.
 - **The playbook touches nothing but the nodes.** Fetching a kubeconfig is
   `ansible/kubeconfig.yml`, deliberately separate - see "`kubeconfig.yml`" in
-  [`../../README.md`](../../README.md).
+  [`../../README.md`](../../README.md#kubeconfigyml).
 - **Install tasks are guarded by `creates: /usr/local/bin/k3s`**, so a re-run changes
   nothing. The trade is that editing `k3s_server_args` afterwards has no effect on a
   running node - those flags have to be right the first time (see "Two flags the install
@@ -231,12 +231,12 @@ own tag (`raw.githubusercontent.com/k3s-io/k3s/<k3s_version>/install.sh`), not f
 ## Pod Security admission
 
 Every namespace runs under the restricted Pod Security Standard, enforced by the API server
-itself (what that means for a pod is "Pod Security" in [`AGENTS.md`](../../../AGENTS.md)).
-`ansible/roles/k3s` writes `/etc/rancher/k3s/psa.yaml` (an `AdmissionConfiguration` with
-defaults `enforce`, `audit` and `warn` = `restricted`, version `latest`) and points the API
-server at it through `kube-apiserver-arg: admission-control-config-file=...` in `k3s_config` -
-the shape of k3s's own hardening guide. A change to the file restarts k3s one node at a time,
-like a drop-in change.
+itself (what that means for a pod is "Pod Security" in
+[`AGENTS.md`](../../../AGENTS.md#pod-security)). `ansible/roles/k3s` writes
+`/etc/rancher/k3s/psa.yaml` (an `AdmissionConfiguration` with defaults `enforce`, `audit` and `warn`
+= `restricted`, version `latest`) and points the API server at it through
+`kube-apiserver-arg: admission-control-config-file=...` in `k3s_config` - the shape of k3s's own
+hardening guide. A change to the file restarts k3s one node at a time, like a drop-in change.
 
 - **Infrastructure namespaces are exempt** - `k3s_psa_exempt_namespaces` in the role's
   defaults. Some of it must run privileged: kured and the CSI driver in `kube-system`, the
@@ -250,7 +250,7 @@ like a drop-in change.
 ## Authentication: Zitadel's ID tokens
 
 The everyday kubeconfig logs in through Zitadel (see "`kubeconfig.yml`" in
-[`../../README.md`](../../README.md)); the API server side of that is this role's.
+[`../../README.md`](../../README.md#kubeconfigyml)); the API server side of that is this role's.
 
 - **The API server checks the token itself**: `ansible/roles/k3s` writes
   `/etc/rancher/k3s/authn.yaml`, an `AuthenticationConfiguration` (structured authentication,
@@ -342,10 +342,10 @@ Every node's containerd pulls through the cluster's own registry, zot at
   reachable from outside (NodePort 30020 is not in the public firewall). While a node's Spegel is
   down, containerd gets a refused connection and goes on to zot at once.
 - **zot**: a broken zot slows pulls down; it does not stop them - zot gives up on an unreachable
-  upstream within about 8 s, so the origin comes next (zot README "Mirror"; before 2026-11-12 it
-  held a pull for minutes). zot asks the origin for every tag (a HEAD request, which Docker Hub
-  does not count against its pull limit), so a floating tag always resolves to the image it
-  points to now.
+  upstream within about 8 s, so the origin comes next ([zot README,
+  "Mirror"](../../../kubernetes/components/zot/README.md#mirror); before 2026-11-12 it held a pull
+  for minutes). zot asks the origin for every tag (a HEAD request, which Docker Hub does not count
+  against its pull limit), so a floating tag always resolves to the image it points to now.
 - **Not k3s's embedded registry** (`embedded-registry`, off since 2026-11-19): k3s's built-in
   Spegel **answers every tag except `latest` from whichever node has it, without asking
   upstream** - by design, with no setting to change it (k3s#12799, our request k3s#15020; checked
@@ -357,8 +357,8 @@ Every node's containerd pulls through the cluster's own registry, zot at
 - **Our own registry** (`registry.d3strukt0r.dev`) has only Spegel as its mirror endpoint, no
   rewrite: k3s adds the registry itself last, so a pull asks the node's Spegel, then zot
   directly, with the login below. Spegel serves what a node holds without a login - any pod
-  that reaches a node's port 30020 can read our images by digest (Spegel README, "Our own
-  images").
+  that reaches a node's port 30020 can read our images by digest ([Spegel README, "Our own
+  images"](../../../kubernetes/components/spegel/README.md#our-own-images)).
 - **Checking that a node has a tag's current image**: `k3s ctr -n k8s.io images ls | grep
   '<image>:<tag>'` on the nodes (`ansible prod -b -m shell -a ...`) against the digest zot
   answers for it.
@@ -369,9 +369,11 @@ Every node's containerd pulls through the cluster's own registry, zot at
   and the task `no_log`.
 - **A change restarts k3s one node at a time** - containerd reads the file only at start - like
   a drop-in change. Running containers keep running.
-- **Rotating the key**: make a new one (zot README, "Making an API key"), put it into the item's
-  `api-key`, run `prod.yml` (every node restarts in turn), then delete the old key in zot (zot
-  README, "Rotating a key").
+- **Rotating the key**: make a new one ([zot README, "Making an API
+  key"](../../../kubernetes/components/zot/README.md#making-an-api-key-for-cluster-or-admin)), put
+  it into the item's `api-key`, run `prod.yml` (every node restarts in turn), then delete the old
+  key in zot ([zot README, "Rotating a
+  key"](../../../kubernetes/components/zot/README.md#rotating-a-key)).
 
 ## When k3s restarts by itself
 

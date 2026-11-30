@@ -18,8 +18,8 @@ resources keep running, untracked.
 What happens to an app's resources when its file is deleted from git?
 
 How Argo CD itself is installed and run is in
-[`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md),
-"Decisions".
+[`kubernetes/components/argocd/README.md`,
+"Decisions"](../../kubernetes/components/argocd/README.md#decisions).
 
 ## Decision Drivers
 
@@ -50,8 +50,9 @@ Chosen option: "the finalizer only on apps whose data lives elsewhere or does no
   them by default, and a MariaDB app's objects set `cleanupPolicy: Skip`.
 
 The lists of apps on each side are in
-[`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md),
-"Pruning and the finalizer", and AGENTS.md.
+[`kubernetes/components/argocd/README.md`,
+"Pruning and the
+finalizer"](../../kubernetes/components/argocd/README.md#pruning-and-the-finalizer), and AGENTS.md.
 
 ### Consequences
 

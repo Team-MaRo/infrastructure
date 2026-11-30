@@ -90,8 +90,9 @@ Only include a switchover when the preflight shows that primary on the node.
    ```
    (the plugin wants `--context` after the plugin name)
 3. **MariaDB primary on the node** - switch it to the index the preflight names; an evicted
-   primary fails over unclean and gets rebuilt (MariaDB README "A planned reboot never evicts the
-   primary"):
+   primary fails over unclean and gets rebuilt ([MariaDB
+   README](../../../kubernetes/components/mariadb/README.md#failover), "A planned reboot never
+   evicts the primary"):
    ```sh
    kubectl --context d3strukt0r-prod-admin -n mariadb patch mariadb mariadb --type=merge -p '{"spec":{"replication":{"primary":{"podIndex":<other>}}}}'
    kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb

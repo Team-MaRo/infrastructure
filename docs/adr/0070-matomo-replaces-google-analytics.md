@@ -50,7 +50,7 @@ cluster and does what Google Analytics did for the sites.
 
 The design is in [`kubernetes/components/matomo/README.md`](../../kubernetes/components/matomo/README.md)
 and the chart's "Web analytics" section
-([`kubernetes/charts/wordpress/README.md`](../../kubernetes/charts/wordpress/README.md)).
+([`kubernetes/charts/wordpress/README.md`](../../kubernetes/charts/wordpress/README.md#web-analytics)).
 
 ### Consequences
 

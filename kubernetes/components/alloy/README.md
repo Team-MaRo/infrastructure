@@ -99,9 +99,10 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
 - **Traefik's upload scan lines also become a counter**,
   `loki_process_custom_upload_scan_total` by `verdict` and `refused` (a `stage.match` in
   `loki.process "pods"`), for the scan's alerts
-  ([`../traefik/README.md`](../traefik/README.md), "Upload scan"). A metric takes the entry's
-  labels, so the two are set for `stage.metrics` and dropped again: Loki's streams keep their
-  labels. Alerts on log lines go this way, through Prometheus, rather than through Loki's ruler.
+  ([`../traefik/README.md`, "Upload scan"](../traefik/README.md#upload-scan)). A metric takes the
+  entry's labels, so the two are set for `stage.metrics` and dropped again: Loki's streams keep
+  their labels. Alerts on log lines go this way, through Prometheus, rather than through Loki's
+  ruler.
 - **The Valkeys' `acl-sync: failed` lines become a counter** too,
   `loki_process_custom_acl_sync_failed_total`, summed per Valkey by the recording rule
   `acl_sync:failed_lines:new10m` (`rules.yaml`) for `ValkeyCacheUsersBroken` and

@@ -7,8 +7,9 @@ The cluster's virus scanner: one `clamd` that uploads are handed to before they 
 The goal is that nobody can upload malware to any app on the cluster - WordPress forms and
 wp-admin, the wedding app, apps to come - without each app setting something up: Traefik's
 plugin `upload-scan` hands each uploaded file to `clamav.clamav.svc:3310`
-([`traefik/README.md`](../traefik/README.md), "Upload scan") and refuses what clamd does not
-call clean. Being rolled out: today it scans the Traefik dashboard's route; every site comes next.
+([`traefik/README.md`, "Upload scan"](../traefik/README.md#upload-scan)) and refuses what clamd does
+not call clean. Being rolled out: today it scans the Traefik dashboard's route; every site comes
+next.
 
 ## Design
 

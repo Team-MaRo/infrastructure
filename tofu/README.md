@@ -111,10 +111,11 @@ The `hcloud` CLI is unaffected; it keeps its own token in `~/.config/hcloud/cli.
 **Each tool reads its credentials through its own mechanism** (decided 2026-09-21, replacing
 tokens exported as environment variables in each terminal): nothing to export per terminal, no
 command that depends on knowing which variables to set, no secret in a committed file, and the
-tool's own mechanism before another program (AGENTS.md, "Design principles"). A fresh terminal
-works, a plan cannot run with another terminal's token, and each credential is in exactly one
-file on the admin's machine. The price: those files are plain text, copied by hand from
-1Password, which stays their source of truth. Rejected:
+tool's own mechanism before another program ([AGENTS.md, "Design
+principles"](../AGENTS.md#design-principles)). A fresh terminal works, a plan cannot run with
+another terminal's token, and each credential is in exactly one file on the admin's machine. The
+price: those files are plain text, copied by hand from 1Password, which stays their source of truth.
+Rejected:
 
 - **Environment variables exported by hand**: every tool reads them, but they have to be set in
   each terminal, and which ones a module needs is knowledge outside the repository.

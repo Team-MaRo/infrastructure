@@ -45,17 +45,19 @@ each part has its reasons below.
 - **kube-prometheus-stack**: Prometheus, Alertmanager, Grafana, node-exporter and
   kube-state-metrics with the chart's alerts and dashboards, plus our own rules. Prometheus keeps
   what fits its volume
-  ([`kubernetes/components/kube-prometheus-stack/README.md`](../../kubernetes/components/kube-prometheus-stack/README.md),
-  "Storage and retention") - enough for memory sizing ([0011](0011-memory-sizing.md)).
+  ([`kubernetes/components/kube-prometheus-stack/README.md`,
+  "Storage and
+  retention"](../../kubernetes/components/kube-prometheus-stack/README.md#storage-and-retention)) -
+  enough for memory sizing ([0011](0011-memory-sizing.md)).
 - **Loki as one monolithic instance**: the chart's scalable mode wants three replicas of each
   part, and its caches alone would reserve several GB. Logs go to its own bucket
   ([0047](0047-object-storage-buckets.md)), kept as long as `retention_period` in
   [`kubernetes/components/loki/values.yaml`](../../kubernetes/components/loki/values.yaml) says.
 - **Tempo as one single binary**: Tempo 3's distributed mode needs Kafka, the single binary does
   not. Traces go to its own bucket and are kept as long as the logs
-  ([`kubernetes/components/tempo/README.md`](../../kubernetes/components/tempo/README.md),
-  "Design"), so a trace link in a log line stays valid as long as the line. No volume: a lost
-  pod loses at most the last seconds of spans.
+  ([`kubernetes/components/tempo/README.md`,
+  "Design"](../../kubernetes/components/tempo/README.md#design)), so a trace link in a log line
+  stays valid as long as the line. No volume: a lost pod loses at most the last seconds of spans.
 - **Alloy on every node**: it ships container logs, the journal and the cluster's events to
   Loki, and receives traces over OTLP, removes personal data
   ([0057](0057-no-personal-data-in-telemetry.md)) and forwards them to Tempo.

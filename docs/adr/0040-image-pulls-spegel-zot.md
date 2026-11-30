@@ -37,7 +37,8 @@ form described here on 2026-11-19.
 ## Decision Outcome
 
 Chosen option: "zot, with Spegel between the nodes". Every pull goes, in order
-([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md), "Pulling through zot"):
+([`ansible/roles/k3s/README.md`, "Pulling through
+zot"](../../ansible/roles/k3s/README.md#pulling-through-zot)):
 
 1. **the node's own Spegel** - manifests and layers **by digest** from another node that has them;
    it answers every tag with 404;

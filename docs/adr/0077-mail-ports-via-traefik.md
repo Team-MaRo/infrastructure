@@ -36,8 +36,8 @@ client's address; TLS on 465 and 993 passes through to Stalwart, 25 and 587 (STA
 TCP routes (Traefik cannot route STARTTLS by name). The firewall opens the ports, the MX names the
 ingress nodes, and every ingress node's IP gets reverse DNS for the mail host, no pinning of
 outgoing mail to one node (2026-11-24; which nodes are ingress nodes:
-[`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md), "How
-it is set up").
+[`kubernetes/components/traefik/README.md`, "How
+it is set up"](../../kubernetes/components/traefik/README.md#how-it-is-set-up)).
 
 Open until it is built: outgoing mail leaves from the node that runs the sending pod, and not
 every node is an ingress node. Either the sending pods run only on ingress nodes, or every node's

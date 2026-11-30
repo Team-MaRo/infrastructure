@@ -15,7 +15,8 @@ customers or tenants, each with their own users.
 
 Which identity provider gives every tool one login?
 
-What a login button says is a naming convention in AGENTS.md, "Conventions".
+What a login button says is a naming convention in [AGENTS.md,
+"Conventions"](../../AGENTS.md#conventions).
 
 ## Decision Drivers
 

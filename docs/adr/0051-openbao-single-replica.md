@@ -36,10 +36,10 @@ it?
 
 Chosen option: "one replica, Raft, static seal, snapshots", a deliberate simplicity choice like
 Argo CD's non-HA setup
-([`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md),
-"Decisions"): External Secrets copies values into
-Kubernetes Secrets, so OpenBao being down while its pod moves delays changes but breaks no
-running workload.
+([`kubernetes/components/argocd/README.md`,
+"Decisions"](../../kubernetes/components/argocd/README.md#decisions)): External Secrets copies
+values into Kubernetes Secrets, so OpenBao being down while its pod moves delays changes but breaks
+no running workload.
 
 - **Raft storage** even with one member, since Raft snapshots are the backup format. On a Hetzner
   Volume ([0017](0017-hetzner-volumes-retain.md)).
@@ -48,8 +48,8 @@ running workload.
   manager. The seal key is the one thing that must never be lost.
 - **Snapshots on a schedule** to an object-locked bucket that the snapshot key cannot purge
   ([0047](0047-object-storage-buckets.md)); interval and retention in
-  [`kubernetes/components/openbao/README.md`](../../kubernetes/components/openbao/README.md),
-  "Backups".
+  [`kubernetes/components/openbao/README.md`,
+  "Backups"](../../kubernetes/components/openbao/README.md#backups).
 - **The UI and API are public** at their own address (user decision): every call still needs a
   token, but the login endpoints face the internet - the accepted trade-off for convenience.
   Admins log in through Single Sign-On ([0014](0014-zitadel-single-sign-on.md)); the root token
@@ -68,8 +68,8 @@ running workload.
 ### Confirmation
 
 `OpenBaoSnapshotMissing` fires when successful snapshots stop; a failed snapshot Job raises
-`KubeJobFailed` ([`kubernetes/components/openbao/README.md`](../../kubernetes/components/openbao/README.md),
-"Backups").
+`KubeJobFailed` ([`kubernetes/components/openbao/README.md`,
+"Backups"](../../kubernetes/components/openbao/README.md#backups)).
 
 ## Pros and Cons of the Options
 

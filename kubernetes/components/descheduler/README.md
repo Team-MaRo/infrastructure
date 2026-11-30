@@ -14,9 +14,9 @@ replacements on the empty one.
 - **A CronJob at 05:50 Zurich time** (`timeZone: Europe/Zurich`), 20 minutes after kured's
   window (04:00-05:30, [`../kured/README.md`](../kured/README.md)) for a drain that started just
   before 05:30, and still at night - see "The night's maintenance order" in
-  [`AGENTS.md`](../../../AGENTS.md). It looks at the nodes once, evicts, and exits. Never during
-  the day. (Until 2026-11-23 it ran at 06:30, and its moves took the single-replica sites
-  offline in the morning, below.)
+  [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order). It looks at the nodes once,
+  evicts, and exits. Never during the day. (Until 2026-11-23 it ran at 06:30, and its moves took the
+  single-replica sites offline in the morning, below.)
 - **Only `LowNodeUtilization`.** The values replace the chart's profile, which would also
   evict for duplicates, restarts, affinity and taints. It counts **requests**, as the scheduler
   does, not live usage: a node below 20 % in all of CPU, memory and pod count receives pods; a

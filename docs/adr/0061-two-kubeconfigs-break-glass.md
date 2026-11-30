@@ -42,12 +42,14 @@ working when Zitadel is down.
 - **`d3strukt0r-prod`**, every day: logs in through the browser with kubelogin (PKCE, public
   client, tokens in the macOS keychain); the file holds no credential. The API server checks
   Zitadel's ID tokens itself, usernames and groups prefixed `zitadel:` so no token can name a
-  `system:` identity ([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md),
-  "Authentication: Zitadel's ID tokens"); rights come from Zitadel's role `infra-admin`
+  `system:` identity ([`ansible/roles/k3s/README.md`,
+  "Authentication: Zitadel's ID
+  tokens"](../../ansible/roles/k3s/README.md#authentication-zitadels-id-tokens)); rights come from
+  Zitadel's role `infra-admin`
   ([`kubernetes/components/cluster-rbac/README.md`](../../kubernetes/components/cluster-rbac/README.md)).
 - **`d3strukt0r-prod-admin`**, break-glass: the k3s admin certificate, fetched by
   `ansible/kubeconfig.yml` and re-fetched before it expires
-  ([`ansible/README.md`](../../ansible/README.md), "`kubeconfig.yml`").
+  ([`ansible/README.md`, "`kubeconfig.yml`"](../../ansible/README.md#kubeconfigyml)).
 - **Every UI keeps a way in without Zitadel**, described in its README: a local admin account
   with its password in 1Password (Argo CD, Grafana, Matomo, zot, a break-glass administrator per
   WordPress site), OpenBao's root token, RabbitMQ's generated admin user, and a port-forward

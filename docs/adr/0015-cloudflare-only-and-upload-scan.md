@@ -68,8 +68,9 @@ scan in it (2026-11-08); refusing what clamd does not call clean (2026-11-10).
 ### Confirmation
 
 - Kyverno refuses a route without `cloudflare-only` unless it carries the DNS-only label
-  ([`kubernetes/components/kyverno/README.md`](../../kubernetes/components/kyverno/README.md),
-  "Routes only through Cloudflare").
+  ([`kubernetes/components/kyverno/README.md`,
+  "Routes only through
+  Cloudflare"](../../kubernetes/components/kyverno/README.md#routes-only-through-cloudflare)).
 - The plugin's tests run in the pre-commit hook and in GitHub Actions on every push touching it;
   `compare/run.sh` checks it byte-exact against PHP.
 - `UploadScanInfected` and `UploadScanRefusing` alert on what it finds and refuses.
@@ -110,8 +111,9 @@ scan in it (2026-11-08); refusing what clamd does not call clean (2026-11-10).
 
 - [`kubernetes/charts/cloudflare-only/README.md`](../../kubernetes/charts/cloudflare-only/README.md) -
   the chain, how an app gets its copy, raising an app's rate limit.
-- [`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md),
-  "Upload scan" - what it scans and skips, memory, refusing, the comparison with PHP, report mode.
+- [`kubernetes/components/traefik/README.md`,
+  "Upload scan"](../../kubernetes/components/traefik/README.md#upload-scan) - what it scans and
+  skips, memory, refusing, the comparison with PHP, report mode.
 - [`kubernetes/components/clamav/README.md`](../../kubernetes/components/clamav/README.md) - the
   shared clamd.
 - A WAF for other probes: [0046](0046-coraza-waf.md).

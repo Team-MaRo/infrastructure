@@ -35,8 +35,9 @@ cert-manager and the CAA records came on 2026-09-26.
 Chosen option: "cert-manager with Let's Encrypt over DNS-01, through the Cloudflare API", because
 no records need preparing, Let's Encrypt never has to reach the cluster, and it works for
 cluster-internal names and wildcards
-([`kubernetes/components/cert-manager/README.md`](../../kubernetes/components/cert-manager/README.md),
-"How it issues"). HTTP-01 was rejected.
+([`kubernetes/components/cert-manager/README.md`,
+"How it issues"](../../kubernetes/components/cert-manager/README.md#how-it-issues)). HTTP-01 was
+rejected.
 
 - **Two tokens, one per Cloudflare account** ([0044](0044-domains-registrar-and-dns.md)), each
   limited to DNS edit and zone read on its own account, without expiry (an expiring token would
@@ -44,7 +45,8 @@ cluster-internal names and wildcards
 - **CAA allows only Let's Encrypt** on every zone, `issue` and `issuewild`, since every
   certificate for these names comes from it. Cloudflare adds CAA records for its own edge CAs by
   itself once a zone has any
-  ([`tofu/cloudflare/README.md`](../../tofu/cloudflare/README.md), "CAA: only Let's Encrypt").
+  ([`tofu/cloudflare/README.md`, "CAA: only Let's
+  Encrypt"](../../tofu/cloudflare/README.md#caa-only-lets-encrypt)).
 - Let's Encrypt's `classic` profile, renewed at two thirds of the lifetime - shorter lifetimes
   arrive by themselves.
 

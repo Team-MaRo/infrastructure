@@ -10,7 +10,7 @@ other home is written here.
 A small Kubernetes cluster, `prod`, on Hetzner Cloud, run by one admin as a hobby: websites,
 web analytics and a growing set of self-hosted tools that replace hosted services. Everything is
 declarative and deployed from this repository. What it is and how the directories fit together:
-[AGENTS.md](../AGENTS.md), "What this is". The quality goals are in chapter 10.
+[AGENTS.md, "What this is"](../AGENTS.md#what-this-is). The quality goals are in chapter 10.
 
 ## 2. Constraints
 
@@ -56,8 +56,8 @@ The principles every other decision follows:
 
 ## 5. Building block view
 
-- The layers and their directories: [AGENTS.md](../AGENTS.md), "What this is", and the index at
-  its end.
+- The layers and their directories: [AGENTS.md, "What this is"](../AGENTS.md#what-this-is), and the
+  index at its end.
 - What runs on the cluster: the component table in
   [`kubernetes/README.md`](../kubernetes/README.md).
 - Cloud resources: [`tofu/README.md`](../tofu/README.md); node configuration:
@@ -109,8 +109,8 @@ the oauth2-proxy gate where it cannot; every system keeps a local break-glass lo
 **The night**
 
 Snapshots, k3s upgrades, OS updates, reboots, rebalancing and WordPress restarts run in windows
-that never overlap: the table in [AGENTS.md](../AGENTS.md), "The night's maintenance order", and
-[0059](adr/0059-night-maintenance-order.md).
+that never overlap: the table in [AGENTS.md, "The night's maintenance
+order"](../AGENTS.md#the-nights-maintenance-order), and [0059](adr/0059-night-maintenance-order.md).
 
 ## 7. Deployment view
 
@@ -175,7 +175,7 @@ Accepted on purpose; each record says why and what would change it.
 | Single replicas: a workload with one replica is down while its pod restarts or moves to another node (a reboot, a drain, an OOM kill). The list: `kubectl --context d3strukt0r-prod-admin get deploy,sts -A -o json \| jq -r '.items[] \| select(.spec.replicas == 1) \| "\(.metadata.namespace)/\(.metadata.name)"'` | [0051](adr/0051-openbao-single-replica.md), [0019](adr/0019-rabbitmq-shared-broker.md), [0020](adr/0020-valkey-cache-and-state.md), [Gatus' README](../kubernetes/components/gatus/README.md), [Argo CD's README](../kubernetes/components/argocd/README.md), [0062](adr/0062-login-gate-oauth2-proxy.md), [Zitadel's README](../kubernetes/components/zitadel/README.md), [oauth2-proxy's README](../kubernetes/components/oauth2-proxy/README.md) |
 | OpenBao's UI and API reachable from the internet | [0051](adr/0051-openbao-single-replica.md) |
 | External Secrets' store reads every secret | [0013](adr/0013-secrets-in-openbao.md) |
-| The old wedding app runs unmaintained until its successor | [its README](../kubernetes/components/wedding-manuele-robine/README.md), "Decisions" |
+| The old wedding app runs unmaintained until its successor | [its README, "Decisions"](../kubernetes/components/wedding-manuele-robine/README.md#decisions) |
 | Cloudflare and ntfy.sh as external dependencies | [0033](adr/0033-own-dns-eventually.md), [0056](adr/0056-alert-delivery-ntfy.md) |
 | Our images are public on Docker Hub | [0022](adr/0022-images-on-docker-hub.md) |
 

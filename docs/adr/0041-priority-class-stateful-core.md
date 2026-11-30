@@ -9,8 +9,8 @@ decision-makers: [D3strukt0r]
 ## Context and Problem Statement
 
 When a node runs short of memory, the kubelet evicts pods
-([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md), "Memory: eviction and
-reservation for k3s").
+([`ansible/roles/k3s/README.md`, "Memory: eviction and
+reservation for k3s"](../../ansible/roles/k3s/README.md#memory-eviction-and-reservation-for-k3s)).
 Without priorities, the shared MariaDB, the shared PostgreSQL or OpenBao could go before a website,
 and with them every app that depends on them. A priority also affects scheduling: by default a
 high-priority pod that does not fit pushes lower-priority pods off a node (preemption).

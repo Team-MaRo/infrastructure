@@ -50,7 +50,8 @@ allows more customisation per instance (admin).
 - Good, because a chart change reaches every WordPress site at once, and a fix is made once.
 - Good, because official images follow the project's releases without a repackager in between.
 - Bad, because a chart change also reaches every site at once - render and diff all of them first
-  (the chart's README, "Rolling out a chart change").
+  ([the chart's README, "Rolling out a chart
+  change"](../../kubernetes/charts/wordpress/README.md#rolling-out-a-chart-change)).
 - Bad, because official images often need more around them: an init container to copy code into
   an emptyDir, an nginx beside php-fpm, our own image where a feature is missing (Vaultwarden with
   S3, Synapse with the S3 media provider - [0022](0022-images-on-docker-hub.md)).

@@ -24,7 +24,8 @@ before cert-manager exists, and the certificate follows once cert-manager runs.
   (1Password [`GitHub | infrastructure | Argo CD webhook`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=gknq7z4job2lgkcpzszvucaxay&h=my.1password.com)).
   `argocd-secret` carries only the reference `$argocd-webhook:github-secret`, and the Secret it
   names needs the label `app.kubernetes.io/part-of: argocd`. How the webhook works is "How
-  quickly a push arrives" in [`../argocd/README.md`](../argocd/README.md).
+  quickly a push arrives" in
+  [`../argocd/README.md`](../argocd/README.md#how-quickly-a-push-arrives).
 - `repository-infrastructure-private.yaml` - read access to `Team-MaRo/infrastructure-private`,
   which the Application `private` (`clusters/prod/private.yaml`) syncs: a fine-grained token of
   the bot account `MaRose-Bot` (resource owner Team-MaRo, only that repository, "Contents:

@@ -15,12 +15,13 @@ because DNS-only routes share that port without a `CF-Connecting-IP`, so their c
 have counted as one visitor.
 
 The upload scan's Middleware sits in the same file (Traefik's plugin, its settings:
-[`../../components/traefik/README.md`](../../components/traefik/README.md), "Upload scan"), so
-every app gets a copy with the same settings - the scan's memory is sized by the first copy
-Traefik builds, and switching it to report mode is one line for all. It comes last in the chain:
-a client that is not Cloudflare, or is over its rate, costs no buffering. On the routes behind
-the Zitadel gate (oauth2-proxy) it runs before the login, like on any public form; the
-per-address limits and the scan's memory bound what an anonymous client can make it hold.
+[`../../components/traefik/README.md`, "Upload
+scan"](../../components/traefik/README.md#upload-scan)), so every app gets a copy with the same
+settings - the scan's memory is sized by the first copy Traefik builds, and switching it to report
+mode is one line for all. It comes last in the chain: a client that is not Cloudflare, or is over
+its rate, costs no buffering. On the routes behind the Zitadel gate (oauth2-proxy) it runs before
+the login, like on any public form; the per-address limits and the scan's memory bound what an
+anonymous client can make it hold.
 
 ## Why
 
@@ -30,8 +31,8 @@ be reached around Cloudflare, and the headers the cluster trusts from Cloudflare
 (`CF-Connecting-IP` in Traefik's rate limit, the sites' nginx and the xmlrpc allowlist) could be
 set by anyone. The Hetzner firewall cannot tell the two kinds apart - it sees ports, not
 hostnames, and the registry shares 443 - so Traefik does it per route
-([`../../components/traefik/README.md`](../../components/traefik/README.md), "Only through
-Cloudflare").
+([`../../components/traefik/README.md`](../../components/traefik/README.md#how-it-is-set-up), "Only
+through Cloudflare").
 
 It proves "from Cloudflare", not "from our account": another Cloudflare customer could point a
 zone at a node. Cloudflare's per-zone client certificates (authenticated origin pulls) would
@@ -63,8 +64,8 @@ so every app with a proxied route gets its own copy, all from the one file `file
   brings a rate limit of its own, grouped by the connection's address (there it is the real
   client) - without one it has no cap at all;
   Kyverno refuses any other route without the middleware first
-  ([`../../components/kyverno/README.md`](../../components/kyverno/README.md), "Routes only
-  through Cloudflare").
+  ([`../../components/kyverno/README.md`, "Routes only
+  through Cloudflare"](../../components/kyverno/README.md#routes-only-through-cloudflare)).
 
 A route that names it in a namespace without the copy is switched off by Traefik (404, "middleware
 ... does not exist" in its log): it fails closed.

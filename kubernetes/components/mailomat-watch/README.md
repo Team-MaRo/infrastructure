@@ -3,7 +3,8 @@
 Every event mailomat records for the cluster's mail, copied into Loki, and an alert when a mail is
 lost (`kubernetes/clusters/prod/mailomat-watch.yaml`, plain manifests in this directory, namespace
 `mailomat-watch`). How mail leaves the cluster through mailomat is in
-[`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md) ("Sending through mailomat").
+[`tofu/cloudflare/README.md`, "Sending through
+mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat).
 
 ## Why
 

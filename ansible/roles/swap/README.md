@@ -20,7 +20,7 @@ To enable it, add it to the `roles:` list of the first two plays in `ansible/pro
 That line *is* the decision, which is why there is no `swap_enabled` flag sitting at false
 and then wonder about later. k3s was installed with `--kubelet-arg=fail-swap-on=false`, so
 kubelet will not object (see "Two flags the install has to set up front" in the
-[k3s role](../k3s/README.md)).
+[k3s role](../k3s/README.md#two-flags-the-install-has-to-set-up-front)).
 
 ## The values, and what they do not claim
 

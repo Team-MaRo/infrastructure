@@ -45,8 +45,9 @@ whose 80 % is never crossed raises no warnings or errors.
   reveal those, so they are investigated, not sized for (2026-11-18; before, the limit was also at
   least twice the working set's p95).
 - The figures and rounding are in
-  [`kubernetes/components/kyverno/README.md`](../../kubernetes/components/kyverno/README.md),
-  "Default resources", next to the defaults for containers that set nothing.
+  [`kubernetes/components/kyverno/README.md`,
+  "Default resources"](../../kubernetes/components/kyverno/README.md#default-resources), next to the
+  defaults for containers that set nothing.
 
 The **VPA only recommends**: it is a second opinion next to the rule, its updater and admission
 controller are off, since requests stay in git and Argo CD's self-heal would undo anything else
@@ -70,8 +71,8 @@ controller are off, since requests stay in git and Argo CD's self-heal would und
   the pods: several GiB on each server, about one on a worker without etcd (2026-11-30). The goal
   above is "Requests" slightly over "Memory"; "Usage" over "Requests" is expected. The memory
   outside the pods is covered by the kubelet's `kubeReserved`, never by pod requests
-  ([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md), "Memory: eviction and
-  reservation for k3s").
+  ([`ansible/roles/k3s/README.md`, "Memory: eviction and
+  reservation for k3s"](../../ansible/roles/k3s/README.md#memory-eviction-and-reservation-for-k3s)).
 
 ### Confirmation
 
@@ -107,7 +108,7 @@ dashboard "Memory sizing" and the `resources` skill compare every container with
 
 ## More Information
 
-- AGENTS.md, "Kubernetes" - the rule in one paragraph
+- [AGENTS.md, "Kubernetes"](../../AGENTS.md#kubernetes) - the rule in one paragraph
 - [`kubernetes/components/goldilocks/README.md`](../../kubernetes/components/goldilocks/README.md)
   - VPA recommendations per workload
 - Kubernetes resource management:

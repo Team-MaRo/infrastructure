@@ -46,10 +46,10 @@ Chosen option: "registrar checked, not managed; DNS in OpenTofu per account".
   enters the state. The owners' domains get no check: the admin has no access at their
   registrars, so a check could only warn.
 - **Two Cloudflare accounts, no default provider**
-  ([`tofu/cloudflare/README.md`](../../tofu/cloudflare/README.md), "Two accounts, no default
-  provider"): every resource must name its account, so a mistake fails to resolve instead of
-  writing to the wrong place. Each token is scoped to "All zones from an account"; with "All
-  zones" either token would reach both accounts.
+  ([`tofu/cloudflare/README.md`, "Two accounts, no default
+  provider"](../../tofu/cloudflare/README.md#two-accounts-no-default-provider)): every resource must
+  name its account, so a mistake fails to resolve instead of writing to the wrong place. Each token
+  is scoped to "All zones from an account"; with "All zones" either token would reach both accounts.
 - **One record per service**: a service gets a CNAME to `prod.d3strukt0r.dev`, the cluster's
   name ([0042](0042-ingress-on-host-network.md)); `d3strukt0r.dev` has no wildcard, so a name
   without a record does not resolve. The arepazo account cannot CNAME across accounts (Cloudflare

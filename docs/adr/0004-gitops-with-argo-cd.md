@@ -39,9 +39,9 @@ error-prone than deploying by hand or from Ansible, and it needs no direct acces
   runs, since a working copy that differs from `master` fights it.
 
 How Argo CD itself is set up (one per cluster, non-HA, webhook and polling) is in
-[`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md),
-"Decisions"; what deleting an app from git deletes has its own record
-([0060](0060-argo-cd-finalizer.md)).
+[`kubernetes/components/argocd/README.md`,
+"Decisions"](../../kubernetes/components/argocd/README.md#decisions); what deleting an app from git
+deletes has its own record ([0060](0060-argo-cd-finalizer.md)).
 
 ### Consequences
 

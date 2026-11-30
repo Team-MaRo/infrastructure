@@ -15,8 +15,8 @@ licence, its prices or its product.
 
 Which software and which external services may the cluster depend on?
 
-The principle was written into AGENTS.md on 2026-10-01 ("Only open-source, self-hostable
-services"); it was refined on 2026-11-30.
+The principle was written into [AGENTS.md](../../AGENTS.md#design-principles) on 2026-10-01 ("Only
+open-source, self-hostable services"); it was refined on 2026-11-30.
 
 ## Decision Drivers
 
@@ -58,7 +58,7 @@ No deeper coupling to Cloudflare than DNS and its proxy, since DNS may move in-h
 - Good, because a licence change upstream cannot lock the cluster out: the source stays. For
   open-source picks, a fork can take over; source-available ones keep only the source.
 - Good, because fixes and features can be contributed upstream
-  (AGENTS.md, "Conventions").
+  ([AGENTS.md, "Conventions"](../../AGENTS.md#conventions)).
 - Bad, because self-hosting means running and upgrading the service ourselves - weighed against
   [0008](0008-as-little-manual-care-as-possible.md).
 - Bad, because some services keep a bridge for a long time where a blocker is outside our

@@ -81,8 +81,8 @@ of its own.
 - Bad, because two clusters to keep up to date, and a change to a shared component reaches both
   once pushed.
 - Bad, because the parts of this repository that are single-cluster on 2026-11-30 - the Ansible
-  inventory and the playbooks naming `prod-01` - need the changes listed in AGENTS.md, "What a
-  second cluster would need".
+  inventory and the playbooks naming `prod-01` - need the changes listed in [AGENTS.md, "What a
+  second cluster would need"](../../AGENTS.md#what-a-second-cluster-would-need).
 - Bad, because the Podman Quadlets already written for the small PC are superseded; they remain a
   reference for the move.
 
@@ -122,8 +122,8 @@ of its own.
 ## More Information
 
 - The empty `home` group in this repository's Ansible inventory
-  ([`ansible/README.md`](../../ansible/README.md), "The selection model") is where the home
-  cluster's nodes go (the admin, 2026-11-30).
+  ([`ansible/README.md`, "The selection model"](../../ansible/README.md#the-selection-model)) is
+  where the home cluster's nodes go (the admin, 2026-11-30).
 - Moves planned with the home lab: Gatus ([its README](../../kubernetes/components/gatus/README.md)), a
   self-hosted ntfy ([0056](0056-alert-delivery-ntfy.md)), PatchMon
   ([`ansible/roles/node_metrics/README.md`](../../ansible/roles/node_metrics/README.md)), the

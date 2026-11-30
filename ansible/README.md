@@ -110,9 +110,9 @@ server, whatever is passed on the command line, and that protection should be st
 a habit; the layout follows Ansible's own conventions rather than inventing one. The price: a
 play's host pattern cannot use inventory variables, so `prod-01` is written out literally in
 `prod.yml` and kept in step with `k3s_init_node`
-([`roles/k3s/README.md`](roles/k3s/README.md), "Why it is three plays"), and a second cluster
-needs its own copies of the playbooks or a restructuring (AGENTS.md, "What a second cluster
-would need"). Rejected:
+([`roles/k3s/README.md`, "Why it is three plays"](roles/k3s/README.md#why-it-is-three-plays)), and a
+second cluster needs its own copies of the playbooks or a restructuring ([AGENTS.md, "What a second
+cluster would need"](../AGENTS.md#what-a-second-cluster-would-need)). Rejected:
 
 - **Feature flags per role** (`<role>_enabled`): one playbook for every host, but what a host
   gets is spread over variables in many files, and a missing flag silently changes what runs.
@@ -242,7 +242,8 @@ redirects `http://localhost:8000` and `:18000` - a native app, so no development
 keeps the tokens in the macOS keychain. It asks for `profile` (the username claim) and
 `offline_access` (a refresh token, so the hourly ID token renews without the browser). Server
 and CA are the admin file's. How the API server accepts those tokens (`authn.yaml`) is
-"Authentication: Zitadel's ID tokens" in the [k3s role's README](roles/k3s/README.md).
+"Authentication: Zitadel's ID tokens" in the [k3s role's
+README](roles/k3s/README.md#authentication-zitadels-id-tokens).
 
 What that login may do, and how revoking it works, is in
 [`kubernetes/components/cluster-rbac/README.md`](../kubernetes/components/cluster-rbac/README.md).

@@ -93,8 +93,8 @@ Proposed after the reviews of 2026-11-12; kept until the PHP senders send spans.
   log level `warn`.
 - [`kubernetes/components/alloy/README.md`](../../kubernetes/components/alloy/README.md) - the
   redaction rules and their tests.
-- [`kubernetes/components/tempo/README.md`](../../kubernetes/components/tempo/README.md), "Design" -
-  what a trace holds.
+- [`kubernetes/components/tempo/README.md`,
+  "Design"](../../kubernetes/components/tempo/README.md#design) - what a trace holds.
 - [`kubernetes/components/loki/README.md`](../../kubernetes/components/loki/README.md),
   [`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md).
 - [OpenTelemetry: handling sensitive data](https://opentelemetry.io/docs/security/handling-sensitive-data/)

@@ -6,9 +6,10 @@ Whole domains that send their visitors to another one (`kubernetes/clusters/prod
 plain manifests in this directory, namespace `domain-redirects`). Traefik answers the redirect
 itself, so there are no pods.
 
-Only redirects to targets **outside** the cluster live here (AGENTS.md, "A redirect lives with the
-app it leads to"): a name that leads to an app on the cluster is redirected in that app's own
-component. When a target here moves onto the cluster, its redirects move into its component.
+Only redirects to targets **outside** the cluster live here
+([AGENTS.md](../../../AGENTS.md#kubernetes), "A redirect lives with the app it leads to"): a name
+that leads to an app on the cluster is redirected in that app's own component. When a target here
+moves onto the cluster, its redirects move into its component.
 
 | From | To |
 |---|---|
@@ -16,7 +17,8 @@ component. When a target here moves onto the cluster, its redirects move into it
 | `wundexpertinplus.ch`, `wundexpertin-bl.ch` and their `www.` | `https://www.wundexpertinplus.com`, path and query kept (the old site's former names, since 2026-11-23) |
 
 The `d3st...` domains only at their apexes: their wildcards (`*.d3st.dev`, ...) reach the cluster too and still get Traefik's
-404 ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md), "Names and what serves them").
+404 ([`tofu/cloudflare/README.md`, "Names and what serves
+them"](../../../tofu/cloudflare/README.md#names-and-what-serves-them)).
 
 ## Design
 

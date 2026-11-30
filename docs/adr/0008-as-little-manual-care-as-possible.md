@@ -15,8 +15,8 @@ that person or does not happen.
 
 How much of the cluster's operation may depend on someone doing something by hand?
 
-The principle was written into AGENTS.md on 2026-10-01 ("As little manual intervention as
-possible").
+The principle was written into [AGENTS.md](../../AGENTS.md#design-principles) on 2026-10-01 ("As
+little manual intervention as possible").
 
 ## Decision Drivers
 
@@ -67,7 +67,7 @@ listed for this record (2026-11-30), and no reasons for it were recorded.
 
 ## More Information
 
-- AGENTS.md, "Design principles"
+- [AGENTS.md, "Design principles"](../../AGENTS.md#design-principles)
 - Examples of the automation this principle led to:
   [`kubernetes/components/system-upgrade-controller/README.md`](../../kubernetes/components/system-upgrade-controller/README.md),
   [`kubernetes/components/kured/README.md`](../../kubernetes/components/kured/README.md),
