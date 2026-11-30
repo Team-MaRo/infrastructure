@@ -1,0 +1,80 @@
+---
+status: proposed
+date: 2026-11-30
+decision-makers: [D3strukt0r]
+---
+
+# Facts duplicated across the docs: one home per fact, links everywhere else
+
+## Context and Problem Statement
+
+The same fact was written in several places: the memory sizing rule in six full copies and about
+25 short ones, a container's memory figures both in the YAML comment beside the value and in its
+component's README (35 components), the allowed image registries in seven prose copies, the
+Argo CD finalizer policy in four files and the list of apps that carry it in three, the night's
+maintenance times in a table plus four to eight restatements each, chart versions in eleven
+READMEs. A change had to be made in up to five places, and copies were forgotten: a survey on
+2026-11-30 found seven that already disagreed with each other or with the YAML (an app missing
+from both finalizer lists, a registry missing from a rule file, a chart version a minor behind).
+Nothing generated or checked any of it.
+
+How should the repository's documentation be organised so that a change is made once and
+nothing goes stale?
+
+## Decision Drivers
+
+- A change to a value or a rule must not need a hunt for its copies.
+- Agents read the documentation before every change; stale text misleads them as much as people.
+- As little manual care as necessary ([0008](0008-as-little-manual-care-as-possible.md)).
+
+## Considered Options
+
+- One home per fact, links everywhere else, and a check for broken links
+- Generate the copies from the source (scripts that write lists into the docs) and check them
+  in a pre-commit hook
+- Keep the copies and rely on "update it in the same change"
+
+## Decision Outcome
+
+Chosen option: "one home per fact, links everywhere else", because it removes the copies
+instead of maintaining them, and needs no tooling beyond a link check.
+
+- A **value** (memory, a schedule, a version range, a registry list) lives only in the YAML that
+  applies it, its derivation in the comment beside it. Prose says what the setting is for and
+  links the file, never the number.
+- A **rule** lives in the README of the directory that owns it; AGENTS.md keeps one line and the
+  link.
+- A **list whose truth is in YAML** is not written by hand: the documentation gives the command
+  that prints it.
+- A **decision** with its alternatives lives in a record in this directory; READMEs link it.
+- Links point at files and headings, never at line numbers.
+
+### Consequences
+
+- Good, because a changed value touches only its YAML; a README changes only when design, a
+  non-numeric reason or a runbook changes.
+- Good, because copies can no longer disagree.
+- Bad, because a document read on its own says less: the details are a link away.
+- Bad, because a renamed file or heading breaks links - which the planned check under "More
+  Information" is meant to catch.
+
+## Pros and Cons of the Options
+
+### Generate the copies and check them
+
+- Good, because overviews (an index, the night's table) stay visible in one place.
+- Bad, because every generated list is a script to maintain, and the copies still exist.
+
+### Keep the copies
+
+- Good, because nothing changes.
+- Bad, because it is what produced seven disagreeing copies in ten weeks.
+
+## More Information
+
+The clean-up of the existing copies follows this record, after the other records exist so the
+READMEs can link them. How the documentation is arranged - one overview and the same headings in
+every README - is a decision of its own: [0089](0089-documentation-arranged-by-arc42.md).
+
+Planned: a pre-commit check in `.githooks/` that fails on a relative Markdown link whose target
+does not exist (not built on 2026-11-30).

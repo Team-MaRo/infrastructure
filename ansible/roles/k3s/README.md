@@ -137,6 +137,27 @@ ansible 'prod:!prod_agents' -b -m ansible.builtin.shell \
   -a 'tr "\0" "\n" < /proc/$(systemctl show -p MainPID --value k3s)/environ | grep GOMEMLIMIT'
 ```
 
+### Decisions
+
+**Reserve memory for k3s, never cap it, evict pods before the OOM killer** (decided
+2026-10-06, after `prod-03` went down to 78 MiB available without a single eviction;
+`GOMEMLIMIT` added 2026-11-13). k3s and etcd must never be the process the kernel kills - a
+server lost that way costs an etcd member - and the scheduler should place pods only into memory
+that is really free; on small nodes, memory reserved but unused is wasted. The price: each server
+gives a large share of its memory to k3s, one reason the first worker was added, and a low
+`GOMEMLIMIT` trades CPU for memory (on the largest server, garbage collection took a large share
+of k3s's CPU, measured 2026-11-23). Rejected:
+
+- **Enforcing the reservation on k3s too** (`enforceNodeAllocatable` with `kube-reserved`): k3s
+  could never grow into the pods' share, but the cap would land on k3s and etcd themselves - the
+  processes this protects.
+- **k3s's defaults**: nothing to measure, but they are what left `prod-03` with 78 MiB and no
+  eviction.
+
+Next stage (decided 2026-11-24, not built on 2026-11-30): `GOMEMLIMIT` and `kubeReserved` per
+server size - a higher limit on the large servers, since the limit buys nothing there but costs
+CPU.
+
 ## Kernel parameters and node labels
 
 **Kernel parameters (`k3s_sysctls`) and node labels (`k3s_node_labels`)** are the role's

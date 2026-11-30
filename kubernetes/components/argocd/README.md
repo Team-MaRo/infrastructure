@@ -34,8 +34,12 @@ component is deleted.
 
 - **The finalizer is on apps whose data lives elsewhere or does not matter**: `gatus`,
   `zitadel`, `oauth2-proxy`, `phpmyadmin`, `pgadmin`, `reloader`, `keel`,
-  `wedding-manuele-robine`, `robines-portfolio`, `arepazo`, `wundexpertinplus`, `d3strukt0r-portfolio`, `weleda-webcenter-text-export`, `kured`, `alloy`,
-  `etcd-snapshots`, `cluster-rbac`, `argocd-integrations`, `tempo` (its traces are in S3), `valkey-cache` (a cache), `goldilocks`, `spegel` (pulls fall through to zot). A Postgres app's database and role stay when it goes -
+  `wedding-manuele-robine`, `robines-portfolio`, `arepazo`, `wundexpertinplus`,
+  `d3strukt0r-portfolio`, `weleda-webcenter-text-export`, `matomo`, `kured`, `alloy`,
+  `etcd-snapshots`, `cluster-rbac`, `argocd-integrations`, `tempo` (its traces are in S3),
+  `valkey-cache` (a cache), `hetzner-watch`, `mailomat-watch`, `domain-redirects`, `clamav`,
+  `goldilocks`, `descheduler`, `spegel` (pulls fall through to zot), `zot` (its images are in
+  S3). A Postgres app's database and role stay when it goes -
   CloudNativePG's `databaseReclaimPolicy` and `databaseRoleReclaimPolicy` default to `retain`;
   a MariaDB app's stay because its objects set `cleanupPolicy: Skip` (the operator's default is
   `Delete`).
@@ -281,6 +285,33 @@ for repo in infrastructure infrastructure-private; do
     --jq '.id'
 done
 ```
+
+## Decisions
+
+**One Argo CD per cluster, non-HA, bootstrapped once by Ansible, then managing itself**
+(bootstrap and self-management 2026-09-23, the GitHub webhook 2026-09-30). After the first
+install git is the only source, Argo CD included; a rebuilt cluster bootstraps from the same
+files; one admin, and memory on the nodes is limited. Each instance syncs only its own
+`kubernetes/clusters/<name>/`, so no cluster can change another. Non-HA on purpose: even the HA
+manifest keeps the application controller - the part that syncs - at one replica, and running
+workloads do not depend on Argo CD; only deploying stops while it is down. A push arrives through
+the webhook, polling stays as the fallback. The price: a bad commit to `components/argocd/` can
+break the thing that would roll it back ("When Argo CD breaks itself" below), and the application
+controller is a StatefulSet, so on a node that disappears, syncing stops until the node returns
+or is tainted `out-of-service`. `ArgoCDApplicationOutOfSync` and `ArgoCDApplicationUnhealthy`
+watch it ([`../argocd-integrations/rules.yaml`](../argocd-integrations/rules.yaml)). Rejected:
+
+- **Argo CD's HA manifest**: UI, API and repo server survive a node failure, but the application
+  controller stays one replica anyway; Redis HA and the extra replicas cost memory for little
+  gain.
+- **Ansible applying Argo CD on every run**: Ansible would repair a broken Argo CD, but a working
+  copy that differs from `master` fights the self-heal.
+- **One central Argo CD for several clusters** (hub and spoke; researched 2026-11-30): one UI
+  and one installation, but the central instance holds credentials for every cluster and is a
+  single point whose failure or compromise reaches all of them.
+
+Where the finalizer goes is a decision of its own, since it decides what every app's deletion
+does: [the finalizer record](../../../docs/adr/0060-argo-cd-finalizer.md).
 
 ## When Argo CD breaks itself
 

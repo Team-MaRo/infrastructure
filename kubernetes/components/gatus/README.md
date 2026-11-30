@@ -52,6 +52,28 @@ monitoring component it has its own namespace, under the restricted Pod Security
   variables at start ([`../reloader/README.md`](../reloader/README.md)). Its ConfigMap needs no
   restart - Gatus reloads it itself.
 
+## Decisions
+
+**Gatus is the status page and the heartbeat watch on the alerting** (Uptime Kuma deployed
+2026-09-28, replaced by Gatus on 2026-09-30). Prometheus cannot check the sites the way a visitor
+reaches them, nor notice when it or Alertmanager stops; a public status page was wanted too.
+Every UI is behind Single Sign-On or has no admin UI at all, configuration is in git, and the
+tool is self-hosted. Gatus has no admin UI and no login, so the page can be public without a
+gate. The price: it runs inside the cluster, so a complete outage takes the page and the
+heartbeat watch down with it, and it keeps uptime for 30 days only (hard-coded). Until
+Alertmanager's first heartbeat it reports the Watchdog as down - a test of the alert path on
+every fresh install. Rejected:
+
+- **Uptime Kuma**: a rich UI and many notification channels, but no OIDC login, which its
+  maintainers declined, and its configuration lives in its database, not in git.
+- **Healthchecks or a hosted dead-man's switch** (researched 2026-11-30): Healthchecks is built
+  for heartbeats, but watches no websites, so a second tool would still be needed; a hosted
+  service is a third party.
+
+Next stage (decided 2026-11-24, not built on 2026-11-30): Gatus moves to the home server with its
+own ntfy token, so it reports a dead cluster, and with it a nightly copy of its daily uptime rows
+into a table of their own and a Grafana dashboard, for uptime beyond 30 days.
+
 ## Adding or changing a check
 
 Gatus checks the services in `config.yaml` and watches the alerting pipeline itself -
