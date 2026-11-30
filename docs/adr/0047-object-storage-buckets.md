@@ -65,7 +65,8 @@ way to scope a Hetzner key, and a policy applies to a whole bucket.
 - Good, because the policies are in OpenTofu, reviewed like any change.
 - Bad, because a wrong principal in a policy locks out the admin key too - on the state bucket
   only Hetzner support could undo it. Any change to how the principal is built goes through a
-  staged procedure ("A wrong principal is a lockout" in the README).
+  staged procedure (["A wrong principal is a
+  lockout"](../../tofu/objectstorage/README.md#a-wrong-principal-is-a-lockout) in the README).
 - Bad, because a new bucket's policy takes about 15 minutes to hold on every Hetzner gateway;
   nothing goes into a new bucket before that.
 - Bad, because every new app means a bucket, a key created by hand in the console (no provider

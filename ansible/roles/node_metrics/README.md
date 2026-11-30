@@ -19,9 +19,10 @@ the host's root (`--collector.textfile.directory=/host/root/var/lib/prometheus/n
 The limit is per user, and on a node nearly everything runs as root: containerd, k3s and every
 container running as UID 0 share root's instances. Debian's default of 128 was nearly used up
 (prod-01: 114, 2026-11-20); the k3s role raises it to 1024
-([`roles/k3s/README.md`](../k3s/README.md), "Kernel parameters and node labels"). The
-prometheus-community `inotify-instances` script was not used: it labels every series with the
-process ID, which churns series in Prometheus, and needs Python's prometheus_client.
+([`roles/k3s/README.md`, "Kernel parameters and node
+labels"](../k3s/README.md#kernel-parameters-and-node-labels)). The prometheus-community
+`inotify-instances` script was not used: it labels every series with the process ID, which churns
+series in Prometheus, and needs Python's prometheus_client.
 
 The script writes to a temporary file and renames it, so node-exporter never reads half a file.
 Alerts (kube-prometheus-stack `rules.yaml`): `NodeInotifyInstancesHigh` at 80 % of the limit

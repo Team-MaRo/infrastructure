@@ -15,7 +15,7 @@ moves some back at 05:50 ([`../descheduler/README.md`](../descheduler/README.md)
 ends at 05:30 so that this happens at night too (since 2026-11-23; before, 04:30-06:00 with the
 descheduler at 06:30, whose moves took sites offline for minutes in the morning). How that window fits
 between the k3s upgrades and the OS updates is "The night's maintenance order" in
-[`AGENTS.md`](../../../AGENTS.md).
+[`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 
 ## How it reboots
 

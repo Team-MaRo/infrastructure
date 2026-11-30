@@ -50,7 +50,8 @@ The database is `robines_portfolio` in the shared MariaDB, the uploads are in th
 - **A permissive Content-Security-Policy** like prod-old's, with the frames the site embeds
   (YouTube, Twitter) and Matomo's for its page overlay.
 - **The chart's pool** (image's five workers, 768Mi): its calculation is in `values.yaml`; the
-  five have never all been busy. To recompute, see "Sizing the pool" in the chart's README.
+  five have never all been busy. To recompute, see ["Sizing the pool" in the chart's
+  README](../../charts/wordpress/README.md#sizing-the-pool).
 - **Watched by Gatus** ("Robines Portfolio (old)" on the status page, `components/gatus`): the
   login page every five minutes - the page cache never keeps it, so a dead PHP shows at once.
 - **Not for search engines.** The live site is the Worker at robines.space; this archive tells
@@ -63,25 +64,25 @@ The database is `robines_portfolio` in the shared MariaDB, the uploads are in th
   user `web@mailomat.robines.space`; the sender stays wp-admin's (`info@robines.space`). The
   domain's own mail stays at addy; mailomat signs as `mailomat.robines.space`, which counts for
   `robines.space` since its DMARC record is relaxed
-  ([`../../../tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md), "Sending through
-  mailomat"). No IP restriction on the SMTP user: the password is its only guard. The mailomat
-  plan's 200 mails a month are shared with the other sites
-  ([`../arepazo/README.md`](../arepazo/README.md)).
-- **Counted in Matomo** (site 2, since 2026-10-23; the chart's "Web analytics"): cookieless for
-  everyone, with cookies for whoever allows statistics in the WPConsent banner
+  ([`../../../tofu/cloudflare/README.md`, "Sending through
+  mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat)). No IP restriction on the
+  SMTP user: the password is its only guard. The mailomat plan's 200 mails a month are shared with
+  the other sites ([`../arepazo/README.md`](../arepazo/README.md)).
+- **Counted in Matomo** (site 2, since 2026-10-23; [the chart's "Web
+  analytics"](../../charts/wordpress/README.md#web-analytics)): cookieless for everyone, with
+  cookies for whoever allows statistics in the WPConsent banner
   (`wpconsent-cookies-banner-privacy-suite` with `wp-consent-api`). It replaced Google Analytics the
-  same day: MonsterInsights was deactivated, its data deleted through "Daten löschen" (the
-  chart's runbook "Plugins") and what its routine leaves by hand, and it left the plugin list;
-  Jetpack's Stats, Blaze, AI and Subscriptions modules were switched off. The history is in Matomo too: Google Analytics'
-  from 2025-10-14 to 2026-10-20 (Matomo's README, "Google Analytics history"), Matomo's own visits
-  from 2026-10-21 on. **Reports in
-  wp-admin** come from Connect Matomo
-  (`wp-piwik`), set up in its settings (kept in the database): mode HTTP API,
-  `https://matomo.d3strukt0r.dev`, site 2, the token of Matomo's user `robines-portfolio-reports`
-  (**view** on site 2 only, 1Password
+  same day: MonsterInsights was deactivated, its data deleted through "Daten löschen" (the chart's
+  runbook "Plugins") and what its routine leaves by hand, and it left the plugin list; Jetpack's
+  Stats, Blaze, AI and Subscriptions modules were switched off. The history is in Matomo too: Google
+  Analytics' from 2025-10-14 to 2026-10-20 ([Matomo's README, "Google Analytics
+  history"](../matomo/README.md#google-analytics-history)), Matomo's own visits from 2026-10-21 on.
+  **Reports in wp-admin** come from Connect Matomo (`wp-piwik`), set up in its settings (kept in the
+  database): mode HTTP API, `https://matomo.d3strukt0r.dev`, site 2, the token of Matomo's user
+  `robines-portfolio-reports` (**view** on site 2 only, 1Password
   [`Matomo | Prod | robines-portfolio-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2bvamnjfc432k5yuuuzidzu3re&h=my.1password.com)),
-  and its tracking code **off** - the mu-plugin counts, a second
-  tracker would count every visit twice.
+  and its tracking code **off** - the mu-plugin counts, a second tracker would count every visit
+  twice.
 - **Not migrated**: prod-old's Duplicator package (`wp-content/backups-dup-lite`, 222 MB, from
   2025-10-14) and the `robines-portfolio.d3strukt0r.dev` name.
 

@@ -224,7 +224,7 @@ Its passwords and S3 key go into OpenBao (port-forward and `BAO_TOKEN` as in
    root password, plus a second generated password field `repl-password`.
 2. As JSON on stdin (generated passwords may start with `@`; an empty lookup must not be
    stored - see "Putting secret values in" in
-   [`tofu/openbao/README.md`](../../../tofu/openbao/README.md)):
+   [`tofu/openbao/README.md`](../../../tofu/openbao/README.md#putting-secret-values-in)):
 
    ```shell
    jq -n --arg r "$(op item get 'MariaDB | Prod | Root & replication' --account my.1password.com --vault Private --fields password --reveal)" \

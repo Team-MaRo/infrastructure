@@ -71,10 +71,10 @@ The failover tests in the MariaDB and PostgreSQL READMEs, with the primary's nod
 
 ## More Information
 
-- [`kubernetes/components/mariadb-operator/README.md`](../../kubernetes/components/mariadb-operator/README.md),
-  "Design".
-- [`kubernetes/components/cloudnative-pg/README.md`](../../kubernetes/components/cloudnative-pg/README.md),
-  "Design".
+- [`kubernetes/components/mariadb-operator/README.md`,
+  "Design"](../../kubernetes/components/mariadb-operator/README.md#design).
+- [`kubernetes/components/cloudnative-pg/README.md`,
+  "Design"](../../kubernetes/components/cloudnative-pg/README.md#design).
 - [Kubernetes leader election (Leases)](https://kubernetes.io/docs/concepts/architecture/leases/),
   [admission webhook failure policy](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/#failure-policy),
   [PodDisruptionBudget](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)

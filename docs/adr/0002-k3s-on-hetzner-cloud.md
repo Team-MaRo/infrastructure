@@ -17,8 +17,9 @@ Where should the workloads run, and on what kind of orchestrator?
 
 The servers were first created by hand in the Hetzner console; this repository started on
 2026-09-20 and adopted them on 2026-09-21
-([`tofu/hcloud/README.md`](../../tofu/hcloud/README.md), "Everything was created by hand and
-adopted afterwards").
+([`tofu/hcloud/README.md`, "Everything was created by hand and
+adopted
+afterwards"](../../tofu/hcloud/README.md#everything-was-created-by-hand-and-adopted-afterwards)).
 
 ## Decision Drivers
 
@@ -51,7 +52,8 @@ gives four servers for a bit more. On 2026-11-30 the cluster cost about 60 EUR a
 ([0003](0003-three-etcd-servers-plus-agents.md)).
 
 k3s is the Kubernetes distribution on the nodes; the name appears only where something genuinely
-is k3s - everything else is named after the `prod` cluster (AGENTS.md, "Conventions").
+is k3s - everything else is named after the `prod` cluster ([AGENTS.md,
+"Conventions"](../../AGENTS.md#conventions)).
 
 ### Consequences
 
@@ -65,8 +67,9 @@ is k3s - everything else is named after the `prod` cluster (AGENTS.md, "Conventi
 - Bad, because Hetzner has no managed Kubernetes and no availability zones inside nbg1; a
   Hetzner-wide outage in the location takes the cluster down.
 - Bad, because Kubernetes itself costs memory: k3s with etcd uses gigabytes on each server
-  outside the pods ([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md),
-  "Memory: eviction and reservation for k3s").
+  outside the pods ([`ansible/roles/k3s/README.md`,
+  "Memory: eviction and reservation for
+  k3s"](../../ansible/roles/k3s/README.md#memory-eviction-and-reservation-for-k3s)).
 
 ## Pros and Cons of the Options
 

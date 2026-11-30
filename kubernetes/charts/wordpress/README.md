@@ -33,8 +33,9 @@ its annotation; the Service also carries nginx's metrics port 9253 for `plugin-u
 ExternalSecrets `web` and `uploads-proxy`, the PodMonitor `php-fpm`, the ServiceAccount, Role and
 RoleBinding `plugin-updates` (restarting the Deployment `web`, nothing else), and in the namespace `mariadb` the site's
 `Database`, `User`, `Grant` and the ExternalSecret `<site>-db` (`templates/database.yaml`). The
-site's database is dumped every night with all the others (`components/mariadb` README,
-"Dumping and importing one database").
+site's database is dumped every night with all the others ([`components/mariadb` README,
+"Dumping and importing one
+database"](../../components/mariadb/README.md#dumping-and-importing-one-database)).
 
 **The database's collation is WordPress' own, `utf8mb4_unicode_520_ci`** (since 2026-11-23;
 before, `utf8mb4_unicode_ci` from prod-old). WordPress creates its tables with
@@ -90,7 +91,7 @@ Only what differs between sites; `values.yaml` holds the defaults and says what 
 | `nginx.xmlrpcAllow` | WordPress.com's ranges | who may reach `xmlrpc.php` (Jetpack); empty: nobody |
 | `nginx.deniedUploadPaths` | `[]` | directories under uploads nginx refuses (regular expressions) |
 | `ingress.cloudflareOnly` | `true` | the Middleware `cloudflare-only` first on the site's router: only Cloudflare reaches it, and uploads are scanned; the Middleware comes from the subchart `cloudflare-only` (`Chart.yaml`, [`../cloudflare-only/README.md`](../cloudflare-only/README.md)); `false` only for names Cloudflare does not proxy |
-| `cloudflare-only.rateLimit` | `{}` | the site's own per-visitor rate limit (`average`, `burst`), for a site whose genuine use the default (20 a second, bursts of 100) refuses; empty: the default ([`../cloudflare-only/README.md`](../cloudflare-only/README.md), "Raising the limit for one app") |
+| `cloudflare-only.rateLimit` | `{}` | the site's own per-visitor rate limit (`average`, `burst`), for a site whose genuine use the default (20 a second, bursts of 100) refuses; empty: the default ([`../cloudflare-only/README.md`, "Raising the limit for one app"](../cloudflare-only/README.md#raising-the-limit-for-one-app)) |
 | `ingress.middlewares` | `[]` | Traefik middlewares on the site's router |
 
 ## Secrets
@@ -298,9 +299,10 @@ variable, stops the rendering with a message naming it.
   through `smtp.mailomat.cloud:587` (STARTTLS; `smtp` in the values, so a site can name its own
   server instead) with the site's SMTP user from OpenBao, so wp-admin
   shows the connection greyed out; the sender stays wp-admin's. Signing and DMARC are in
-  [`../../../tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md) ("Sending through
-  mailomat"). With `mailomatWatch.domain`, the site also brings its mailomat API token - the field
-  `api-token` of the OpenBao entry holding its SMTP login - into the namespace of
+  [`../../../tofu/cloudflare/README.md`, "Sending through
+  mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat). With
+  `mailomatWatch.domain`, the site also brings its mailomat API token - the field `api-token` of the
+  OpenBao entry holding its SMTP login - into the namespace of
   [`mailomat-watch`](../../components/mailomat-watch/README.md), which keeps every event of the
   site's mail in Loki and alerts when one is lost (`templates/mailomat-token.yaml`, labelled, named
   after the site).
@@ -315,10 +317,10 @@ variable, stops the rendering with a message naming it.
   the ExternalSecret `db-<n>` in `valkey-cache` (`templates/valkey-user.yaml`). Graceful
   (`WP_REDIS_GRACEFUL`): while Valkey cannot be reached the site runs from its database, slower,
   instead of showing an error page; what changes in that time misses the cache
-  ([`../../components/valkey-cache/README.md`](../../components/valkey-cache/README.md), "After a
-  cache outage"). The init container activates the plugin at every start (its status page under
-  Settings → Redis); deactivating it in wp-admin deletes the drop-in, and the next start puts
-  both back.
+  ([`../../components/valkey-cache/README.md`, "After a
+  cache outage"](../../components/valkey-cache/README.md#after-a-cache-outage)). The init container
+  activates the plugin at every start (its status page under Settings → Redis); deactivating it in
+  wp-admin deletes the drop-in, and the next start puts both back.
 - **The chart creates its namespace** (`templates/namespace.yaml`), against Helm's convention of
   `--create-namespace`: the sites' Applications carry the finalizer, and Argo CD never deletes a
   namespace it created through `CreateNamespace=true` - only one among the Application's own
@@ -331,8 +333,9 @@ variable, stops the rendering with a message naming it.
 ## Login through Zitadel
 
 With `oidc.clientId` set, wp-login.php offers a button to log in through Zitadel beside the
-normal form. The site's project and app are in `tofu/zitadel` (`project_<site>.tf`; README
-"WordPress sites"): Zitadel lets in only people with a role for the site.
+normal form. The site's project and app are in `tofu/zitadel` (`project_<site>.tf`; [README,
+"WordPress sites"](../../../tofu/zitadel/README.md#wordpress-sites)): Zitadel lets in only people
+with a role for the site.
 
 - **The plugin** OpenID Connect Generic Client (`daggerhart-openid-connect-generic`, added to
   `plugins.txt` and activated by the init container at every start), configured entirely by `OIDC_*` constants in `WORDPRESS_CONFIG_EXTRA` - its
@@ -397,7 +400,7 @@ normal form. The site's project and app are in `tofu/zitadel` (`project_<site>.t
   page it was on.
 - **No text people see names Zitadel** (user decision, 2026-10-21) - buttons, messages, the
   wp-admin row and column and the Must-Use plugin's name still say "OpenID Connect": a new login
-  says "Single Sign-On" ([`AGENTS.md`](../../../AGENTS.md), "Conventions"), these
+  says "Single Sign-On" ([`AGENTS.md`, "Conventions"](../../../AGENTS.md#conventions)), these
   keep "OpenID Connect" until they are relabelled. **They are
   translated** into German and Spanish: `files/zitadel-login-de.l10n.php` and `-es.l10n.php`,
   WordPress's PHP translation format (since 6.5, read like a `.mo`, plain text in git), one per
@@ -412,18 +415,20 @@ normal form. The site's project and app are in `tofu/zitadel` (`project_<site>.t
 ### Registration in Zitadel
 
 A shop whose customers create their own accounts sets `oidc.registerOrganisation` to the ID of
-the Zitadel organisation they register into (which allows registration; `tofu/zitadel` README
-"WordPress sites"). The login page and WooCommerce's login form then get a second button,
-"Create an account", that opens Zitadel's registration page for that organisation
-(`prompt=create` and the scope `urn:zitadel:iam:org:id:<id>`). Only this button sends the scope:
-Zitadel lets only members of the named organisation log in under it, so the login button names
-none and staff of another organisation still get in. The new person's role is given by Zitadel
-at registration, not by WordPress; their first login creates the account.
+the Zitadel organisation they register into (which allows registration; [`tofu/zitadel` README,
+"WordPress sites"](../../../tofu/zitadel/README.md#wordpress-sites)). The login page and
+WooCommerce's login form then get a second button, "Create an account", that opens Zitadel's
+registration page for that organisation (`prompt=create` and the scope
+`urn:zitadel:iam:org:id:<id>`). Only this button sends the scope: Zitadel lets only members of the
+named organisation log in under it, so the login button names none and staff of another organisation
+still get in. The new person's role is given by Zitadel at registration, not by WordPress; their
+first login creates the account.
 
 ### Switching a site to the login through Zitadel
 
 1. **Zitadel**: the site's project, roles and app, and its secret in 1Password and OpenBao
-   (`tofu/zitadel`, README "Adding a WordPress site").
+   ([`tofu/zitadel` README, "Adding a WordPress
+   site"](../../../tofu/zitadel/README.md#adding-a-wordpress-site)).
 2. **The existing WordPress users**, with their roles and addresses:
 
    ```shell
@@ -649,7 +654,7 @@ connector is paid, and none of them reads the WP Consent API (2026-10-23).
   once per order (`_matomo_tracked`); a failure is logged and retried at the next status. Needs a
   token in `MATOMO_TOKEN` (`secrets`): a local Matomo user with **write** on this site only - with
   it Matomo takes the visitor's address from the request instead of the shop's
-  (components/matomo, README "Adding a site").
+  ([`components/matomo` README, "Adding a site"](../../components/matomo/README.md#adding-a-site)).
 
 ## Vulnerability check
 
@@ -729,16 +734,17 @@ range in the values allows - any release, not only security fixes (decided 2026-
   the updates it brought at once, not only the next check. An item missing from the file, or a pod
   without it, reports the check's own result, so an update never disappears unseen.
 - **The restart**: the CronJob `plugin-updates` (`templates/cronjob-plugin-updates.yaml`) at 05:55
-  Zurich time (AGENTS.md, "The night's maintenance order"): after kured's reboots (04:00-05:30)
-  and the descheduler (05:50), which restart pods anyway - a site one of them restarted has
-  installed the update and is not restarted again - and done by 06:00, a rollout taking 1-2.5
-  minutes. It reads `http://web:9253/wordpress` through the Service - no internet, and
-  WordPress' pod gets no rights in the API - and when it lists an update runs
-  `kubectl rollout restart deployment/web` and `kubectl rollout status --timeout=12m`. A rolling update with a surge of one: the old pod serves until the new one is
-  ready, so the site stays up. A new pod that does not get ready (a download failing, a release
-  that breaks the start) fails the Job after up to 12 minutes, `KubeJobFailed` fires, and the old
-  pod keeps serving. A result older than a day restarts nothing - the check has stopped
-  (`WordPressVulnerabilityCheckStale`).
+  Zurich time ([AGENTS.md, "The night's maintenance
+  order"](../../../AGENTS.md#the-nights-maintenance-order)): after kured's reboots (04:00-05:30) and
+  the descheduler (05:50), which restart pods anyway - a site one of them restarted has installed
+  the update and is not restarted again - and done by 06:00, a rollout taking 1-2.5 minutes. It
+  reads `http://web:9253/wordpress` through the Service - no internet, and WordPress' pod gets no
+  rights in the API - and when it lists an update runs `kubectl rollout restart deployment/web` and
+  `kubectl rollout status --timeout=12m`. A rolling update with a surge of one: the old pod serves
+  until the new one is ready, so the site stays up. A new pod that does not get ready (a download
+  failing, a release that breaks the start) fails the Job after up to 12 minutes, `KubeJobFailed`
+  fires, and the old pod keeps serving. A result older than a day restarts nothing - the check has
+  stopped (`WordPressVulnerabilityCheckStale`).
 - **Its rights**: a Role on the Deployment `web` alone (by name) with `get` and `patch` for the
   restart and `watch` for `rollout status` - enough with kubectl 1.37, which streams the current
   state through the watch (tested on a local k3s v1.37.2); `list`, also restricted to `web`, for
@@ -887,9 +893,11 @@ running pods stay. A renamed or removed value changes in the same commit as ever
 - **A new WordPress major or PHP version** comes with the image tags (`7-php8.5-fpm` twice and
   `cli-2-php8.5` in `templates/deployment.yaml`) - a chart change, for every site at once. The
   init container `plugins` runs the database update. Dump the sites' databases first - the
-  nightly dumps are up to a day old, so a fresh one by hand (from the replica, `components/mariadb`
-  README "Dumping and importing one database", where restoring one is too; `kubectl --context
-  d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}'`
+  nightly dumps are up to a day old, so a fresh one by hand (from the replica, [`components/mariadb`
+  README, "Dumping and importing one
+  database"](../../components/mariadb/README.md#dumping-and-importing-one-database), where restoring
+  one is too;
+  `kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}'`
   names the primary) - then watch every site's php-fpm log for fatal errors - a plugin that breaks
   gets pinned or the tags go back:
 

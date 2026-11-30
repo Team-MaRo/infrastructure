@@ -9,11 +9,13 @@ decision-makers: [D3strukt0r]
 ## Context and Problem Statement
 
 The Hetzner resources predate the repository: they were clicked together in the console and
-adopted into OpenTofu afterwards ([`tofu/hcloud/README.md`](../../tofu/hcloud/README.md),
-"Everything was created by hand and adopted afterwards"). Adopted resources are where a config
-most easily differs from reality, and a plan that replaces a server replaces an etcd member. The
-server types are cost-optimised with limited availability: a released server may not be creatable
-again (a resize of `prod-02` has failed for lack of capacity since 2026-11-05).
+adopted into OpenTofu afterwards ([`tofu/hcloud/README.md`,
+"Everything was created by hand and adopted
+afterwards"](../../tofu/hcloud/README.md#everything-was-created-by-hand-and-adopted-afterwards)).
+Adopted resources are where a config most easily differs from reality, and a plan that replaces a
+server replaces an etcd member. The server types are cost-optimised with limited availability: a
+released server may not be creatable again (a resize of `prod-02` has failed for lack of capacity
+since 2026-11-05).
 
 What rules keep OpenTofu from destroying what it manages?
 
@@ -79,8 +81,9 @@ protection".
 
 ## More Information
 
-- [`tofu/README.md`](../../tofu/README.md), "Rules"
-- [`tofu/hcloud/README.md`](../../tofu/hcloud/README.md), "Destroy protection is two-layered"
+- [`tofu/README.md`, "Rules"](../../tofu/README.md#rules)
+- [`tofu/hcloud/README.md`, "Destroy protection is
+  two-layered"](../../tofu/hcloud/README.md#destroy-protection-is-two-layered)
 - Import blocks: https://opentofu.org/docs/language/import/
 - `prevent_destroy`: https://opentofu.org/docs/language/meta-arguments/lifecycle/
 - hcloud provider, `hcloud_server` (`delete_protection`, `rebuild_protection`):

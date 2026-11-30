@@ -91,7 +91,7 @@ longer is (the admin, 2026-11-30; [0007](0007-self-sufficient-open-source.md)).
 
 ## More Information
 
-- AGENTS.md, "What this is" - the layers and their READMEs
+- [AGENTS.md, "What this is"](../../AGENTS.md#what-this-is) - the layers and their READMEs
 - OpenTofu: https://opentofu.org/, CNCF: https://www.cncf.io/projects/opentofu/
 - Terraform's licence change: https://www.hashicorp.com/blog/hashicorp-adopts-business-source-license
 - cloud-init: https://cloudinit.readthedocs.io/

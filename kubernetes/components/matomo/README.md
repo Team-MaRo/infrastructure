@@ -144,7 +144,7 @@ stops with "Matomo is not installed in its database yet". Once, in this order:
      password" on, "Feingranulare Zugriffsrechte nutzen" on, "Roles claim" `groups`, "Role that
      gives super user access" `matomo:superuser`, "Name" `OpenID Connect` (the login button's
      label, set 2026-10-29; a new login says "Single Sign-On",
-     [`AGENTS.md`](../../../AGENTS.md), "Conventions", and this one keeps "OpenID
+     [`AGENTS.md`, "Conventions"](../../../AGENTS.md#conventions), and this one keeps "OpenID
      Connect" until the relabel) - then **Speichern**, confirmed with the admin password.
      The settings 5.2.0 added have no German labels.
    - Administration → System → Geolokalisierung: the DBIP / GeoIP 2 provider, automatic updates
@@ -162,14 +162,15 @@ against mailomat's 200 mails a month shared by every app. The settings are in
 
 ## Login through Zitadel
 
-RebelOIDC 5.2.0 with the project "Matomo" in `tofu/zitadel` (README there, "Matomo"): a user is
-created at their first login, and their site rights are set at every login from their Zitadel
-roles `matomo:<siteID>:<view|write|admin>` - rights given inside Matomo vanish at the next login,
-so they are always given in Zitadel. **The superuser flag follows `matomo:superuser`** (settings
-"Roles claim" `groups`, "Role that gives super user access"): set or removed at every login
-through Zitadel, except that the last superuser keeps it. The local `admin` never logs in through
-Zitadel and stays a superuser. A login during an outage of Zitadel's groups webhook carries no
-roles, so it drops the flag (and the site rights) until the next login.
+RebelOIDC 5.2.0 with the project "Matomo" in `tofu/zitadel` ([README there,
+"Matomo"](../../../tofu/zitadel/README.md#matomo)): a user is created at their first login, and
+their site rights are set at every login from their Zitadel roles
+`matomo:<siteID>:<view|write|admin>` - rights given inside Matomo vanish at the next login, so they
+are always given in Zitadel. **The superuser flag follows `matomo:superuser`** (settings "Roles
+claim" `groups`, "Role that gives super user access"): set or removed at every login through
+Zitadel, except that the last superuser keeps it. The local `admin` never logs in through Zitadel
+and stays a superuser. A login during an outage of Zitadel's groups webhook carries no roles, so it
+drops the flag (and the site rights) until the next login.
 
 Up to 5.1.6 the plugin decoded tokens as plain base64 instead of base64url, so a login failed at
 random whenever a token held `-` or `_`; `prepare.sh` patched it until 5.2.0 fixed it (upstream
@@ -186,12 +187,13 @@ uses the GDPR tools. Only a superuser adds sites, manages plugins and global set
    and the owner's grant - or a project grant with only that site's roles to the owner's
    organisation, where the owner hands them out. Apply.
 3. For a WordPress site: its ID as `matomo.siteId` in its values, which brings the tracking
-   (the chart's README, "Web analytics"). For a shop also the token its orders are sent with:
-   Administration → System → Benutzer → a **local** user `<site>-tracking` (RebelOIDC never
-   touches users that do not log in through it), **Schreiben** on that site only; logged in as it,
-   Persönlich → Sicherheit → Auth-Token erstellen. The token into 1Password
-   `Matomo | Prod | <site>-tracking` and OpenBao `secret/<site>-matomo` (`token`), read by the site
-   as `MATOMO_TOKEN`. Elsewhere: the tracking code from Administration → Websites → Tracking-Code.
+   ([the chart's README, "Web analytics"](../../charts/wordpress/README.md#web-analytics)). For a
+   shop also the token its orders are sent with: Administration → System → Benutzer → a **local**
+   user `<site>-tracking` (RebelOIDC never touches users that do not log in through it),
+   **Schreiben** on that site only; logged in as it, Persönlich → Sicherheit → Auth-Token erstellen.
+   The token into 1Password `Matomo | Prod | <site>-tracking` and OpenBao `secret/<site>-matomo`
+   (`token`), read by the site as `MATOMO_TOKEN`. Elsewhere: the tracking code from Administration →
+   Websites → Tracking-Code.
 
 ## Importing past visits from a site's logs
 

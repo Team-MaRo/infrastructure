@@ -60,11 +60,12 @@ folder.
 ## More Information
 
 - "Adding an app" in
-  [`kubernetes/components/postgres/README.md`](../../kubernetes/components/postgres/README.md),
+  [`kubernetes/components/postgres/README.md`](../../kubernetes/components/postgres/README.md#adding-an-app),
   [`kubernetes/components/mariadb/README.md`](../../kubernetes/components/mariadb/README.md),
   [`kubernetes/components/rabbitmq/README.md`](../../kubernetes/components/rabbitmq/README.md),
   [`kubernetes/components/valkey-cache/README.md`](../../kubernetes/components/valkey-cache/README.md)
-  and [`kubernetes/components/valkey-state/README.md`](../../kubernetes/components/valkey-state/README.md).
+  and
+  [`kubernetes/components/valkey-state/README.md`](../../kubernetes/components/valkey-state/README.md).
 - The same principle for redirects: [0045](0045-redirects-live-with-their-app.md).
 - [CloudNativePG declarative database management](https://cloudnative-pg.io/documentation/current/declarative_database_management/),
   [mariadb-operator SQL resources](https://github.com/mariadb-operator/mariadb-operator/blob/main/docs/sql_resources.md),

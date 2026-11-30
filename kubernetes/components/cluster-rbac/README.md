@@ -5,9 +5,9 @@ Back to [`kubernetes/README.md`](../../README.md).
 Cluster-wide rights for people who log in to kubectl through Zitadel (Application
 `cluster-rbac`, with the finalizer). How that login works - the everyday kubeconfig and the
 break-glass admin certificate - is "`kubeconfig.yml`" in
-[`ansible/README.md`](../../../ansible/README.md); how the API server accepts Zitadel's tokens
-is "Authentication: Zitadel's ID tokens" in
-[`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md).
+[`ansible/README.md`](../../../ansible/README.md#kubeconfigyml); how the API server accepts
+Zitadel's tokens is "Authentication: Zitadel's ID tokens" in
+[`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#authentication-zitadels-id-tokens).
 
 - **Rights come from `kubernetes/components/cluster-rbac/`**: the ClusterRoleBinding
   `zitadel-infra-admin` (`infra-admin.yaml`) binds group `zitadel:infra-admin` to

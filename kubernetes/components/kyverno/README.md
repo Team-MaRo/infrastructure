@@ -42,7 +42,7 @@ generating policy would have created is missing until the first background scan 
 back, and Kyverno's own webhooks refuse changes to policies and to what they generated - which
 blocks every sync of the apps that bring a policy. Pod Security is enforced by the API server's
 own admission for that reason, not by Kyverno (see "Pod Security" in
-[`AGENTS.md`](../../../AGENTS.md)).
+[`AGENTS.md`](../../../AGENTS.md#pod-security)).
 
 - **Pods and routes are admitted unchecked.** The validating policies `allowed-registries` and
   `cloudflare-only-routes` set `failurePolicy: Ignore` themselves.
@@ -166,8 +166,9 @@ own admission for that reason, not by Kyverno (see "Pod Security" in
   than the defaults sets its own values, which always win. `kyverno` gets none regardless:
   Kyverno's own resource filter (`[*/*,kyverno,*]` in its ConfigMap) ignores its namespace,
   and its chart sets every container's resources itself. **This list and
-  `k3s_psa_exempt_namespaces`** (see "Pod Security" in [`AGENTS.md`](../../../AGENTS.md))
-  **are independent**: one is about default resources, the other about privileges.
+  `k3s_psa_exempt_namespaces`** (see "Pod Security" in
+  [`AGENTS.md`](../../../AGENTS.md#pod-security)) **are independent**: one is about default
+  resources, the other about privileges.
 - **`GeneratingPolicy`, not `ClusterPolicy`**, which is deprecated since Kyverno's CEL-based
   policy types. `generateExisting` covers namespaces created before the policy;
   `synchronize` keeps the LimitRange in step with the policy and removes it with its

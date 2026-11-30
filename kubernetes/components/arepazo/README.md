@@ -16,12 +16,13 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
 - **Private files never reach the proxy.** WooCommerce and its plugins keep files under uploads
   that must not be public: the invoice PDFs (`wpo_wcpdf_*`), protected downloads
   (`woocommerce_uploads`), Contact Form 7's temporary uploads (`wpcf7_uploads`) and WPForms'
-  cache (`wpforms/cache`). WooCommerce's logs no longer go there (chart README "WooCommerce"), and
-  the old server's leftovers (Facebook's catalog exports from 2017, a removed file manager's
-  folder, old logs and GeoIP files) were deleted from the bucket on 2026-11-05. Their `.htaccess`
-  files work only under Apache - prod-old's nginx ignored them; here nginx refuses them (403)
-  before the proxy sees the request. WordPress reads them itself through S3-Uploads. A plugin that
-  adds such a directory needs it added to `nginx.deniedUploadPaths` in `values.yaml`.
+  cache (`wpforms/cache`). WooCommerce's logs no longer go there ([chart README,
+  "WooCommerce"](../../charts/wordpress/README.md#woocommerce)), and the old server's leftovers
+  (Facebook's catalog exports from 2017, a removed file manager's folder, old logs and GeoIP files)
+  were deleted from the bucket on 2026-11-05. Their `.htaccess` files work only under Apache -
+  prod-old's nginx ignored them; here nginx refuses them (403) before the proxy sees the request.
+  WordPress reads them itself through S3-Uploads. A plugin that adds such a directory needs it added
+  to `nginx.deniedUploadPaths` in `values.yaml`.
 - **More memory.** prod-old's php-fpm was OOM-killed at 280M: PHP gets `memory_limit 256M`, the
   php-fpm container a 1280Mi limit (304Mi requested; real-memory p95 291 MiB over
   2026-11-16..30). Under real traffic all workers (`pm.max_children`) run
@@ -81,27 +82,27 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   day: MonsterInsights and Google Analytics for WooCommerce were deactivated, their options, table
   and scheduled tasks deleted by hand (their own uninstall fails outside wp-admin), and they left
   the plugin list. Matomo's orders and revenue are checked against WooCommerce's own reports; the
-  history is in Matomo too: Google Analytics' from 2021-09-25 to 2026-10-20 (Matomo's README,
-  "Google Analytics history"), Matomo's own visits from 2026-10-21 on (tracking, and the nginx log
-  for the first days); Matomo drops the URL parameter `key` here, the order key in WooCommerce's
-  thank-you URLs.
-  **Reports in wp-admin** come from Connect
-  Matomo (`wp-piwik`), set up in its settings (kept in the database): mode HTTP API,
-  `https://matomo.d3strukt0r.dev`, site 1, the token of Matomo's user `arepazo-reports` (**view**
-  on site 1 only, 1Password
-  [`Matomo | Prod | arepazo-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6swvhnxx6ohlzfsrnvi7nfbbz4&h=my.1password.com)), and its tracking code
-  **off** - the mu-plugin counts, a second tracker would count every visit twice.
+  history is in Matomo too: Google Analytics' from 2021-09-25 to 2026-10-20 ([Matomo's README,
+  "Google Analytics history"](../matomo/README.md#google-analytics-history)), Matomo's own visits
+  from 2026-10-21 on (tracking, and the nginx log for the first days); Matomo drops the URL
+  parameter `key` here, the order key in WooCommerce's thank-you URLs. **Reports in wp-admin** come
+  from Connect Matomo (`wp-piwik`), set up in its settings (kept in the database): mode HTTP API,
+  `https://matomo.d3strukt0r.dev`, site 1, the token of Matomo's user `arepazo-reports` (**view** on
+  site 1 only, 1Password
+  [`Matomo | Prod | arepazo-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6swvhnxx6ohlzfsrnvi7nfbbz4&h=my.1password.com)),
+  and its tracking code **off** - the mu-plugin counts, a second tracker would count every visit
+  twice.
 - **Login through Zitadel** (since 2026-10-21; the chart's "Login through Zitadel" and
   "Registration in Zitadel"): the project "Arepazo" in `tofu/zitadel`, granted to the
   organisation `Arepazo`, where the shop's people are - Eduardo, who owns the shop and that
   organisation and gives his staff their roles there (`arepazo:administrator`,
   `arepazo:shop_manager`), and the customers. **Customers register in Zitadel** ("Create an
   account" on the login page and on My account; WooCommerce's own registration is off) and get
-  `arepazo:customer` from the registration webhook (`components/zitadel` README
-  "Registration"); their first login creates their WordPress account. Logging out returns to
-  the login page (from wp-admin) or to My account, `/mein-konto/` (WooCommerce's logout); the
-  app lists both, since Zitadel refuses any other address - a translated My account page needs
-  its address added in `project_arepazo.tf`. The user's own account
+  `arepazo:customer` from the registration webhook ([`components/zitadel`
+  README](../zitadel/README.md#design), "Registration"); their first login creates their WordPress
+  account. Logging out returns to the login page (from wp-admin) or to My account, `/mein-konto/`
+  (WooCommerce's logout); the app lists both, since Zitadel refuses any other address - a translated
+  My account page needs its address added in `project_arepazo.tf`. The user's own account
   `D3strukt0r` is linked to his Zitadel user by hand. **Break-glass: the local `admin`**
   (`info@arepazo.ch`, an address no Zitadel user has), its password in 1Password
   [`Arepazo CMS | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=5aankgyeyucb7h6wrqk4qegxoa&h=my.1password.com).
@@ -126,10 +127,10 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   `WPMS_*` constants in `WORDPRESS_CONFIG_EXTRA`, so wp-admin shows the connection greyed out;
   the sender stays wp-admin's (`Arepazo <info@arepazo.ch>`). The domain's own mail stays at
   Microsoft 365; mailomat signs as `mailomat.arepazo.ch`, which DMARC's relaxed alignment counts
-  for `arepazo.ch` ([`../../../tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md),
-  "Sending through mailomat"). No IP restriction on the SMTP user (user decision): the password
-  is its only guard - rotate it in mailomat, then in 1Password and OpenBao, if it may have
-  leaked.
+  for `arepazo.ch` ([`../../../tofu/cloudflare/README.md`,
+  "Sending through mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat)). No IP
+  restriction on the SMTP user (user decision): the password is its only guard - rotate it in
+  mailomat, then in 1Password and OpenBao, if it may have leaked.
   - **The FREE plan: 200 mails per 30-day period**, shared by everything on the cluster that
     sends through mailomat. An order sends about three (to the customer, to the shop, on
     completion). The counter is in mailomat's dashboard; nothing alerts on it.

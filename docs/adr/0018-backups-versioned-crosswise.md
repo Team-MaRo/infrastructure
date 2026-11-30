@@ -63,8 +63,9 @@ dumps built on 2026-11-18.
   new app's database is dumped from its first night without any change; the physical backups stay
   the way back for the whole server. Retention and schedule are in the CronJobs
   ([`kubernetes/components/mariadb/README.md`](../../kubernetes/components/mariadb/README.md),
-  [`kubernetes/components/postgres/README.md`](../../kubernetes/components/postgres/README.md),
-  "Dumping and importing one database").
+  [`kubernetes/components/postgres/README.md`,
+  "Dumping and importing one
+  database"](../../kubernetes/components/postgres/README.md#dumping-and-importing-one-database)).
 - **No second provider**: the off-site copy is to be the home lab, crosswise with Hetzner - the
   next stage below, not built on 2026-11-30. Why the home lab rather than a second provider is not
   recorded beyond the crosswise idea; the research sweep of 2026-11-24 found that cost decides
@@ -131,8 +132,8 @@ Proposed by a research sweep on 2026-11-24, declined the same day.
 - [`tofu/objectstorage/README.md`](../../tofu/objectstorage/README.md) - versioning, lifecycle
   rules, object lock, who may delete what.
 - Related: [0047](0047-object-storage-buckets.md); etcd snapshots in
-  [`kubernetes/clusters/prod/etcd-snapshots/README.md`](../../kubernetes/clusters/prod/etcd-snapshots/README.md),
-  "Decisions".
+  [`kubernetes/clusters/prod/etcd-snapshots/README.md`,
+  "Decisions"](../../kubernetes/clusters/prod/etcd-snapshots/README.md#decisions).
 - [S3 Object Lock modes (GOVERNANCE, COMPLIANCE)](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html),
   [Hetzner Object Storage](https://docs.hetzner.com/storage/object-storage/overview),
   [rclone](https://rclone.org/), [TrueNAS documentation](https://www.truenas.com/docs/)

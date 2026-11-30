@@ -55,11 +55,12 @@ Chosen option: "keep both, change them only through overlays".
 - Good, because k3s upgrades both together with Kubernetes; no chart of their own to follow.
 - Good, because the overlays are small and visible in git.
 - Bad, because the versions are k3s's choice: a Traefik security fix that k3s has not bundled
-  needs an image override, removed again by hand once k3s catches up (Traefik README, "The
-  image").
+  needs an image override, removed again by hand once k3s catches up ([Traefik README, "The
+  image"](../../kubernetes/components/traefik/README.md#the-image)).
 - Bad, because an overlay works only while k3s's manifest does not set the same field. Should
-  k3s's CoreDNS manifest start setting `replicas`, k3s and Argo CD would take turns (CoreDNS
-  README, "How the replica count gets in").
+  k3s's CoreDNS manifest start setting `replicas`, k3s and Argo CD would take turns ([CoreDNS
+  README, "How the replica count gets
+  in"](../../kubernetes/components/coredns/README.md#how-the-replica-count-gets-in)).
 - Bad, because the CoreDNS Deployment is k3s's: without `Prune=false,Delete=false`, removing the
   overlay would delete cluster DNS.
 

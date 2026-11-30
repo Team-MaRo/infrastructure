@@ -45,8 +45,8 @@ Chosen option: "MCP Adapter, Claude logging in through Zitadel", built on 2026-1
   access-control flaws.
 
 The details are in
-[`kubernetes/charts/wordpress/README.md`](../../kubernetes/charts/wordpress/README.md)
-("Content through Claude").
+[`kubernetes/charts/wordpress/README.md`,
+"Content through Claude"](../../kubernetes/charts/wordpress/README.md#content-through-claude).
 
 ### Consequences
 

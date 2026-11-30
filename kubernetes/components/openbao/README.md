@@ -25,8 +25,9 @@ Secrets policy and role and the Zitadel login for admins; see
   the backup format. It lives on a Hetzner Volume.
 - **`tls_disable = 1`** on the listener. Traffic to OpenBao is still encrypted between
   nodes, by the pod network's WireGuard tunnels (see "Pod traffic between nodes is
-  encrypted" in [`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md)); TLS on
-  the listener would only add server authentication - clients could verify they talk to the
+  encrypted" in
+  [`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pod-traffic-between-nodes-is-encrypted));
+  TLS on the listener would only add server authentication - clients could verify they talk to the
   real OpenBao.
 - **The StatefulSet updates `RollingUpdate`** (`server.updateStrategyType`; the chart's default
   is `OnDelete`): a change to the pod template, such as a new image, restarts the pod once

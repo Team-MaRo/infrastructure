@@ -23,7 +23,8 @@ Where should images we build be published?
   pull traffic (admin, 2026-11-19).
 - A registry inside the cluster must not be the only place an image the cluster needs lives:
   while zot is down, a node can still pull what is on a public registry
-  ([`kubernetes/components/zot/README.md`](../../kubernetes/components/zot/README.md), "Design").
+  ([`kubernetes/components/zot/README.md`,
+  "Design"](../../kubernetes/components/zot/README.md#design)).
 
 ## Considered Options
 

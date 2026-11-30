@@ -56,9 +56,10 @@ Chosen option: "only the source's own exact figure", decided 2026-11-18.
 
 ## More Information
 
-- [`kubernetes/components/mailomat-watch/README.md`](../../kubernetes/components/mailomat-watch/README.md),
-  "Metrics and alerts" - lost mail from mailomat's own events, no limit alert.
-- [`kubernetes/components/kube-prometheus-stack/README.md`](../../kubernetes/components/kube-prometheus-stack/README.md),
-  "Alerts".
+- [`kubernetes/components/mailomat-watch/README.md`,
+  "Metrics and alerts"](../../kubernetes/components/mailomat-watch/README.md#metrics-and-alerts) -
+  lost mail from mailomat's own events, no limit alert.
+- [`kubernetes/components/kube-prometheus-stack/README.md`,
+  "Alerts"](../../kubernetes/components/kube-prometheus-stack/README.md#alerts).
 - [Prometheus alerting best practices](https://prometheus.io/docs/practices/alerting/)
 - [Google SRE book, "Monitoring Distributed Systems"](https://sre.google/sre-book/monitoring-distributed-systems/)

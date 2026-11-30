@@ -70,7 +70,8 @@ webhooks stay on the namespace's defaults (real p95 11 / 14 MiB over 2026-10-23.
 - **The `groups` claim comes from a webhook**, `groups-webhook.yaml`, which Zitadel calls
   through an Actions v2 target that `tofu/zitadel` creates - why and how is in
   [`tofu/zitadel/README.md`](../../../tofu/zitadel/README.md). It also adds
-  `matomo-permission-path` for role keys `matomo:<siteID>:<access>` (README there, "Matomo").
+  `matomo-permission-path` for role keys `matomo:<siteID>:<access>` ([README there,
+  "Matomo"](../../../tofu/zitadel/README.md#matomo)).
 - **Zitadel refuses to call private addresses** (`HTTPClient.DenyList`, for actions, identity
   providers and SMTP alike), which includes every Service. `ZITADEL_HTTPCLIENT_DENYLIST` in the
   values replaces that list with the default entries and `10.0.0.0/8` split into 23 ranges that
@@ -105,8 +106,9 @@ webhooks stay on the namespace's defaults (real p95 11 / 14 MiB over 2026-10-23.
     expiry, since an expired token would silently stop the roles. **If it may have leaked**:
     console → Organization `Arepazo` → Users → Service Users → `registration` → Personal
     Access Tokens, delete it (ID in 1Password's `token-id` field), make a new one and put it in
-    with `tofu/zitadel` README "Adding a WordPress site", step 5 (with `op item edit` instead of
-    `op item create`); the webhook reads it at the next call. Then check Arepazo's role
+    with [`tofu/zitadel` README, "Adding a WordPress
+    site"](../../../tofu/zitadel/README.md#adding-a-wordpress-site), step 5 (with `op item edit`
+    instead of `op item create`); the webhook reads it at the next call. Then check Arepazo's role
     assignments for roles nobody gave.
 - The license is AGPL-3.0; running it unmodified puts no obligation on the apps that log in
   through it.
@@ -134,7 +136,7 @@ webhooks stay on the namespace's defaults (real p95 11 / 14 MiB over 2026-10-23.
 
 Its secrets go into OpenBao (port-forward and `BAO_TOKEN` as in [OpenBao](../openbao/README.md));
 the database password is set up as in "Adding an app" in
-[`../postgres/README.md`](../postgres/README.md):
+[`../postgres/README.md`](../postgres/README.md#adding-an-app):
 
 1. Two 1Password items: the first admin's login [`Zitadel | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=hwednr7k3ycfvmdgtbcylq5nwi&h=my.1password.com) (generated password),
    and [`Zitadel | Prod | Masterkey`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=cpgucnzccroyrl5zwzdrmcbfau&h=my.1password.com), **exactly 32 characters** (letters and digits), written

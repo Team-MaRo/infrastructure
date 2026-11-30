@@ -87,8 +87,10 @@ Chosen option: "a public repository and a private sibling, both synced by the sa
 
 ## More Information
 
-- [`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md), "How
-  quickly a push arrives" - the same webhook for both repositories
+- [`kubernetes/components/argocd/README.md`, "How
+  quickly a push
+  arrives"](../../kubernetes/components/argocd/README.md#how-quickly-a-push-arrives) - the same
+  webhook for both repositories
 - GitHub, removing sensitive data from a repository:
   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
 - Certificate Transparency: https://certificate.transparency.dev/

@@ -33,8 +33,8 @@ How does traffic reach Traefik, and how is it spread over the nodes?
 Chosen option: "Traefik on the ingress nodes' host network, DNS records per node", because on the
 host network Traefik accepts IPv6 directly and talks to the pods over the IPv4 pod network, while
 servicelb could only forward IPv4
-([`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md), "Why
-the host network").
+([`kubernetes/components/traefik/README.md`, "Why
+the host network"](../../kubernetes/components/traefik/README.md#why-the-host-network)).
 
 - **Ingress nodes** are those labelled `node-role.kubernetes.io/ingress=true` - on 2026-11-30
   the three servers; workers get no label, no Traefik and no DNS record. The label, the DNS map in

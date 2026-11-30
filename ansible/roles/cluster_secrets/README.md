@@ -9,7 +9,7 @@ The list is `cluster_secrets` in `inventories/group_vars/prod.yml`. Each entry n
 Secret, a key, and the 1Password item and field its value comes from: one field of one
 1Password item in `onepassword_account` (`my.1password.com`, pinned because a second, work
 account is signed in too) and `onepassword_vault` (`Private`). How 1Password items are
-referenced in this repo is under "Conventions" in [`AGENTS.md`](../../../AGENTS.md).
+referenced in this repo is under "Conventions" in [`AGENTS.md`](../../../AGENTS.md#conventions).
 
 ## How it works
 

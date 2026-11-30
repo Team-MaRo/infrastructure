@@ -43,8 +43,8 @@ listed in [`tofu/README.md`](../../tofu/README.md). They share one state bucket,
 - Good, because a failing data source, an unreachable API or a broken provider affects only its
   own module's plan.
 - Good, because each module's token sits in its own `terraform.tfvars`
-  ([`tofu/README.md`](../../tofu/README.md), "Credentials"); a module is planned without the others'
-  credentials.
+  ([`tofu/README.md`, "Credentials"](../../tofu/README.md#credentials)); a module is planned without
+  the others' credentials.
 - Good, because each state is small and locked separately.
 - Bad, because nothing orders the modules: when one needs another's result (a server's IP in a
   DNS record, a Zitadel client ID in OpenBao), the value is written in both or looked up, not
