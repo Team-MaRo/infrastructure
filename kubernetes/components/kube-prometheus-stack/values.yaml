@@ -214,6 +214,9 @@ alertmanager:
       # (components/traefik/rules.yaml).
       - source_matchers: [alertname = "ClamavDown"]
         target_matchers: [alertname = "UploadScanRefusing"]
+      # A dead clamav pod also stops reading ClamAV's published version (components/clamav).
+      - source_matchers: [alertname = "ClamavDown"]
+        target_matchers: [alertname = "ClamavPublishedVersionUnknown"]
     receivers:
       - name: "null"
       - name: watchdog

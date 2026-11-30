@@ -147,7 +147,8 @@ The operator does not resize an existing volume. Grow the volume before pushing 
   enters git or the Alertmanager config.
 - **Inhibit rules** silence an alert another explains: a higher severity of the same alert the
   lower ones, a volume's higher usage level its lower ones, and `ClamavDown` the upload scan's
-  `UploadScanRefusing` (clamd down refuses every scanned upload - one page, not two).
+  `UploadScanRefusing` (clamd down refuses every scanned upload - one page, not two) and
+  `ClamavPublishedVersionUnknown` (a dead clamav pod also stops reading ClamAV's version).
 - **The Watchdog heartbeat**: the chart's always-firing `Watchdog` alert is routed to Gatus
   (receiver `watchdog`, the token from OpenBao `secret/gatus` through the ExternalSecret
   `alertmanager-ntfy`). Gatus alerts when it has not heard from it for 5 minutes - Alertmanager
