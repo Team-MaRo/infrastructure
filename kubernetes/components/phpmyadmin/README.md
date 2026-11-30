@@ -63,8 +63,8 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
   pod as a file (`PMA_CONTROLPASS_FILE`), not as an environment variable.
 - **The session secret is not stored.** The entrypoint generates a new `blowfish_secret` on
   every start, so a restart only logs everyone out of phpMyAdmin - no secret to keep.
-- **One replica, `Recreate`**: sessions are files in the pod. Memory: request 112Mi
-  (real-memory p95 101 MiB; working set p95 126 MiB, peak 128 MiB over 2026-10-23..11-02), limit
+- **One replica, `Recreate`**: sessions are files in the pod. Memory: request 48Mi
+  (real-memory p95 40 MiB, peak 69 MiB over 2026-11-16..30), limit
   640Mi - PHP may use up to 512 MB for one
   large import or export (`MEMORY_LIMIT`). Imports up to 100 MB (`UPLOAD_LIMIT`, default 2 MB) -
   the most Cloudflare's proxy accepts in one request on the free plan, so a higher value would not

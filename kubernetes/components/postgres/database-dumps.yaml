@@ -93,11 +93,13 @@ spec:
                 capabilities:
                   drop:
                     - ALL
+              # Over 2026-11-16..30: real memory (working set minus active file cache) p95 2 MiB,
+              # the request; peak 6 MiB ÷ 0.8, the limit.
               resources:
                 requests:
-                  memory: 64Mi
+                  memory: 16Mi
                 limits:
-                  memory: 256Mi
+                  memory: 32Mi
               volumeMounts:
                 - name: dumps
                   mountPath: /dumps

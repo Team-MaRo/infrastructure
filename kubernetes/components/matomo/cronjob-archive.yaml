@@ -63,9 +63,13 @@ spec:
                 capabilities:
                   drop:
                     - ALL
+              # Over 2026-11-16..30: real memory (working set minus active file cache) p95
+              # 47 MiB, the request; peak 47 MiB ÷ 0.8, the limit.
               resources:
+                requests:
+                  memory: 48Mi
                 limits:
-                  memory: 256Mi
+                  memory: 64Mi
               volumeMounts:
                 - name: html
                   mountPath: /matomo
@@ -86,9 +90,11 @@ spec:
                 - name: PHP_MEMORY_LIMIT
                   value: 1G
               securityContext: *restricted
+              # Over 2026-11-16..30: real memory p95 71 MiB, the request; peak 229 MiB. The limit
+              # stays for PHP's 1G.
               resources:
                 requests:
-                  memory: 256Mi
+                  memory: 80Mi
                 limits:
                   memory: 1280Mi
               volumeMounts:

@@ -1,8 +1,11 @@
+# Both operators, over 2026-11-16..30: real memory (working set minus active file cache) p95
+# 28 MiB (Cluster Operator) and 26 MiB (topology operator), the request; peak 39 and 30 MiB ÷ 0.8,
+# the limit.
 - op: replace
   path: /spec/template/spec/containers/0/resources
   value:
     requests:
       cpu: 50m
-      memory: 48Mi
+      memory: 32Mi
     limits:
-      memory: 128Mi
+      memory: 64Mi

@@ -31,6 +31,15 @@ languages:
 matomo:
   siteId: 6
 
+# wp-cli in the init container plugins. Over 2026-11-16..30: real memory (working set minus active
+# file cache) p95 75 MiB, the request; peak 111 MiB ÷ 0.8, the limit.
+wpCli:
+  resources:
+    requests:
+      memory: 80Mi
+    limits:
+      memory: 160Mi
+
 # Its mail's events in mailomat-watch (token: api-token in secret/d3strukt0r-portfolio-mailomat).
 # mailomat.d3strukt0r.dev is shared with Zitadel and Matomo, whose token mailomat-watch also gets
 # from secret/mailomat-watch; it keys tokens by domain, so the domain is watched once

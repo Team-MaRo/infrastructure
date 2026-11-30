@@ -152,17 +152,17 @@ spec:
             User-Agent: keep
         queryParameters:
           defaultMode: drop
-    # Over 2026-10-23..11-02: real memory (working set minus active file cache) p95 104 MiB, the
-    # request; working set p95 123 MiB, peak 141 MiB. The limit leaves
-    # room for bursts: 256Mi was OOM-killed on prod-02 by a scanner's burst of requests
-    # (2026-10-07 00:09), and a limit does not hold back scheduling. The chart sets none, and
-    # kube-system has no LimitRange. Since the upload scan the limit is sized by its design, not
-    # by measured use as the repo's rule does: 404 MiB of bodies in flight plus one being joined
-    # (four 90 MB multipart uploads at once: 535-630 MiB peak in Docker on a base of ~40 MiB, so
-    # up to ~730 here; 480-550 MiB chunked, 2026-11-09). The chart sets Go's GOMEMLIMIT to 90 %
-    # of the limit (921MiB), so the garbage collector frees what is left before the limit is hit.
+    # Over 2026-11-16..30: real memory (working set minus active file cache) p95 175 MiB, the
+    # request. The limit leaves room for bursts: 256Mi was OOM-killed on prod-02 by a scanner's
+    # burst of requests (2026-10-07 00:09), and a limit does not hold back scheduling. The chart
+    # sets none, and kube-system has no LimitRange. Since the upload scan the limit is sized by its
+    # design, not by measured use as the repo's rule does: 404 MiB of bodies in flight plus one
+    # being joined (four 90 MB multipart uploads at once: 535-630 MiB peak in Docker on a base of
+    # ~40 MiB, so up to ~730 here; 480-550 MiB chunked, 2026-11-09). The chart sets Go's GOMEMLIMIT
+    # to 90 % of the limit (921MiB), so the garbage collector frees what is left before the limit
+    # is hit.
     resources:
       requests:
-        memory: 112Mi
+        memory: 176Mi
       limits:
         memory: 1Gi

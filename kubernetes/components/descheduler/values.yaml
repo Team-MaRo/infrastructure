@@ -8,7 +8,9 @@ schedule: "50 5 * * *"
 timeZone: Europe/Zurich
 
 # No CPU limit (they throttle an idle node); memory from the namespace's defaults (Kyverno's
-# LimitRange) instead of the chart's 256Mi; sized by the rule once measured.
+# LimitRange) instead of the chart's 256Mi. Its runs last 3-7 s, shorter than the 30 s scrape, so
+# they cannot be measured; never OOM-killed on the defaults over 14 days, so it stays on them until
+# a kill says otherwise.
 resources: null
 
 # The restricted Pod Security Standard requires it; the chart's securityContext has the rest.
