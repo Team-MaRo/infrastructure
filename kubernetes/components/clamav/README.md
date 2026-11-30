@@ -223,7 +223,8 @@ failed lookup keeps the last values and leaves the check's time as it was. Again
   from the same address.
 - `ClamavPublishedVersionUnknown`: no successful lookup for a day, or `published` not scraped for
   an hour; without it `ClamavSignaturesBehind` compares against an old version and stays silent.
-  `published`'s log says why.
+  `published`'s log says why. While `ClamavDown` fires, Alertmanager holds it back (a dead pod
+  explains both; inhibit rule in `../kube-prometheus-stack/values.yaml`).
 - `ClamavSignaturesStale`: signatures older than a week - a safety net for when the published
   check is broken itself.
 
