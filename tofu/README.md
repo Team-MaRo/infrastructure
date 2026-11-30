@@ -1,5 +1,7 @@
 # tofu
 
+## Purpose
+
 Six independent root modules, each with its own state key in the Hetzner Object
 Storage bucket `d3strukt0r-tfstate` (nbg1), via the S3 backend with native locking:
 
@@ -16,7 +18,9 @@ Keeping them separate means none can break another's plan, and each needs only i
 credentials. What each module manages, why it is built the way it is and how to run it is in
 its own README; this one covers only what they share.
 
-## Rules
+## Design
+
+### Rules
 
 - **Never run `tofu destroy`.**
 - **Never `tofu apply` a plan that does more than the change you made.** Without a change it
@@ -35,20 +39,7 @@ its own README; this one covers only what they share.
   a secret has to pass through.
 - **Each module is its own root module with its own state key**; none reads another's state.
 
-## Running a module
-
-```sh
-cd hcloud         # or objectstorage, openbao, zitadel, infomaniak, cloudflare
-tofu fmt            # must produce no output
-tofu validate
-tofu init
-tofu plan
-```
-
-`tofu init -backend=false` initialises providers only and needs no credentials -
-useful for `fmt`/`validate` when the S3 keys are not to hand.
-
-## Credentials
+### Credentials
 
 Nothing needs exporting, and no value belongs in a `.tf` file. Every module reads its own
 token from a gitignored `terraform.tfvars` beside its `.tf` files, and the state backend reads
@@ -114,26 +105,7 @@ resource for Object Storage keys.
 
 The `hcloud` CLI is unaffected; it keeps its own token in `~/.config/hcloud/cli.toml`.
 
-### Decisions
-
-**Each tool reads its credentials through its own mechanism** (decided 2026-09-21, replacing
-tokens exported as environment variables in each terminal): nothing to export per terminal, no
-command that depends on knowing which variables to set, no secret in a committed file, and the
-tool's own mechanism before another program ([AGENTS.md, "Design
-principles"](../AGENTS.md#design-principles)). A fresh terminal works, a plan cannot run with
-another terminal's token, and each credential is in exactly one file on the admin's machine. The
-price: those files are plain text, copied by hand from 1Password, which stays their source of truth.
-Rejected:
-
-- **Environment variables exported by hand**: every tool reads them, but they have to be set in
-  each terminal, and which ones a module needs is knowledge outside the repository.
-- **A sourced env file or direnv**: set once per directory, but another program or file just to
-  hold credentials where the tools already have a place for them.
-- **`op run` or SOPS** (researched 2026-11-30): no plain-text copy on disk, or encrypted values
-  in git, but both wrap every command or add a key to manage, and the backend block still could
-  not take a variable.
-
-## State backend
+### State backend
 
 Hetzner Object Storage bucket `d3strukt0r-tfstate` in **nbg1** (not fsn1), via the S3
 backend with `use_lockfile = true` and `profile = "d3strukt0r-hetzner"`. Each module's key is
@@ -169,3 +141,42 @@ permissions problem - wait and retry before touching ACLs, bucket policies or
 `use_path_style`. When a 403 makes the aws CLI crash rather than report it, `--debug` shows
 the actual answer. s3cmd needs path-style addressing; with virtual-host style Hetzner answers
 `NoSuchBucket`.
+
+## Decisions
+
+- [0065](../docs/adr/0065-independent-tofu-modules.md) One failing provider blocking every plan:
+  one OpenTofu root module and state key per provider
+- [0066](../docs/adr/0066-tofu-safety-rules.md) Keeping OpenTofu from destroying adopted
+  resources: import blocks, no destroy, apply only the change made
+
+**Each tool reads its credentials through its own mechanism** (decided 2026-09-21, replacing
+tokens exported as environment variables in each terminal): nothing to export per terminal, no
+command that depends on knowing which variables to set, no secret in a committed file, and the
+tool's own mechanism before another program ([AGENTS.md, "Design
+principles"](../AGENTS.md#design-principles)). A fresh terminal works, a plan cannot run with
+another terminal's token, and each credential is in exactly one file on the admin's machine. The
+price: those files are plain text, copied by hand from 1Password, which stays their source of truth.
+Rejected:
+
+- **Environment variables exported by hand**: every tool reads them, but they have to be set in
+  each terminal, and which ones a module needs is knowledge outside the repository.
+- **A sourced env file or direnv**: set once per directory, but another program or file just to
+  hold credentials where the tools already have a place for them.
+- **`op run` or SOPS** (researched 2026-11-30): no plain-text copy on disk, or encrypted values
+  in git, but both wrap every command or add a key to manage, and the backend block still could
+  not take a variable.
+
+## Runbooks
+
+### Running a module
+
+```sh
+cd hcloud         # or objectstorage, openbao, zitadel, infomaniak, cloudflare
+tofu fmt            # must produce no output
+tofu validate
+tofu init
+tofu plan
+```
+
+`tofu init -backend=false` initialises providers only and needs no credentials -
+useful for `fmt`/`validate` when the S3 keys are not to hand.

@@ -1,5 +1,7 @@
 # node_metrics
 
+## Purpose
+
 Numbers about the node that node-exporter cannot read itself, written as text files for its
 textfile collector, each by a systemd timer: a small script of ours, or Debian's collector
 package where it has the metric; node-exporter (kube-prometheus-stack, in `kube-system`) reads every `*.prom` file in
@@ -7,7 +9,9 @@ package where it has the metric; node-exporter (kube-prometheus-stack, in `kube-
 the host's root (`--collector.textfile.directory=/host/root/var/lib/prometheus/node-exporter`,
 [`kubernetes/components/kube-prometheus-stack/README.md`](../../../kubernetes/components/kube-prometheus-stack/README.md)).
 
-## inotify
+## Design
+
+### inotify
 
 `files/inotify-metrics.sh`, every minute (`node-metrics-inotify.timer`), writes `inotify.prom`:
 
@@ -29,7 +33,7 @@ Alerts (kube-prometheus-stack `rules.yaml`): `NodeInotifyInstancesHigh` at 80 % 
 for a user, and `NodeTextfileStale` when a file has not been rewritten for 10 minutes (the
 timer stopped).
 
-## Pending apt updates
+### Pending apt updates
 
 Debian's `prometheus-node-exporter-collectors` package, its `apt_info.py` run every 15 minutes
 by its own `prometheus-node-exporter-apt.timer`, writes `apt.prom`:
@@ -55,7 +59,10 @@ Alerts (kube-prometheus-stack `rules.yaml`): `NodeUpdatesPending` when updates f
 `NodePackageListsStale` when the lists were not fetched for two days, and `NodeTextfileStale`
 when `apt.prom` was not rewritten for 40 minutes.
 
-### Decisions
+## Decisions
+
+- [0055](../../../docs/adr/0055-alerts-from-exact-numbers.md) Alerting where no metric exists:
+  only the source's exact figure, otherwise no alert
 
 **Pending updates are watched with apt's own numbers; PatchMon stays off prod until its agent can
 be made report-only** (decided 2026-11-20; the alerts live since 2026-11-23). Nothing showed
@@ -76,7 +83,9 @@ Next stage (decided, not built on 2026-11-30): PatchMon in the home lab until th
 released; on prod only after that, its UI behind Zitadel, never patching inside or across the
 night's windows.
 
-## Running it
+## Runbooks
+
+### Running it
 
 Run by `prod.yml` on every node, tagged `node_metrics`:
 

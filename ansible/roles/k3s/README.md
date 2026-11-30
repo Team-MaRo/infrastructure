@@ -1,16 +1,22 @@
 # k3s
 
+## Purpose
+
 Brings up a three-server cluster with embedded etcd, plus workers (k3s agents). Every server
 runs the control plane and schedules workloads, so losing one is survivable; workers only run
 workloads (see "Workers" below). Besides the install, the role owns the
 k3s configuration that may change later (`k3s_config`), kernel parameters, node labels, the
 Pod Security admission file and the API server's authentication configuration.
 
+## Context
+
 How the playbooks and the inventory fit together is in [`../../README.md`](../../README.md).
 How the running cluster upgrades itself is in
 [`kubernetes/components/system-upgrade-controller/README.md`](../../../kubernetes/components/system-upgrade-controller/README.md).
 
-## Why it is three plays
+## Design
+
+### Why it is three plays
 
 `prod.yml` runs `roles/k3s` in three plays rather than one. That is forced, not stylistic:
 `--cluster-init` has to finish on one node before the others can join, joining wants
@@ -36,7 +42,7 @@ are there, and `hosts:` and `serial:` are play-level settings a role cannot chan
   produces, so it is skipped under `--check`. What a dry run does verify is connectivity,
   private-interface detection and flag assembly on all three nodes.
 
-## `k3s_config`: settings that may change later
+### `k3s_config`: settings that may change later
 
 **Everything that may change later goes in `k3s_config` instead.** The role writes it to
 `/etc/rancher/k3s/config.yaml.d/50-ansible.yaml` (keys as in k3s's config file) before the
@@ -52,7 +58,7 @@ backend for the pod network (`flannel-backend: wireguard-native`, which encrypts
 between nodes), and the paths to the Pod Security and the authentication configuration - each
 described below.
 
-## Memory: eviction and reservation for k3s
+### Memory: eviction and reservation for k3s
 
 **The kubelet's own settings go in `k3s_kubelet_config`**, which the role writes as a
 `KubeletConfiguration` drop-in to `/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/50-ansible.conf`
@@ -139,28 +145,7 @@ ansible 'prod:!prod_agents' -b -m ansible.builtin.shell \
   -a 'tr "\0" "\n" < /proc/$(systemctl show -p MainPID --value k3s)/environ | grep GOMEMLIMIT'
 ```
 
-### Decisions
-
-**Reserve memory for k3s, never cap it, evict pods before the OOM killer** (decided
-2026-10-06, after `prod-03` went down to 78 MiB available without a single eviction;
-`GOMEMLIMIT` added 2026-11-13). k3s and etcd must never be the process the kernel kills - a
-server lost that way costs an etcd member - and the scheduler should place pods only into memory
-that is really free; on small nodes, memory reserved but unused is wasted. The price: each server
-gives a large share of its memory to k3s, one reason the first worker was added, and a low
-`GOMEMLIMIT` trades CPU for memory (on the largest server, garbage collection took a large share
-of k3s's CPU, measured 2026-11-23). Rejected:
-
-- **Enforcing the reservation on k3s too** (`enforceNodeAllocatable` with `kube-reserved`): k3s
-  could never grow into the pods' share, but the cap would land on k3s and etcd themselves - the
-  processes this protects.
-- **k3s's defaults**: nothing to measure, but they are what left `prod-03` with 78 MiB and no
-  eviction.
-
-Next stage (decided 2026-11-24, not built on 2026-11-30): `GOMEMLIMIT` and `kubeReserved` per
-server size - a higher limit on the large servers, since the limit buys nothing there but costs
-CPU.
-
-## Kernel parameters and node labels
+### Kernel parameters and node labels
 
 **Kernel parameters (`k3s_sysctls`) and node labels (`k3s_node_labels`)** are the role's
 too. The sysctls go to `/etc/sysctl.d/50-ansible-k3s.conf` and apply at once, without a
@@ -178,7 +163,7 @@ node `node-role.kubernetes.io/ingress=true` (see
 [`kubernetes/components/traefik/README.md`](../../../kubernetes/components/traefik/README.md));
 `group_vars/prod_agents.yml` takes it away again for workers.
 
-## Workers
+### Workers
 
 **A worker is a k3s agent**: kubelet, containerd and flannel, no API server and no etcd - so
 it adds capacity for workloads without touching etcd's quorum (three members stay three) and
@@ -201,7 +186,7 @@ costs far less memory than a server. A server in Hetzner with the label `role=ag
 A dry run of a worker that does not exist yet can only show the drop-ins; the join needs the
 real node.
 
-## Two flags the install has to set up front
+### Two flags the install has to set up front
 
 Both are in `roles/k3s/defaults/main.yml`, and both are install-time only:
 
@@ -209,7 +194,7 @@ Both are in `roles/k3s/defaults/main.yml`, and both are install-time only:
   existing server without restarting it** - every server. Verify with
   `k3s secrets-encrypt status` on a node; it should report `Enabled`.
 - `--kubelet-arg=fail-swap-on=false`, because kubelet refuses to start on a swap-enabled
-  node. Swap is off today, so this currently changes nothing - it exists so the
+  node. Swap is off while the swap role is not applied, so this changes nothing - it exists so the
   [swap role](../swap/README.md) can be enabled later without reinstalling k3s. Leave
   `swapBehavior` at its default `NoSwap`: swap then protects the node and system daemons
   while pods cannot use it. `LimitedSwap` only ever grants swap to Burstable pods anyway.
@@ -230,7 +215,7 @@ own tag (`raw.githubusercontent.com/k3s-io/k3s/<k3s_version>/install.sh`), not f
 `k3s_install_sha256` too**; the command to compute it is next to the value in
 `roles/k3s/defaults/main.yml`.
 
-## Pod Security admission
+### Pod Security admission
 
 Every namespace runs under the restricted Pod Security Standard, enforced by the API server
 itself (Pod Security Admission), not by Kyverno, which lets pods through unchecked while it is
@@ -268,7 +253,7 @@ the shape of k3s's own hardening guide. A change to the file restarts k3s one no
   privileges, the other about default resources
   ([`kubernetes/components/kyverno/README.md`](../../../kubernetes/components/kyverno/README.md#default-resources)).
 
-## Authentication: Zitadel's ID tokens
+### Authentication: Zitadel's ID tokens
 
 The everyday kubeconfig logs in through Zitadel (see "`kubeconfig.yml`" in
 [`../../README.md`](../../README.md#kubeconfigyml)); the API server side of that is this role's.
@@ -290,7 +275,7 @@ The everyday kubeconfig logs in through Zitadel (see "`kubeconfig.yml`" in
   issuer and retries every 10 seconds; certificates and ServiceAccount tokens work meanwhile.
   A typo in the issuer is therefore not caught at start - only a login shows it.
 
-## Pod traffic between nodes is encrypted
+### Pod traffic between nodes is encrypted
 
 k3s's pod network, Flannel, runs the `wireguard-native` backend (`flannel-backend` in
 `k3s_config`) instead of the default `vxlan`: every pair of nodes is joined by a WireGuard
@@ -311,7 +296,7 @@ without TLS per service. The control plane (API server, kubelet, etcd) already u
   annotation `flannel.alpha.coreos.com/backend-type` (`wireguard`). `wg` and `tcpdump` are
   not installed on the nodes.
 
-## etcd snapshots to Object Storage
+### etcd snapshots to Object Storage
 
 k3s takes its scheduled snapshots (00:00 and 12:00 UTC) onto each server's disk and uploads
 each to `d3strukt0r-prod-etcd`. The bucket, the pruning and the restore are in
@@ -339,7 +324,7 @@ what is k3s configuration is here.
   (command in the etcd-snapshots README); a restore uses the admin key instead. Console label
   `prod etcd snapshots`.
 
-## Pulling through zot
+### Pulling through zot
 
 Every node's containerd pulls through the cluster's own registry, zot at
 `registry.d3strukt0r.dev` ([`kubernetes/components/zot/README.md`](../../../kubernetes/components/zot/README.md)):
@@ -397,7 +382,9 @@ Every node's containerd pulls through the cluster's own registry, zot at
   key in zot ([zot README, "Rotating a
   key"](../../../kubernetes/components/zot/README.md#rotating-a-key)).
 
-## When k3s restarts by itself
+## Runtime
+
+### When k3s restarts by itself
 
 A server's k3s exits when its controllers lose their leader leases, and systemd starts it again
 at once (the unit k3s's install script writes). Running containers keep running - the containerd
@@ -407,7 +394,47 @@ maintenance, prod-03 stood still for ~11.5 s (kernel: `clocksource: Long readout
 etcd requests took 12-15 s, k3s logged `Error retrieving lease lock` and exited with status 1.
 Nothing to do afterwards; it only restarts the kubelet's image-age count ("Memory" above).
 
-## Running it
+## Decisions
+
+- [0003](../../../docs/adr/0003-three-etcd-servers-plus-agents.md) Control-plane availability:
+  three etcd servers, further capacity as agents
+- [0011](../../../docs/adr/0011-memory-sizing.md) Sizing container memory: request from measured
+  use, limit from the expected peak
+- [0012](../../../docs/adr/0012-pod-security-restricted.md) What a pod may do: the restricted Pod
+  Security Standard, enforced by the API server
+- [0034](../../../docs/adr/0034-k3s-bundled-traefik-coredns.md) Ingress controller and cluster
+  DNS: k3s's bundled ones, changed only through overlays
+- [0035](../../../docs/adr/0035-wireguard-pod-network.md) Unencrypted private network: pod
+  traffic through Flannel's WireGuard backend
+- [0036](../../../docs/adr/0036-ipv4-only-cluster.md) IPv6 on a k3s cluster in a Hetzner private
+  network: single-stack IPv4, IPv6 accepted at Traefik
+- [0040](../../../docs/adr/0040-image-pulls-spegel-zot.md) Image pulls without rate limits or
+  registry outages: Spegel between nodes, then zot's mirror
+- [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider
+  is down: Zitadel daily, a local break-glass login per system
+
+**Reserve memory for k3s, never cap it, evict pods before the OOM killer** (decided
+2026-10-06, after `prod-03` went down to 78 MiB available without a single eviction;
+`GOMEMLIMIT` added 2026-11-13). k3s and etcd must never be the process the kernel kills - a
+server lost that way costs an etcd member - and the scheduler should place pods only into memory
+that is really free; on small nodes, memory reserved but unused is wasted. The price: each server
+gives a large share of its memory to k3s, one reason the first worker was added, and a low
+`GOMEMLIMIT` trades CPU for memory (on the largest server, garbage collection took a large share
+of k3s's CPU, measured 2026-11-23). Rejected:
+
+- **Enforcing the reservation on k3s too** (`enforceNodeAllocatable` with `kube-reserved`): k3s
+  could never grow into the pods' share, but the cap would land on k3s and etcd themselves - the
+  processes this protects.
+- **k3s's defaults**: nothing to measure, but they are what left `prod-03` with 78 MiB and no
+  eviction.
+
+Next stage (decided 2026-11-24, not built on 2026-11-30): `GOMEMLIMIT` and `kubeReserved` per
+server size - a higher limit on the large servers, since the limit buys nothing there but costs
+CPU.
+
+## Runbooks
+
+### Running it
 
 ```shell
 cd ansible

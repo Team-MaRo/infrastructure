@@ -1,5 +1,7 @@
 # os_updates
 
+## Purpose
+
 **OS updates** come from the Hetzner Debian image itself: `unattended-upgrades` is enabled
 and installs security and stable updates every day, from Debian and Debian-Security. This
 role only moves *when*: it moves `apt-daily-upgrade.timer` (Debian's default is 06:00 on the
@@ -8,6 +10,8 @@ node's clock plus up to an hour) with a drop-in,
 up to 15 minutes; both in [`defaults/main.yml`](defaults/main.yml)), after the k3s upgrade window and before kured's reboot window - see "The
 night's maintenance order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 systemd evaluates the time zone in `OnCalendar` itself.
+
+## Runtime
 
 - **The package lists are fetched at 03:00** (plus up to 5 minutes), once a day:
   `apt-daily.timer`, with a drop-in of the same shape. unattended-upgrades installs only what
@@ -22,7 +26,14 @@ systemd evaluates the time zone in `OnCalendar` itself.
   `NodeUpdatesPending` when an update unattended-upgrades should take has waited two days,
   `NodePackageListsStale` when the 03:00 fetch has not run for two days.
 
-## Running it
+## Decisions
+
+- [0059](../../../docs/adr/0059-night-maintenance-order.md) Automation that restarts nodes: fixed
+  night windows that never overlap
+
+## Runbooks
+
+### Running it
 
 Tagged `os_updates`:
 

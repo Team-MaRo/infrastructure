@@ -1,13 +1,33 @@
 # hcloud
 
+## Purpose
+
 OpenTofu config for the Hetzner Cloud project, named after the provider like the other
 modules. Today that is the `prod` cluster: three k3s servers and one worker, their network,
 placement group and firewall. Resources are named after the cluster, not after the
 Kubernetes distribution running on it.
 
+## Context
+
 Shared rules, credentials and the state backend are in [`../README.md`](../README.md).
 
-## Everything was created by hand and adopted afterwards
+### Account limits
+
+Hetzner limits each customer across all its projects, and raising a limit is self-service and
+instant in the Console. Raised on 2026-11-01: shared vCPUs **40**, primary IPs **20**. At
+the time, 16 vCPUs (4 servers x 4) and 8 primary IPs (IPv4 + IPv6 per server) were in use. The
+others: dedicated vCPUs 8, volumes 1024 GB, floating IPs 10, load balancers 5, snapshots 30, DNS
+zones 25, storage boxes 2. A new server or a resize that fails with a limit error needs one of
+these raised first.
+
+### Not managed here
+
+The per-server primary IPs: `public_net` is deliberately omitted from `hcloud_server`, and
+the provider suppresses that diff when unset.
+
+## Design
+
+### Everything was created by hand and adopted afterwards
 
 The Hetzner resources predate this repo; they were clicked together in the console.
 `tofu/hcloud/imports.tf` adopts each one by its live ID. The config therefore describes
@@ -67,7 +87,84 @@ The module used to be called `k3s`, with state key `k3s/terraform.tfstate`. `mov
 maps the old resource addresses to the new ones; the state was copied to the new key with
 `tofu init -migrate-state`.
 
-## Resizing inside the placement group
+### Attributes OpenTofu cannot see
+
+The Hetzner API returns neither `user_data` nor `ssh_keys` for a server, so both are
+null in state and both force replacement. They are under `ignore_changes` on
+`hcloud_server`. Editing either in `servers.tf` has **no effect on existing nodes** -
+it only applies to nodes created from then on.
+
+### Firewall attaches by label, not by server
+
+`hcloud_firewall.prod_public` attaches by `apply_to { label_selector = "cluster=prod" }`.
+There are no per-server attachments. Two consequences:
+
+- Removing the `cluster = prod` label from a server silently removes its firewall.
+- Do not add a `hcloud_firewall_attachment` resource; it fights with `apply_to` over
+  the same API field. Pick one mechanism, and the chosen one is the label selector.
+
+**Changing the label needs two applies.** Swapping the servers' label and the selector in
+one apply has no guaranteed order; if the servers relabel first they are briefly
+unfirewalled, with 6443, 10250 and etcd open. Several `apply_to` blocks are a union, so:
+first add the new label and a second `apply_to`, then remove the old ones. The switch from
+`role=k3s` to `cluster=prod` was done that way.
+
+### The API port is open to admin_ips only
+
+Port 6443 is open to `var.admin_ips` only, applied in commit `40ffa27`. `admin_ips` has
+no default on purpose: an empty list makes an invalid rule, and a default would risk
+silently opening the API. So a plan stops and asks for a value until `admin_ips` is set in
+`tofu/hcloud/terraform.tfvars`. It takes full CIDRs (`/32` for one IPv4, `/128` for one IPv6)
+and goes stale whenever the ISP reassigns the address - `kubectl` then hangs until it is
+updated and re-applied.
+
+### Network attachments
+
+`hcloud_server_network` addresses the network by `network_id` + `ip`, never by
+`subnet_id`. `subnet_id` is `RequiresReplace` and is not read back from the API, so
+using it would plan a replace of every attachment on import.
+
+### Destroy protection is two-layered
+
+- `delete_protection` and `rebuild_protection` are `true` on every server - the API
+  refuses the operation. Both default to `false` in the provider, so both must stay
+  set explicitly or the next plan turns them off.
+- `prevent_destroy = true` on `hcloud_server`, `hcloud_network` and
+  `hcloud_network_subnet` - OpenTofu refuses to even produce such a plan, and
+  `tofu destroy` fails. The server types are cost-optimized with limited
+  availability; a released node may not be creatable again, so any plan that would
+  destroy or replace one fails instead. Retiring a node means removing that line first,
+  deliberately.
+
+`prevent_destroy` does not block in-place updates, so a `server_type` resize still
+works (it is a resize with a reboot, not a replace).
+
+## Decisions
+
+- [0002](../../docs/adr/0002-k3s-on-hetzner-cloud.md) Where sites and tools run: k3s on Hetzner
+  Cloud instead of managed Kubernetes or plain hosting
+- [0003](../../docs/adr/0003-three-etcd-servers-plus-agents.md) Control-plane availability: three
+  etcd servers, further capacity as agents
+- [0037](../../docs/adr/0037-cx-servers-only.md) Server types when the wanted one is not
+  orderable: Hetzner's CX only, never CPX
+- [0038](../../docs/adr/0038-cloud-init-from-git.md) Changing a node's bootstrap when Hetzner's
+  `user_data` is immutable: an `#include` of a file in git
+- [0066](../../docs/adr/0066-tofu-safety-rules.md) Keeping OpenTofu from destroying adopted
+  resources: import blocks, no destroy, apply only the change made
+
+**Every server in one spread placement group** (in place since the servers were adopted on
+2026-09-21): one physical host failing must never take two etcd members, and the group is free
+with nothing to run. The price is the resize constraint below; decided 2026-11-20 not to use
+the three-apply procedure but to retry the normal resize now and then until it succeeds. A
+spread group holds at most ten servers, and a server can be in only one group (researched
+2026-11-30). The admin weighed no alternative; the one listed was researched 2026-11-30:
+
+- **No placement group**: any host with room would do for a new server or a resize, but two etcd
+  members could land on the same host without anyone noticing.
+
+## Risks
+
+### Resizing inside the placement group
 
 Every server is in the spread placement group `prod`: each runs on a different physical host,
 so one host failing never takes two etcd members. A resize therefore needs a host that holds no
@@ -92,85 +189,9 @@ provider 1.69, `internal/server/resource.go`):
 A server left outside the group for good could share a host with another etcd member - not an
 option for `prod-01..03`.
 
-### Decisions
+## Runbooks
 
-**Every server in one spread placement group** (in place since the servers were adopted on
-2026-09-21): one physical host failing must never take two etcd members, and the group is free
-with nothing to run. The price is the resize constraint above; decided 2026-11-20 not to use
-the three-apply procedure but to retry the normal resize now and then until it succeeds. A
-spread group holds at most ten servers, and a server can be in only one group (researched
-2026-11-30). The admin weighed no alternative; the one listed was researched 2026-11-30:
-
-- **No placement group**: any host with room would do for a new server or a resize, but two etcd
-  members could land on the same host without anyone noticing.
-
-## Attributes OpenTofu cannot see
-
-The Hetzner API returns neither `user_data` nor `ssh_keys` for a server, so both are
-null in state and both force replacement. They are under `ignore_changes` on
-`hcloud_server`. Editing either in `servers.tf` has **no effect on existing nodes** -
-it only applies to nodes created from then on.
-
-## Firewall attaches by label, not by server
-
-`hcloud_firewall.prod_public` attaches by `apply_to { label_selector = "cluster=prod" }`.
-There are no per-server attachments. Two consequences:
-
-- Removing the `cluster = prod` label from a server silently removes its firewall.
-- Do not add a `hcloud_firewall_attachment` resource; it fights with `apply_to` over
-  the same API field. Pick one mechanism, and the chosen one is the label selector.
-
-**Changing the label needs two applies.** Swapping the servers' label and the selector in
-one apply has no guaranteed order; if the servers relabel first they are briefly
-unfirewalled, with 6443, 10250 and etcd open. Several `apply_to` blocks are a union, so:
-first add the new label and a second `apply_to`, then remove the old ones. The switch from
-`role=k3s` to `cluster=prod` was done that way.
-
-## The API port is open to admin_ips only
-
-Port 6443 is open to `var.admin_ips` only, applied in commit `40ffa27`. `admin_ips` has
-no default on purpose: an empty list makes an invalid rule, and a default would risk
-silently opening the API. So a plan stops and asks for a value until `admin_ips` is set in
-`tofu/hcloud/terraform.tfvars`. It takes full CIDRs (`/32` for one IPv4, `/128` for one IPv6)
-and goes stale whenever the ISP reassigns the address - `kubectl` then hangs until it is
-updated and re-applied.
-
-## Network attachments
-
-`hcloud_server_network` addresses the network by `network_id` + `ip`, never by
-`subnet_id`. `subnet_id` is `RequiresReplace` and is not read back from the API, so
-using it would plan a replace of every attachment on import.
-
-## Destroy protection is two-layered
-
-- `delete_protection` and `rebuild_protection` are `true` on every server - the API
-  refuses the operation. Both default to `false` in the provider, so both must stay
-  set explicitly or the next plan turns them off.
-- `prevent_destroy = true` on `hcloud_server`, `hcloud_network` and
-  `hcloud_network_subnet` - OpenTofu refuses to even produce such a plan, and
-  `tofu destroy` fails. The server types are cost-optimized with limited
-  availability; a released node may not be creatable again, so any plan that would
-  destroy or replace one fails instead. Retiring a node means removing that line first,
-  deliberately.
-
-`prevent_destroy` does not block in-place updates, so a `server_type` resize still
-works (it is a resize with a reboot, not a replace).
-
-## Account limits
-
-Hetzner limits each customer across all its projects, and raising a limit is self-service and
-instant in the Console. Raised on 2026-11-01: shared vCPUs **40**, primary IPs **20**. At
-the time, 16 vCPUs (4 servers x 4) and 8 primary IPs (IPv4 + IPv6 per server) were in use. The
-others: dedicated vCPUs 8, volumes 1024 GB, floating IPs 10, load balancers 5, snapshots 30, DNS
-zones 25, storage boxes 2. A new server or a resize that fails with a limit error needs one of
-these raised first.
-
-## Not managed here
-
-The per-server primary IPs: `public_net` is deliberately omitted from `hcloud_server`, and
-the provider suppresses that diff when unset.
-
-## Running it
+### Running it
 
 Needs `hcloud_token` and `admin_ips` in `hcloud/terraform.tfvars` - see
 [Credentials](../README.md#credentials).

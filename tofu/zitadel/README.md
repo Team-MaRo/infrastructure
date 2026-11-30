@@ -1,5 +1,7 @@
 # zitadel
 
+## Purpose
+
 What is inside Zitadel - everything the Helm values in `kubernetes/components/zitadel/` do not
 cover: the instance's default login and domain policies, token lifetimes and the organisation
 `D3strukt0r`'s domains, adopted in `imports.tf`; the groups webhook's action; and the project
@@ -8,9 +10,13 @@ per WordPress site ("WordPress sites"); and the project "Matomo" ("Matomo"). It 
 `https://auth.d3strukt0r.dev` directly, no port-forward. How Zitadel itself runs on the cluster is
 in [`kubernetes/components/zitadel/README.md`](../../kubernetes/components/zitadel/README.md).
 
+## Context
+
 Shared rules, credentials and the state backend are in [`../README.md`](../README.md).
 
-## What the module configures
+## Design
+
+### What the module configures
 
 - **What is inside Zitadel is `tofu/zitadel`** (provider `zitadel/zitadel`, at least 3.8.7 - the
   first release that imports the default login policy): the instance's login and domain
@@ -72,7 +78,7 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   in `terraform.tfvars.example`, which escapes what HCL reads specially), apply. The mailomat plan's
   200 mails a month are shared with the websites.
 
-## WordPress sites
+### WordPress sites
 
 Each WordPress site is a project of its own (`project_<site>.tf`), so who may log in to it is
 decided per site; the site logs in through the WordPress chart's OIDC support
@@ -114,6 +120,75 @@ decided per site; the site logs in through the WordPress chart's OIDC support
     user `registration` is an `ORG_USER_MANAGER` of Arepazo and nothing else; its token is made
     in the console ("Adding a WordPress site", step 5), never here.
 
+### Matomo
+
+Matomo, the web analytics of every site (`project_matomo.tf`, kubernetes/components/matomo), logs
+in through Zitadel with its RebelOIDC plugin: the project "Matomo" and its app `matomo`. Tried
+first on a local Matomo (2026-10-22/23): users are created at their first login, their site
+rights follow these roles at every login, and Zitadel refuses anyone without a role.
+
+- **A role is a right on a Matomo site**: `matomo:<siteID>:<view|write|admin>`. The groups
+  webhook turns these keys into the claim `matomo-permission-path`
+  (`/matomo/<siteID>/<access>`), which Matomo's RebelOIDC plugin ("fine-grained permissions")
+  reads at every login and makes the user's site rights exactly match - a role removed here is a
+  right gone at the next login, and rights given inside Matomo vanish at the next login too. Role
+  check on: without any Matomo role Zitadel refuses the login, so the plugin's own role gate
+  stays off. A site's roles are added here when the site is added to Matomo.
+- **The admin of all of Matomo** holds `matomo:superuser`. The webhook makes no site right of
+  it; RebelOIDC finds it in the `groups` claim and sets Matomo's superuser flag at every login,
+  which covers every site, future ones too. Taking the role away blocks the login, and the flag
+  goes at the next one - except for Matomo's last superuser.
+- **The access token is a JWT**: RebelOIDC reads the claims by decoding the access and ID
+  tokens it receives from the token endpoint, and trusts them only when their signature checks
+  out against the keys Zitadel publishes (found through the discovery URL).
+- **The client secret** is regenerated in the console after creation, like the WordPress sites'
+  (the one Zitadel returns at creation is in the state), and entered in Matomo's plugin settings.
+- **Logging out** ends the Zitadel session too and returns to `https://matomo.d3strukt0r.dev/`
+  (`post_logout_redirect_uris`, Matomo's `login_logout_url`); without that address Zitadel ends
+  on a page our login does not serve.
+
+## Decisions
+
+- [0014](../../docs/adr/0014-zitadel-single-sign-on.md) One login for every tool: Zitadel instead
+  of Keycloak, Authentik or Authelia
+- [0061](../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider is
+  down: Zitadel daily, a local break-glass login per system
+- [0062](../../docs/adr/0062-login-gate-oauth2-proxy.md) UIs without their own Zitadel login: an
+  oauth2-proxy gate
+- [0069](../../docs/adr/0069-wordpress-logins-via-sso.md) Linking identity-provider users to app
+  accounts: by user ID, never by email
+- [0070](../../docs/adr/0070-matomo-replaces-google-analytics.md) Counting visitors without
+  Google: one Matomo instance for every site
+
+## Runbooks
+
+### Running it
+
+`zitadel/terraform.tfvars` holds `zitadel_jwt_profile`: the whole JSON of the machine user
+`iam-admin`'s key, pasted between the heredoc markers from
+
+```sh
+op document get 'Zitadel | Prod | iam-admin key' --account my.1password.com --vault Private | jq .
+```
+
+and `smtp_password`, the mailomat password (`email.tf`), as a line this prints escaped:
+
+```sh
+op item get 'Mailomat | Prod | zitadel' --account my.1password.com --vault Private --fields smtp_password --reveal \
+  | python3 -c 'import json,sys; print("smtp_password = " + json.dumps(sys.stdin.read().strip()).replace("${", "$${").replace("%{", "%%{"))'
+```
+
+```sh
+cd tofu/zitadel
+tofu init
+tofu plan
+```
+
+Adopting something set by hand: an `import` block, then `tofu plan -generate-config-out=generated.tf`
+writes its live values; move them into
+the module, delete `generated.tf`, and plan again until only the import remains. Human users are
+not managed here.
+
 ### Adding a WordPress site
 
 1. `project_<site>.tf` after `project_robines_portfolio.tf`: project, roles, app (redirect URI
@@ -153,57 +228,3 @@ decided per site; the site logs in through the WordPress chart's OIDC support
 
    The ExternalSecret `zitadel-registration` (kubernetes/components/zitadel) brings it to the
    webhook, which reads it at every call.
-
-## Matomo
-
-Matomo, the web analytics of every site (`project_matomo.tf`, kubernetes/components/matomo), logs
-in through Zitadel with its RebelOIDC plugin: the project "Matomo" and its app `matomo`. Tried
-first on a local Matomo (2026-10-22/23): users are created at their first login, their site
-rights follow these roles at every login, and Zitadel refuses anyone without a role.
-
-- **A role is a right on a Matomo site**: `matomo:<siteID>:<view|write|admin>`. The groups
-  webhook turns these keys into the claim `matomo-permission-path`
-  (`/matomo/<siteID>/<access>`), which Matomo's RebelOIDC plugin ("fine-grained permissions")
-  reads at every login and makes the user's site rights exactly match - a role removed here is a
-  right gone at the next login, and rights given inside Matomo vanish at the next login too. Role
-  check on: without any Matomo role Zitadel refuses the login, so the plugin's own role gate
-  stays off. A site's roles are added here when the site is added to Matomo.
-- **The admin of all of Matomo** holds `matomo:superuser`. The webhook makes no site right of
-  it; RebelOIDC finds it in the `groups` claim and sets Matomo's superuser flag at every login,
-  which covers every site, future ones too. Taking the role away blocks the login, and the flag
-  goes at the next one - except for Matomo's last superuser.
-- **The access token is a JWT**: RebelOIDC reads the claims by decoding the access and ID
-  tokens it receives from the token endpoint, and trusts them only when their signature checks
-  out against the keys Zitadel publishes (found through the discovery URL).
-- **The client secret** is regenerated in the console after creation, like the WordPress sites'
-  (the one Zitadel returns at creation is in the state), and entered in Matomo's plugin settings.
-- **Logging out** ends the Zitadel session too and returns to `https://matomo.d3strukt0r.dev/`
-  (`post_logout_redirect_uris`, Matomo's `login_logout_url`); without that address Zitadel ends
-  on a page our login does not serve.
-
-## Running it
-
-`zitadel/terraform.tfvars` holds `zitadel_jwt_profile`: the whole JSON of the machine user
-`iam-admin`'s key, pasted between the heredoc markers from
-
-```sh
-op document get 'Zitadel | Prod | iam-admin key' --account my.1password.com --vault Private | jq .
-```
-
-and `smtp_password`, the mailomat password (`email.tf`), as a line this prints escaped:
-
-```sh
-op item get 'Mailomat | Prod | zitadel' --account my.1password.com --vault Private --fields smtp_password --reveal \
-  | python3 -c 'import json,sys; print("smtp_password = " + json.dumps(sys.stdin.read().strip()).replace("${", "$${").replace("%{", "%%{"))'
-```
-
-```sh
-cd tofu/zitadel
-tofu init
-tofu plan
-```
-
-Adopting something set by hand: an `import` block, then `tofu plan -generate-config-out=generated.tf`
-writes its live values; move them into
-the module, delete `generated.tf`, and plan again until only the import remains. Human users are
-not managed here.

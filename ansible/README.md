@@ -1,5 +1,7 @@
 # ansible
 
+## Purpose
+
 Configures the running nodes. Where [`../cloud-init/`](../cloud-init/README.md) prepares a
 node once at first boot, this keeps it configured from then on. This file covers what spans
 the playbooks - layout, inventories, how to run them, and `kubeconfig.yml`, which has no role
@@ -16,7 +18,9 @@ of its own; each role's design and runbooks are in its own README:
 | `argocd` | `argocd.yml` | [`roles/argocd/README.md`](roles/argocd/README.md) |
 | `cluster_secrets` | `secrets.yml` | [`roles/cluster_secrets/README.md`](roles/cluster_secrets/README.md) |
 
-## Rules
+## Design
+
+### Rules
 
 - **Run from this directory** - ["Usage"](#usage).
 - **Inventory decides membership, a playbook's `hosts:` decides what that means, no feature
@@ -30,14 +34,14 @@ of its own; each role's design and runbooks are in its own README:
 - **The admin runs playbooks that change something.** An agent may run
   `ansible-playbook <playbook> --check --diff` and `ansible-inventory --graph`.
 
-## Layout
+### Layout
 
 ```
 ansible/
 ├── ansible.cfg
 ├── requirements.yml          # collection floors; install once (hetzner.hcloud 7 over the bundle)
 ├── site.yml                  # the whole estate: imports the playbooks below
-├── prod.yml                  # hosts: prod  ->  roles
+├── prod.yml                  # the prod cluster, three plays  ->  roles
 ├── kubeconfig.yml            # writes the Zitadel and the admin kubeconfig; not part of site.yml
 ├── argocd.yml                # bootstraps Argo CD from this machine; not part of site.yml
 ├── secrets.yml               # writes bootstrap Secrets from 1Password; not part of site.yml
@@ -81,7 +85,7 @@ ansible/
 
 Every role directory also holds its `README.md`.
 
-## The selection model
+### The selection model
 
 The selection model is the thing to understand: **inventory decides membership, the
 playbook's `hosts:` decides what that means, and there are no feature flags.** A role
@@ -101,7 +105,7 @@ group to roles in one playbook per type; neither uses conditional `*_enabled` ga
 - **`site.yml` imports the per-type playbooks.** Run it for everything, or one playbook
   for one type. `kubeconfig.yml` is deliberately not among them.
 
-### If you are used to one playbook.yml plus tasks/
+#### If you are used to one playbook.yml plus tasks/
 
 The pieces are the same, just placed differently:
 
@@ -118,23 +122,7 @@ The variables moved for one reason: precedence. Ansible ranks a playbook's `vars
 Role defaults are the weakest thing in Ansible (rank 2), so `group_vars/prod.yml` can set
 `swap_size: 8G` for one fleet and the same role serves both.
 
-### Decisions
-
-**The selection model** (decided 2026-09-22). A run against `prod` must never touch a home
-server, whatever is passed on the command line, and that protection should be structural, not
-a habit; the layout follows Ansible's own conventions rather than inventing one. The price: a
-play's host pattern cannot use inventory variables, so `prod-01` is written out literally in
-`prod.yml` and kept in step with `k3s_init_node`
-([`roles/k3s/README.md`, "Why it is three plays"](roles/k3s/README.md#why-it-is-three-plays)), and a
-second cluster needs its own copies of the playbooks or a restructuring ([AGENTS.md, "What a second
-cluster would need"](../AGENTS.md#what-a-second-cluster-would-need)). Rejected:
-
-- **Feature flags per role** (`<role>_enabled`): one playbook for every host, but what a host
-  gets is spread over variables in many files, and a missing flag silently changes what runs.
-- **`hosts: all` with `--limit` or `-i`**: flexible, but the protection is a habit - one
-  forgotten flag runs everything everywhere.
-
-## The prod inventory
+### The prod inventory
 
 Dynamic, so the three addresses are not copied out of `../tofu/hcloud/locals.tf` a third
 time and adding a node needs no edit here. It selects by the same `cluster=prod` label the
@@ -152,7 +140,118 @@ to `10.0.0.0/24`. Connections go over the public address on port 22.
 **Its token comes from `tofu/hcloud/terraform.tfvars`** via a `lookup`, rather than a
 second copy or an environment variable. `HCLOUD_TOKEN` overrides it if that breaks.
 
-## Prerequisites
+### The playbooks
+
+- **`prod.yml`** - the `prod` cluster, in three plays: `hosts: prod-01` initialises the first
+  server, `hosts: prod:!prod-01:!prod_agents` joins the other servers and `hosts: prod_agents`
+  the workers, each with `serial: 1`. Each play runs
+  [`hostname`](roles/hostname/README.md), [`os_updates`](roles/os_updates/README.md),
+  [`kernel_modules`](roles/kernel_modules/README.md),
+  [`node_metrics`](roles/node_metrics/README.md) and
+  [`k3s`](roles/k3s/README.md); why it has to be three plays, and why `prod-01` is written out
+  literally, is in the k3s role's README.
+- **`site.yml`** - imports the per-type playbooks (only `prod.yml` on 2026-11-30).
+- **`kubeconfig.yml`** - writes the two kubeconfigs onto this machine; below, since it has no
+  role.
+- **`argocd.yml`** - bootstraps Argo CD once, from this machine; the
+  [`argocd` role](roles/argocd/README.md).
+- **`secrets.yml`** - writes the bootstrap Secrets from 1Password, from this machine; the
+  [`cluster_secrets` role](roles/cluster_secrets/README.md).
+
+### `kubeconfig.yml`
+
+Two kubeconfigs: Zitadel every day, the admin certificate as break-glass.
+
+`ansible/kubeconfig.yml` is its own playbook and is **not** imported by `site.yml`. Writing
+into `~/.kube` through `delegate_to: localhost` provisions a credential onto a workstation;
+it is not configuring a server, and it does not belong inside a role named after what it
+installs on the nodes. It writes two files beside `~/.kube/config` (rather than into it,
+because it writes each file whole and would otherwise clobber an existing one):
+
+| Context | File | Logs in as |
+|---|---|---|
+| `d3strukt0r-prod` | `~/.kube/d3strukt0r-prod.yaml` | `zitadel:<username>`, through the browser - every day |
+| `d3strukt0r-prod-admin` | `~/.kube/d3strukt0r-prod-admin.yaml` | `system:admin`, a client certificate - break-glass |
+
+```shell
+brew install kubelogin              # once; the everyday kubeconfig runs it
+ansible-playbook kubeconfig.yml
+kubectl --context d3strukt0r-prod auth whoami   # zitadel:<username>, group zitadel:infra-admin
+```
+
+Chain them so kubectl sees all three; writes go to the first:
+
+```shell
+export KUBECONFIG="$HOME/.kube/config:$HOME/.kube/d3strukt0r-prod.yaml:$HOME/.kube/d3strukt0r-prod-admin.yaml"
+```
+
+#### The Zitadel kubeconfig
+
+**The Zitadel kubeconfig holds no credential.** Its user runs kubelogin
+(`brew install kubelogin`, called as `kubectl oidc-login get-token`), which opens the browser,
+logs in with PKCE against the public app `Kubernetes` (`tofu/zitadel/apps_kubernetes.tf`,
+redirects `http://localhost:8000` and `:18000` - a native app, so no development mode) and
+keeps the tokens in the macOS keychain. It asks for `profile` (the username claim) and
+`offline_access` (a refresh token, so the hourly ID token renews without the browser). Server
+and CA are the admin file's. How the API server accepts those tokens (`authn.yaml`) is
+"Authentication: Zitadel's ID tokens" in the [k3s role's
+README](roles/k3s/README.md#authentication-zitadels-id-tokens).
+
+What that login may do, and how revoking it works, is in
+[`kubernetes/components/cluster-rbac/README.md`](../kubernetes/components/cluster-rbac/README.md).
+
+#### The admin kubeconfig
+
+**The admin kubeconfig is not an everyday credential.** It is fetched from the node:
+`/etc/rancher/k3s/k3s.yaml` embeds a client certificate whose subject is
+`CN=system:admin, O=system:masters`, and per the Kubernetes RBAC guidance any member of that
+group **"bypasses all RBAC rights checks and will always have unrestricted superuser access,
+which cannot be revoked by removing RoleBindings or ClusterRoleBindings"**. No RBAC can limit
+that file, which is why everyday access is a second identity rather than policy against this
+one. It keeps working when Zitadel is down.
+
+Two things are rewritten on the way out of the node. The server address, from the node's
+`127.0.0.1` to `prod-01`'s public address - all three nodes are in the certificate's SANs, so
+if `prod-01` is down, editing the `server:` line to another node (in both files) is enough.
+And the cluster, user and context names, which k3s all calls `default`. The name rewrites are
+anchored to their keys (`name: default`, not `default`) because base64 contains no colon or
+space, so an anchored pattern cannot collide with the certificate blobs.
+
+**Re-run it periodically** for the admin kubeconfig. It expires: k3s issues 365-day
+certificates and renews them on startup within 120 days of expiry, on the node. This copy
+does not follow, so `kubeconfig.yml` has to be re-run before it stops working.
+
+### Not here yet
+
+- **A `common` role.** One real role is enough to prove the layout.
+- **The home fleet's hosts.**
+
+## Decisions
+
+- [0005](../docs/adr/0005-layers-tofu-cloud-init-ansible-argo-cd.md) Which tool owns which part
+  of the system: OpenTofu, cloud-init, Ansible and Argo CD as one-way layers
+- [0061](../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider is
+  down: Zitadel daily, a local break-glass login per system
+- [0068](../docs/adr/0068-per-cluster-layout.md) Preparing for a second cluster: per-cluster
+  layout only where Argo CD paths are live
+
+**The selection model** (decided 2026-09-22). A run against `prod` must never touch a home
+server, whatever is passed on the command line, and that protection should be structural, not
+a habit; the layout follows Ansible's own conventions rather than inventing one. The price: a
+play's host pattern cannot use inventory variables, so `prod-01` is written out literally in
+`prod.yml` and kept in step with `k3s_init_node`
+([`roles/k3s/README.md`, "Why it is three plays"](roles/k3s/README.md#why-it-is-three-plays)), and a
+second cluster needs its own copies of the playbooks or a restructuring ([AGENTS.md, "What a second
+cluster would need"](../AGENTS.md#what-a-second-cluster-would-need)). Rejected:
+
+- **Feature flags per role** (`<role>_enabled`): one playbook for every host, but what a host
+  gets is spread over variables in many files, and a missing flag silently changes what runs.
+- **`hosts: all` with `--limit` or `-i`**: flexible, but the protection is a habit - one
+  forgotten flag runs everything everywhere.
+
+## Runbooks
+
+### Prerequisites
 
 ```shell
 brew install ansible
@@ -181,7 +280,7 @@ ssh-keyscan 178.104.135.61 178.104.133.199 78.47.68.27 >> ~/.ssh/known_hosts
 `hcloud_token` must be filled in in `../tofu/hcloud/terraform.tfvars`; the inventory reads
 it from there rather than keeping a second copy.
 
-## Usage
+### Usage
 
 Run **from this directory** - `ansible.cfg` is only read from the current directory, and the
 inventory's token lookup uses a path relative to it.
@@ -202,89 +301,3 @@ explicit than `--limit`. `kubeconfig.yml`, `argocd.yml` and `secrets.yml` are no
 all three depend on this machine, not only on the nodes.
 
 Re-running is safe: every install task is guarded, so a second run reports `changed=0`.
-
-## The playbooks
-
-- **`prod.yml`** - the `prod` cluster, in three plays: `hosts: prod-01` initialises the first
-  server, `hosts: prod:!prod-01:!prod_agents` joins the other servers and `hosts: prod_agents`
-  the workers, each with `serial: 1`. Each play runs
-  [`hostname`](roles/hostname/README.md), [`os_updates`](roles/os_updates/README.md),
-  [`kernel_modules`](roles/kernel_modules/README.md),
-  [`node_metrics`](roles/node_metrics/README.md) and
-  [`k3s`](roles/k3s/README.md); why it has to be three plays, and why `prod-01` is written out
-  literally, is in the k3s role's README.
-- **`site.yml`** - imports the per-type playbooks (only `prod.yml` on 2026-11-30).
-- **`kubeconfig.yml`** - writes the two kubeconfigs onto this machine; below, since it has no
-  role.
-- **`argocd.yml`** - bootstraps Argo CD once, from this machine; the
-  [`argocd` role](roles/argocd/README.md).
-- **`secrets.yml`** - writes the bootstrap Secrets from 1Password, from this machine; the
-  [`cluster_secrets` role](roles/cluster_secrets/README.md).
-
-## `kubeconfig.yml`
-
-Two kubeconfigs: Zitadel every day, the admin certificate as break-glass.
-
-`ansible/kubeconfig.yml` is its own playbook and is **not** imported by `site.yml`. Writing
-into `~/.kube` through `delegate_to: localhost` provisions a credential onto a workstation;
-it is not configuring a server, and it does not belong inside a role named after what it
-installs on the nodes. It writes two files beside `~/.kube/config` (rather than into it,
-because it writes each file whole and would otherwise clobber an existing one):
-
-| Context | File | Logs in as |
-|---|---|---|
-| `d3strukt0r-prod` | `~/.kube/d3strukt0r-prod.yaml` | `zitadel:<username>`, through the browser - every day |
-| `d3strukt0r-prod-admin` | `~/.kube/d3strukt0r-prod-admin.yaml` | `system:admin`, a client certificate - break-glass |
-
-```shell
-brew install kubelogin              # once; the everyday kubeconfig runs it
-ansible-playbook kubeconfig.yml
-kubectl --context d3strukt0r-prod auth whoami   # zitadel:<username>, group zitadel:infra-admin
-```
-
-Chain them so kubectl sees all three; writes go to the first:
-
-```shell
-export KUBECONFIG="$HOME/.kube/config:$HOME/.kube/d3strukt0r-prod.yaml:$HOME/.kube/d3strukt0r-prod-admin.yaml"
-```
-
-### The Zitadel kubeconfig
-
-**The Zitadel kubeconfig holds no credential.** Its user runs kubelogin
-(`brew install kubelogin`, called as `kubectl oidc-login get-token`), which opens the browser,
-logs in with PKCE against the public app `Kubernetes` (`tofu/zitadel/apps_kubernetes.tf`,
-redirects `http://localhost:8000` and `:18000` - a native app, so no development mode) and
-keeps the tokens in the macOS keychain. It asks for `profile` (the username claim) and
-`offline_access` (a refresh token, so the hourly ID token renews without the browser). Server
-and CA are the admin file's. How the API server accepts those tokens (`authn.yaml`) is
-"Authentication: Zitadel's ID tokens" in the [k3s role's
-README](roles/k3s/README.md#authentication-zitadels-id-tokens).
-
-What that login may do, and how revoking it works, is in
-[`kubernetes/components/cluster-rbac/README.md`](../kubernetes/components/cluster-rbac/README.md).
-
-### The admin kubeconfig
-
-**The admin kubeconfig is not an everyday credential.** It is fetched from the node:
-`/etc/rancher/k3s/k3s.yaml` embeds a client certificate whose subject is
-`CN=system:admin, O=system:masters`, and per the Kubernetes RBAC guidance any member of that
-group **"bypasses all RBAC rights checks and will always have unrestricted superuser access,
-which cannot be revoked by removing RoleBindings or ClusterRoleBindings"**. No RBAC can limit
-that file, which is why everyday access is a second identity rather than policy against this
-one. It keeps working when Zitadel is down.
-
-Two things are rewritten on the way out of the node. The server address, from the node's
-`127.0.0.1` to `prod-01`'s public address - all three nodes are in the certificate's SANs, so
-if `prod-01` is down, editing the `server:` line to another node (in both files) is enough.
-And the cluster, user and context names, which k3s all calls `default`. The name rewrites are
-anchored to their keys (`name: default`, not `default`) because base64 contains no colon or
-space, so an anchored pattern cannot collide with the certificate blobs.
-
-**Re-run it periodically** for the admin kubeconfig. It expires: k3s issues 365-day
-certificates and renews them on startup within 120 days of expiry, on the node. This copy
-does not follow, so `kubeconfig.yml` has to be re-run before it stops working.
-
-## Not here yet
-
-- **A `common` role.** One real role is enough to prove the layout.
-- **The home fleet's hosts.**

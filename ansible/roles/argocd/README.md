@@ -1,5 +1,7 @@
 # argocd
 
+## Purpose
+
 Run by `ansible/argocd.yml`. Argo CD cannot deploy itself the first time, so this installs it
 **once** from `kubernetes/components/argocd/` and applies
 `kubernetes/clusters/<cluster_name>/root.yaml` (`cluster_name: prod` in
@@ -8,7 +10,9 @@ component from `kubernetes/` on `master`, and this finds it installed and does n
 same bootstrap-once trade the k3s role makes with `creates:`. How Argo CD runs afterwards is
 [`kubernetes/components/argocd/README.md`](../../../kubernetes/components/argocd/README.md).
 
-## How it works
+## Design
+
+### How it works
 
 - **The guard**: it checks for the `argocd-server` Deployment and skips everything if
   present. A guard error other than `NotFound` (typically 6443 unreachable) fails loudly,
@@ -24,7 +28,14 @@ same bootstrap-once trade the k3s role makes with `creates:`. How Argo CD runs a
   to pick up the group's variables; it makes no SSH connection.
 - Like `kubeconfig.yml` it is not imported by `site.yml`.
 
-## Running it
+## Decisions
+
+- [0004](../../../docs/adr/0004-gitops-with-argo-cd.md) Bringing changes onto the cluster: GitOps
+  with Argo CD instead of manual or Ansible deployments
+
+## Runbooks
+
+### Running it
 
 **Push before running it.** The root Application syncs from GitHub, not from your working
 copy. See [`kubernetes/components/argocd/README.md`](../../../kubernetes/components/argocd/README.md)
