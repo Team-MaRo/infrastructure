@@ -93,13 +93,13 @@ spec:
                 capabilities:
                   drop:
                     - ALL
-              # Over 2026-11-16..30: real memory (working set minus active file cache) p95 2 MiB,
-              # the request; peak 6 MiB ÷ 0.8, the limit.
+              # Real memory p95 2 MiB over 2026-11-16..30, the request. A dump is too short for
+              # the 30 s samples to see its peak, so the limit is the 256Mi it ran with before.
               resources:
                 requests:
                   memory: 16Mi
                 limits:
-                  memory: 32Mi
+                  memory: 256Mi
               volumeMounts:
                 - name: dumps
                   mountPath: /dumps

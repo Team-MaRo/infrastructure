@@ -34,14 +34,15 @@ spec:
           key: ca.crt
   # The backup is staged on the node's disk before the upload, which counts against the
   # container's ephemeral storage - the namespace default of 1Gi would evict it once the
-  # database grows. Memory over 2026-11-16..30 (14 nights): real memory (working set minus active
-  # file cache) p95 13 MiB, the request; peak 14 MiB ÷ 0.8, the limit.
+  # database grows. Memory: real p95 13 MiB over 2026-11-16..30 (14 nights), the request. A
+  # nightly run is too short for the 30 s samples to see its peak, so the limit is the 1Gi it
+  # ran with before.
   resources:
     requests:
       memory: 16Mi
       ephemeral-storage: 1Gi
     limits:
-      memory: 32Mi
+      memory: 1Gi
       ephemeral-storage: 8Gi
   podSecurityContext:
     runAsNonRoot: true
