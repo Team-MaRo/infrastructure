@@ -1,7 +1,8 @@
 # Helm values for the external-secrets chart; the chart version is pinned in the cluster's
-# Application. Memory where the namespace's LimitRange defaults (32Mi, limit 128Mi) do not
-# fit, from what the containers used: the request the p95 of real memory (working set minus
-# active file cache), the limit the expected peak ÷ 0.8.
+# Application. Memory where the namespace's LimitRange defaults
+# (kubernetes/components/kyverno/default-resources.yaml) do not fit, from what the containers
+# used: the request the p95 of real memory (working set minus active file cache), the limit the
+# expected peak ÷ 0.8.
 #
 # Over 2026-11-16..30: real p95 91 MiB, the request; peak 163 MiB ÷ 0.8, the limit.
 resources:

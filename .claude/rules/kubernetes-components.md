@@ -7,51 +7,40 @@ paths:
 
 # Kubernetes components
 
-- Read the `README.md` of the component you touch first, and update it in the same change -
-  design, settings that differ from upstream and runbooks live there.
-- Pushing to `master` deploys, pruning included. Never apply these manifests by hand while
-  Argo CD runs.
-- Every container passes the restricted Pod Security Standard: `runAsNonRoot`,
-  `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `seccompProfile:
-  RuntimeDefault`, no host namespaces, host paths or privileged mode. A namespace that needs
-  more goes onto `k3s_psa_exempt_namespaces` in `ansible/roles/k3s/defaults/main.yml`.
-- A redirect lives with the app it leads to (a Middleware and an Ingress in its component, 302);
-  `components/domain-redirects` holds only redirects to targets outside the cluster.
-- Images only from the registries allowed in `kubernetes/components/kyverno/allowed-registries.yaml`;
-  write them fully qualified where an operator deploys them.
-- No CPU limits. Set memory only where Kyverno's defaults (32Mi request, 128Mi limit) do not
-  fit, and always in `kube-system` and `system-upgrade`: request the p95 of real memory
-  (working set minus active file cache) over a window of days in 16 MiB steps, limit the highest
-  expected working set ÷ 0.8 in 32 MiB steps (so it sits at 80 %, where ContainerMemoryNearLimit starts) - a genuine peak (backup, heavy query, start), not a
-  leak or bug, which the limit is there to reveal. The `resources` skill computes both. A container that holds
-  data by design (Traefik with the upload scan's bodies) sizes its limit from that design, the
-  derivation in a comment next to it.
-- An app whose Application carries the finalizer brings its own `namespace.yaml` (never in
-  `kube-system`); one that brings CRDs or volumes gets no finalizer - see "Pruning and the
-  finalizer" in `kubernetes/components/argocd/README.md`.
-- A ServiceMonitor, PodMonitor, PrometheusRule or ScrapeConfig carries the sync option
-  `SkipDryRunOnMissingResource=true` - from the Component
-  `kubernetes/shared/monitoring-sync-options` under `components:`, not in the object itself.
-- Secret values never go into git: they live in OpenBao (`bao kv put`) and arrive through an
-  ExternalSecret against the `ClusterSecretStore` `openbao`, with `refreshInterval: 5m` - both
-  from the Component `kubernetes/shared/external-secret-defaults` under `components:` in the
-  kustomization, not in the ExternalSecret. Each key is listed in `data`, never `dataFrom`.
-- A 1Password item is referenced by its title and its link (in comments: the title, the link
-  on the line below) - see "Conventions" in `AGENTS.md`.
-- An app's Postgres `DatabaseRole`/`Database` lives in the app's component with
-  `namespace: postgres`; its MariaDB `User`/`Grant`/`Database` with `namespace: mariadb` and
-  `cleanupPolicy: Skip`. Its namespace gets the label `trust.d3strukt0r.dev/postgres-ca` (or
-  `mariadb-ca`) and mounts the ConfigMap of that name for verify-full - no CA copy of its own.
-- An app that reads a Secret or ConfigMap only at start gets
-  `secret.reloader.stakater.com/reload: <name>` (or `configmap.`) on its workload, and its
-  namespace goes into `reloader.namespaces` in `kubernetes/components/reloader/values.yaml`.
-  Not on operator-managed databases or OpenBao, nor on Traefik, whose upload-scan plugin source
-  restarts it through a hash annotation instead (Reloader would need to read Secrets in
-  `kube-system`).
-- An app on a floating tag gets `keel.sh/policy: force`, `keel.sh/matchTag: "true"`,
-  `keel.sh/trigger: poll` on its workload, `imagePullPolicy: Always`, and its Docker Hub image
-  without `docker.io/` (`kubernetes/components/keel/README.md`).
-- Every `kubectl` in docs or commands carries `--context d3strukt0r-prod-admin`.
-- Never co-locate pods for speed (no pod affinity to an app's cache or database): a pod runs on
-  any node, and dozens of sites could not share one node anyway. Cut latency in the client
-  (a local cache, a faster driver) - see "Design principles" in `AGENTS.md`.
+Editing here: read the `README.md` of the component, chart or shared Component you touch first,
+and update it in the same change. The overview is [`kubernetes/README.md`](../../kubernetes/README.md).
+
+These rules apply:
+
+- Pushing to `master` is deploying, never applying by hand -> "Pushing to `master` is deploying"
+  in [`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md#pushing-to-master-is-deploying)
+- Restricted Pod Security, exemptions -> "Pod Security admission" in
+  [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md#pod-security-admission); in a
+  manifest -> "What an app pod must look like" in
+  [`kubernetes/README.md`](../../kubernetes/README.md#what-an-app-pod-must-look-like)
+- Allowed registries -> "Allowed registries" in
+  [`kubernetes/components/kyverno/README.md`](../../kubernetes/components/kyverno/README.md#allowed-registries)
+- Memory and CPU, no CPU limits, the sizing rule -> "Default resources" in
+  [`kubernetes/components/kyverno/README.md`](../../kubernetes/components/kyverno/README.md#default-resources);
+  the `resources` skill computes it
+- Routes of proxied names -> [`kubernetes/charts/cloudflare-only/README.md`](../../kubernetes/charts/cloudflare-only/README.md)
+- Redirects live with the app they lead to ->
+  [`kubernetes/components/domain-redirects/README.md`](../../kubernetes/components/domain-redirects/README.md)
+- The finalizer and `namespace.yaml` -> "Pruning and the finalizer" in
+  [`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md#pruning-and-the-finalizer)
+- Sync options (monitors and rules, large CRDs, operators) -> "Sync options an Application needs"
+  in [`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md#sync-options-an-application-needs)
+- Secrets through OpenBao and ExternalSecrets -> "Using it" in
+  [`kubernetes/components/external-secrets/README.md`](../../kubernetes/components/external-secrets/README.md#using-it)
+  and [`kubernetes/shared/external-secret-defaults/README.md`](../../kubernetes/shared/external-secret-defaults/README.md)
+- An app's database objects and CA -> [`kubernetes/components/postgres/README.md`](../../kubernetes/components/postgres/README.md),
+  [`kubernetes/components/mariadb/README.md`](../../kubernetes/components/mariadb/README.md),
+  [`kubernetes/components/trust-manager/README.md`](../../kubernetes/components/trust-manager/README.md)
+- Restart on a changed Secret or ConfigMap -> "Which workloads opt in" in
+  [`kubernetes/components/reloader/README.md`](../../kubernetes/components/reloader/README.md#which-workloads-opt-in)
+- Floating tags -> "Opting an app in" in
+  [`kubernetes/components/keel/README.md`](../../kubernetes/components/keel/README.md#opting-an-app-in)
+- `kubectl` contexts and 1Password references -> "Conventions" in
+  [`AGENTS.md`](../../AGENTS.md#conventions)
+- No pod co-location, persistent data on Hetzner Volumes -> "Design principles" and "Kubernetes"
+  in [`AGENTS.md`](../../AGENTS.md#design-principles)

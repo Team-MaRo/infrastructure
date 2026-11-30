@@ -11,10 +11,12 @@ claim's action - is `tofu/zitadel`, see [`tofu/zitadel/README.md`](../../../tofu
 Chosen over Keycloak for its footprint (user decision, 2026-09-29): a Go server that stores
 everything in the shared PostgreSQL (database `zitadel`). It runs as one replica of Zitadel and
 one of its separate v4 login page (Next.js, path `/ui/v2/login`) until prod-03's resize; while it
-is down, the UIs stay reachable by port-forward. Memory (`values.yaml`), over 2026-11-16..30, the
-request from real memory's p95, the limit from the peak ÷ 0.8: Zitadel 192Mi / 352Mi (real p95
-183 MiB, peak 259 MiB), the login page 128Mi / 256Mi (126, 189 MiB); the groups and registration
-webhooks stay on the namespace's defaults (real p95 11 / 14 MiB over 2026-10-23..11-02).
+is down, the UIs stay reachable by port-forward. Memory by the cluster's rule
+([`../kyverno/README.md`](../kyverno/README.md#default-resources)): Zitadel and the login page
+set theirs in [`values.yaml`](values.yaml), the measurement next to each; the groups and
+registration webhooks stay on the namespace's defaults
+([`groups-webhook.yaml`](groups-webhook.yaml),
+[`registration-webhook.yaml`](registration-webhook.yaml)).
 
 ## Design
 

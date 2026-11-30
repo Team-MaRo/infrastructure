@@ -2,19 +2,16 @@
 
 Metrics and alerts (`kubernetes/clusters/prod/kube-prometheus-stack.yaml`, chart pinned, values
 and extra manifests in this directory): Prometheus, Alertmanager and Grafana in `monitoring` - an
-ordinary namespace, not PSA-exempt. The LimitRange's defaults (32Mi, limit 128Mi) cover what the
-values leave out; they set memory for the containers that need more - Prometheus, Grafana and
-its sidecars, kube-state-metrics, the operator and the config reloaders - and for Alertmanager,
-whose operator would otherwise request 200Mi. node-exporter goes to `kube-system`
-(`namespaceOverride`), since it needs the host's network, PIDs and files; there is no
-LimitRange there, so it sets its own. The values were sized on 2026-11-02 over
-2026-10-23..11-02, raised on 2026-11-18 over 2026-11-13..18 and resized on 2026-11-30 over
-2026-11-16..30, the requests from real memory's p95, the limits from the working set's p95 and
-peak, each next to its value in `values.yaml`: Prometheus 1424Mi / 3136Mi, Grafana 544Mi / 1344Mi
-and its sidecars 96Mi / 160Mi, kube-state-metrics 176Mi / 256Mi, the operator, node-exporter and
-Alertmanager 48Mi / 96Mi, the config reloaders 32Mi / 64Mi - written out,
-since the operator would otherwise set its own. How the cluster's
-manifests fit together is in [`kubernetes/README.md`](../../README.md).
+ordinary namespace, not PSA-exempt. The LimitRange's defaults
+([`kyverno/default-resources.yaml`](../kyverno/default-resources.yaml)) cover what the values
+leave out; they set memory for the containers that need more - Prometheus, Grafana and its
+sidecars, kube-state-metrics, the operator and the config reloaders - and for Alertmanager,
+whose operator would otherwise set its own. node-exporter goes to
+`kube-system` (`namespaceOverride`), since it needs the host's network, PIDs and files; there
+is no LimitRange there, so it sets its own. Each value is sized by the cluster's rule
+([`kyverno/README.md`](../kyverno/README.md#default-resources)), its measurement next to it in
+[`values.yaml`](values.yaml). How the cluster's manifests fit together is in
+[`kubernetes/README.md`](../../README.md).
 
 Each monitoring component gets its own namespace, under the restricted Pod Security
 Standard; components that need the host (node-exporter, the log collector) go to
@@ -265,8 +262,8 @@ The operator does not resize an existing volume. Grow the volume before pushing 
     php-fpm's own log with the slow-log backtraces.
   - "Memory sizing" - per workload and container the memory request and limit set now next to
     what the sizing rule gives over a chosen window (7, 14 or 21 days; the rule is written down
-    in [`../kyverno/README.md`](../kyverno/README.md)), the ratio of the two (red below 0.8,
-    orange above 1.5), the VPA recommender's target and bounds as a second opinion
+    in [`../kyverno/README.md`](../kyverno/README.md#default-resources)), the ratio of the two
+    (red below 0.8, orange above 1.5), the VPA recommender's target and bounds as a second opinion
     ([`../vertical-pod-autoscaler/README.md`](../vertical-pod-autoscaler/README.md)), the real
     memory and working set behind them, and one workload over time.
     It reads the series of `memory-sizing.yaml`, recording rules that fold a workload's pods into

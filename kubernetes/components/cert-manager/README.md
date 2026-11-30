@@ -3,7 +3,9 @@
 Back to [`kubernetes/README.md`](../../README.md).
 
 `kubernetes/clusters/prod/cert-manager.yaml` deploys cert-manager from its Helm chart
-(`https://charts.jetstack.io`, a patch range, so its patch releases arrive by themselves; values in
+(`https://charts.jetstack.io`, a patch range in the Application's `targetRevision`
+([`cert-manager.yaml`](../../clusters/prod/cert-manager.yaml)), so its patch releases arrive by
+themselves; values in
 `values.yaml`; until 2026-11-17 the pinned release manifest; `ServerSideApply=true` is required,
 its CRDs are too large otherwise, and `crds.keep` keeps them if the chart is removed), plus
 `kubernetes/components/cert-manager/`: the namespace (`namespace.yaml` - the chart does not
@@ -21,8 +23,9 @@ The databases' CA certificates are distributed by trust-manager, from the same p
 - **DNS-01 over the Cloudflare API**, not HTTP-01: cert-manager proves a name by creating an
   `_acme-challenge` TXT record and deletes it afterwards. No records need preparing, Let's
   Encrypt never has to reach the cluster, and it works for cluster-internal names and
-  wildcards. No zone has CAA records, so Let's Encrypt may issue (CAA is a planned
-  hardening - it must then also list Cloudflare's own CAs for its edge certificates).
+  wildcards. Every zone's CAA records (since 2026-09-26) allow only Let's Encrypt, which
+  cert-manager uses; Cloudflare adds its own CAs for its edge certificates by itself
+  ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md#caa-only-lets-encrypt)).
 - **Two tokens, one per Cloudflare account** - a token cannot span accounts. Each issuer
   has two solvers: one selecting `arepazo.ch` (the arepazo account's only zone) with the arepazo
   token, and one without a selector - the fallback for every other zone - with the personal
@@ -30,7 +33,7 @@ The databases' CA certificates are distributed by trust-manager, from the same p
   must be added to that `dnsZones` list; the personal account needs nothing.
 - **Tokens**: `Zone:DNS:Edit` + `Zone:Zone:Read` on "All zones from an account", no expiry
   (an expiring token would silently stop renewals) and **no client IP filter** - nodes may be
-  added or replaced, and a filter on today's node IPs would break cert-manager on any new
+  added or replaced, and a filter on the current node IPs would break cert-manager on any new
   one. They are protected by where they live instead, in
   1Password as [`Cloudflare | cert-manager DNS (prod cluster)`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=gb6fdq5kggtselhlpywmmlvake&h=my.1password.com) and
   [`Cloudflare | Arepazo | cert-manager DNS (prod cluster)`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=vnc4tluvl3iy35fxkkavvszkwy&h=my.1password.com), copied into OpenBao `secret/cloudflare-dns` (fields `personal`,
@@ -38,7 +41,7 @@ The databases' CA certificates are distributed by trust-manager, from the same p
   by an ExternalSecret. ClusterIssuers read their Secrets from cert-manager's own namespace.
 - **No email on the ACME accounts**: optional, this repo is public, and Let's Encrypt no
   longer sends expiry mails. cert-manager renews by itself at two thirds of a certificate's
-  lifetime - 30 days before expiry today.
+  lifetime - 30 days before expiry for a 90-day certificate.
 - **Let's Encrypt's `classic` profile** (no `profile` on the issuers): 90-day certificates, 64
   days from 2027-02-10, 45 days from 2028-02-16 - shorter certificates come by themselves, and
   renewal follows (two thirds of the lifetime). Not the opt-in `shortlived` profile (6 days): every
@@ -49,11 +52,11 @@ The databases' CA certificates are distributed by trust-manager, from the same p
   beta, at an upgrade.
 - **Its pods run restricted** (non-root, seccomp, no capabilities), so `cert-manager` is not
   in `k3s_psa_exempt_namespaces`.
-- **Memory from `values.yaml`**; the chart sets no resources. The
-  cainjector gets 144Mi / 192Mi, since the LimitRange's default limit of 128Mi got it
-  OOM-killed; the controller 64Mi / 128Mi. Over 2026-11-16..30, the requests from real memory's
-  p95 (131 / 56 MiB), the limits from the peak ÷ 0.8 (152 / 77 MiB). The webhook stays on the
-  LimitRange defaults (real p95 19 MiB, peak 38 MiB over 2026-10-23..11-02).
+- **Memory from [`values.yaml`](values.yaml)**, by the cluster's rule
+  ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), the measurements next to
+  the values; the chart sets no resources. The cainjector gets more, since the LimitRange's
+  default limit got it OOM-killed; the controller has its own values, and the webhook stays on
+  the LimitRange defaults.
 
 ## Metrics and alerts
 

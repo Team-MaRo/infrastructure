@@ -6,12 +6,11 @@ argument-hint: "[namespace|node] [--window 14d]"
 
 # Resources
 
-The cluster's sizing rule is in [AGENTS.md](../../../AGENTS.md#kubernetes) ("Default resources come
-from Kyverno's LimitRange"): a container's memory **request** is the p95 of its real memory (working
-set minus active file cache) rounded up to 16 MiB; its **limit** is its highest *expected* working
-set ÷ 0.8 (x 1.25) - so that peak sits at 80 %, where `ContainerMemoryNearLimit` warns -, rounded up
-to 32 MiB - a peak the software genuinely has, never a leak or a bug, which the limit is there to
-reveal. No CPU limits anywhere. Grafana's "Memory sizing" dashboard shows the same rule over a
+The cluster's sizing rule - a container's memory request from the p95 of its real memory, its
+limit from its highest *expected* working set, never a leak or a bug, and no CPU limits - is
+"Default resources" in
+[`kubernetes/components/kyverno/README.md`](../../../kubernetes/components/kyverno/README.md#default-resources);
+read it before evaluating. Grafana's "Memory sizing" dashboard shows the same rule over a
 chosen window; Goldilocks shows VPA's opinion. This skill puts both into a table here and adds an
 evaluation.
 
@@ -65,7 +64,7 @@ Answer the user's question first, then in this order, short:
    whether WS MAX is an **expected** peak - something the software genuinely does (a backup, a
    heavy query or trace lookup, wp-cli at a start; say what it is) - or a sign of trouble: real
    memory climbing for days without coming back down (a leak), a jump after an upgrade, a spike
-   with a known bug behind it. Only an expected peak becomes the limit (÷ 0.8); trouble is
+   with a known bug behind it. Only an expected peak becomes the limit (by the rule); trouble is
    reported for investigation and the limit stays, because revealing it is the limit's job. Look
    at the container over time (Grafana "Memory sizing", one workload; or a range query on
    `workload_container:memory_real:max_bytes`) before calling it either. A container that holds

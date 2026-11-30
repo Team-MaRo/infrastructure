@@ -3,19 +3,19 @@
 Back to [`kubernetes/README.md`](../../README.md).
 
 Reboots are kured's (its Helm chart from `https://kubereboot.github.io/charts` with a patch range
-in `kubernetes/clusters/prod/kured.yaml`, so its patch releases arrive by themselves; the reboot
-window and the rest in `kubernetes/components/kured/values.yaml`, in `kube-system`; until
-2026-11-17 the pinned release manifest). A kernel update leaves
+in `targetRevision` of [`kured.yaml`](../../clusters/prod/kured.yaml), so its patch releases
+arrive by themselves; the reboot window and the rest in [`values.yaml`](values.yaml), in
+`kube-system`; until 2026-11-17 the pinned release manifest). A kernel update leaves
 `/var/run/reboot-required` behind - written by unattended-upgrades' hook in
 `/etc/kernel/postinst.d/` - and kured, checking every 10 minutes inside its window (04:00-05:30
 Zurich time), takes a lock on its own DaemonSet, cordons and **drains** the node, reboots it and
 uncordons it once it is back; then the next node may take the lock. The pods a drain moved
 stay where they landed, so the last node rebooted comes back nearly empty; the descheduler
-moves some back at 05:50 ([`../descheduler/README.md`](../descheduler/README.md)); the window
-ends at 05:30 so that this happens at night too (since 2026-11-23; before, 04:30-06:00 with the
-descheduler at 06:30, whose moves took sites offline for minutes in the morning). How that window fits
-between the k3s upgrades and the OS updates is "The night's maintenance order" in
-[`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
+moves some back after the window ([`../descheduler/README.md`](../descheduler/README.md)); the
+window ends early enough that this happens at night too (since 2026-11-23; before, the window
+reached into the morning and so did the descheduler, whose moves took sites offline for minutes).
+How that window fits between the k3s upgrades and the OS updates is "The night's maintenance
+order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 
 ## How it reboots
 
@@ -47,8 +47,9 @@ between the k3s upgrades and the OS updates is "The night's maintenance order" i
   node and the last job of `mariadb-primary-off-rebooting-node` in `mariadb`: its last line says
   why it did not switch (MariaDB or the other pod not Ready, that pod terminating, its node
   cordoned or due for a reboot itself).
-- **Memory 32Mi / 96Mi** (`resources` in `values.yaml`; real-memory p95 28 MiB; working set
-  peak 63 MiB over 2026-11-13..18); kube-system has no LimitRange.
+- **Memory set in the values** (`resources` in [`values.yaml`](values.yaml), the derivation
+  beside it): the chart sets none, and kube-system has no LimitRange
+  ([sizing rule](../kyverno/README.md#default-resources)).
 - **Only kernels set the sentinel.** A host service using an updated library keeps the old
   copy until it restarts - there is no `needrestart` on these nodes - but containers bring
   their own libraries anyway, so this only concerns the few host daemons.

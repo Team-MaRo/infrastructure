@@ -35,7 +35,7 @@ spec:
           ports:
             - name: http
               containerPort: 80
-          # Over 2026-11-13..18 (5 days, a longer window to come): real memory (working set minus
+          # Over 2026-11-13..18: real memory (working set minus
           # active file cache) p95 244 MiB, the request; working set peak 244 MiB ÷ 0.8 - the limit
           # stays.
           resources:

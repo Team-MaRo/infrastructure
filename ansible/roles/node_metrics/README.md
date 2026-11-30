@@ -42,9 +42,9 @@ by its own `prometheus-node-exporter-apt.timer`, writes `apt.prom`:
 | `apt_package_cache_timestamp_seconds` | when the package lists were last fetched |
 | `node_reboot_required` | `/run/reboot-required` exists (kured acts on it; its own metric drives `NodeRebootPending`) |
 
-It only reads apt's cache: the lists are fetched by os_updates' 03:00 `apt-daily` run
-([`roles/os_updates/README.md`](../os_updates/README.md)), and unattended-upgrades installs at
-03:30. Installed without Recommends (ipmitool, nvme-cli, smartmontools, jq). The package enables
+It only reads apt's cache: the lists are fetched by os_updates' nightly `apt-daily` run, before
+unattended-upgrades installs ([`roles/os_updates/README.md`](../os_updates/README.md); the times
+in [AGENTS.md](../../../AGENTS.md#the-nights-maintenance-order)). Installed without Recommends (ipmitool, nvme-cli, smartmontools, jq). The package enables
 the timers of all its collectors; the four for hardware the nodes do not have (ipmitool-sensor,
 mellanox-hca-temp, nvme, smartmon) are masked before the install, or they would fail every run
 and `NodeSystemdServiceFailed` would report them.

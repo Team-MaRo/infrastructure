@@ -26,6 +26,14 @@ its own README; this one covers only what they share.
   config: fix the config and re-plan.
 - Adoption of existing resources goes through `import` blocks in the module's `imports.tf`,
   not `tofu import` CLI calls, so it stays reviewable in git.
+- **The admin runs `tofu apply`.** An agent may run `tofu fmt`, `tofu validate` and `tofu plan`
+  ([`Running a module`](#running-a-module)); `tofu init -backend=false` needs no credentials.
+- **No value belongs in a `.tf` file**: tokens and addresses come from the module's gitignored
+  `terraform.tfvars`, and every module ships a `terraform.tfvars.example`
+  (["Credentials"](#credentials)).
+- **Secrets never land in state**: write-only (`*_wo`) attributes and ephemeral resources where
+  a secret has to pass through.
+- **Each module is its own root module with its own state key**; none reads another's state.
 
 ## Running a module
 

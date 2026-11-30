@@ -1,8 +1,8 @@
 ---
-# Memory for the Argo CD containers the namespace's LimitRange defaults (32Mi, limit 128Mi) do
-# not fit, from what they used over 2026-11-16..30 unless a container names another window: the
-# request the p95 of real memory (working set minus active file cache), the limit the expected peak
-# ÷ 0.8.
+# Memory for the Argo CD containers the namespace's LimitRange defaults
+# (kubernetes/components/kyverno/default-resources.yaml) do not fit, from what they used over
+# 2026-11-16..30 unless a container names another window: the request the p95 of real memory
+# (working set minus active file cache), the limit the expected peak ÷ 0.8.
 #
 # The application controller caches every resource it manages and is the largest user in the
 # cluster: real p95 1321 MiB, the request; peak 1745 MiB ÷ 0.8, the limit.

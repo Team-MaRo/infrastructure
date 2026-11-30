@@ -74,7 +74,7 @@ Only what differs between sites; `values.yaml` holds the defaults and says what 
 | `oidc.clientId` | empty | the site's app in Zitadel, which turns on the login through Zitadel; empty: off |
 | `oidc.registerOrganisation` | empty | the Zitadel organisation people register into ("Registration in Zitadel"); empty: no registration |
 | `mcp.clientId` | empty | the site's Claude app in Zitadel, which makes the site an MCP server for Claude ("Content through Claude"); needs `oidc`; empty: off |
-| `pageCache.enabled`, `.size`, `.resources` | `false`, `48M`, 128Mi / 192Mi | Varnish in front of nginx ("Page cache"), its memory for pages and its container's |
+| `pageCache.enabled`, `.size`, `.resources` | `false`, `48M`, in [`values.yaml`](values.yaml) | Varnish in front of nginx ("Page cache"), its memory for pages and its container's |
 | `pageCache.staticSizeMiB` | `512` | Varnish's storage for static files, a file on the pod's disk ("Page cache") |
 | `pageCache.dropBasicAuth` | `false` | drop a basic-auth header before WordPress; only for a site behind Traefik's basic auth |
 | `matomo.siteId` | `0` | the site's ID in the cluster's Matomo, which turns on its tracking ("Web analytics"); 0: off |
@@ -84,14 +84,14 @@ Only what differs between sites; `values.yaml` holds the defaults and says what 
 | `reloader` | `true` | the Reloader annotation; needs the namespace in Reloader's list |
 | `phpFpm.pool` | `{}` | `pm.*` settings, e.g. `max_children: 6`; empty: the image's five workers |
 | `phpIni` | `{}` | PHP settings of the site, after `files/php.ini` so they win (e.g. `opcache.interned_strings_buffer: 64`) |
-| `phpFpm.resources` | 192Mi / 768Mi | the php-fpm container's memory |
+| `phpFpm.resources` | in [`values.yaml`](values.yaml), with its derivation | the php-fpm container's memory, sized for the image's five workers ("Sizing the pool") |
 | `wpCli.memoryLimit` | empty | PHP's `memory_limit` for wp-cli in the init container (`WP_CLI_PHP_ARGS`) |
-| `wpCli.resources` | limit 320Mi | the init container `plugins`' memory; the limit holds php.ini's `memory_limit` of 256M plus the PHP process, since a large plugin update killed here keeps the new pod from starting - a site sets only its measured request |
+| `wpCli.resources` | a limit, in [`values.yaml`](values.yaml) | the init container `plugins`' memory; the limit holds php.ini's `memory_limit` plus the PHP process, since a large plugin update killed here keeps the new pod from starting - a site sets only its measured request |
 | `nginx.contentSecurityPolicy` | empty | the CSP header; empty: none |
 | `nginx.xmlrpcAllow` | WordPress.com's ranges | who may reach `xmlrpc.php` (Jetpack); empty: nobody |
 | `nginx.deniedUploadPaths` | `[]` | directories under uploads nginx refuses (regular expressions) |
 | `ingress.cloudflareOnly` | `true` | the Middleware `cloudflare-only` first on the site's router: only Cloudflare reaches it, and uploads are scanned; the Middleware comes from the subchart `cloudflare-only` (`Chart.yaml`, [`../cloudflare-only/README.md`](../cloudflare-only/README.md)); `false` only for names Cloudflare does not proxy |
-| `cloudflare-only.rateLimit` | `{}` | the site's own per-visitor rate limit (`average`, `burst`), for a site whose genuine use the default (20 a second, bursts of 100) refuses; empty: the default ([`../cloudflare-only/README.md`, "Raising the limit for one app"](../cloudflare-only/README.md#raising-the-limit-for-one-app)) |
+| `cloudflare-only.rateLimit` | `{}` | the site's own per-visitor rate limit (`average`, `burst`), for a site whose genuine use the default (in `../cloudflare-only/files/middleware.yaml`) refuses; empty: the default ([`../cloudflare-only/README.md`, "Raising the limit for one app"](../cloudflare-only/README.md#raising-the-limit-for-one-app)) |
 | `ingress.middlewares` | `[]` | Traefik middlewares on the site's router |
 
 ## Secrets
@@ -135,7 +135,7 @@ variable, stops the rendering with a message naming it.
 
 - **No image of its own, no build, no volume.** The stock images, and the site assembled at every
   start: core from the WordPress image, plugins and themes from wordpress.org (the latest release
-  of each unless the values limit it), S3-Uploads from its GitHub release (pinned, 3.0.10). A
+  of each unless the values limit it), S3-Uploads from its GitHub release (pinned in `templates/deployment.yaml`). A
   newer release reaches the site at the next start - the night after its release at the latest,
   since `plugin-updates` restarts the site for it ("Nightly updates").
   The release is the version wordpress.org's API names: the unversioned download is the
@@ -584,17 +584,18 @@ serves only what is personal. Rules in `files/default.vcl`:
   (All Pages)" empties static files too - the way to show a file replaced in place before its hour.
   Its ads for the paid add-on Cacheability Pro in wp-admin notices count as dismissed for every
   user (also `files/page-cache.php`); its own settings page still shows them.
-- **Memory**: `pageCache.size` for pages (`-s malloc`), 64M for passed answers while they flow
-  through (`-s Transient`; with `transit_buffer=1M` Varnish reads only 1M ahead of the visitor, so a
-  file of any size passes - without it a 200 MB download broke off at 33 MB, 2026-10-22), plus
-  Varnish itself - the container's limit leaves room for all three (48M in 192Mi, arepazo 96M in
-  256Mi; a page is a few dozen kB, so that holds thousands). Kept small on purpose: with all three
-  sites the nodes would carry a failed one at about 94% of their memory at twice the sizes of
-  2026-10-22 (64M, arepazo 128M). Lowered on 2026-11-02 from what Varnish used over
-  2026-10-23..11-02: working set p95 48-68 MiB on 64M, 122 MiB on arepazo's 128M. Static files have
-  a storage of their own, so images never push pages out: a file of `pageCache.staticSizeMiB` (512)
-  on the working directory's emptyDir (`-s static=file`, sized to it plus 200Mi), held in the
-  kernel's file cache, which gives way under memory pressure, not in the container's own memory. The
+- **Memory**: `pageCache.size` for pages (`-s malloc`), a fixed storage for passed answers while
+  they flow through (`-s Transient`; with `transit_buffer=1M` Varnish reads only 1M ahead of the
+  visitor, so a file of any size passes - without it a 200 MB download broke off at 33 MB,
+  2026-10-22), plus Varnish itself - the container's limit leaves room for all three (the sum
+  beside `pageCache.resources` in [`values.yaml`](values.yaml), and in a site's own values where it
+  differs; a page is a few dozen kB, so the default size holds thousands). Kept small on purpose:
+  with all three sites the nodes would carry a failed one at about 94% of their memory at twice the
+  sizes of 2026-10-22; lowered on 2026-11-02 from what Varnish used (the measurements beside the
+  values). Static files have a storage of their own, so images never push pages out: a file of
+  `pageCache.staticSizeMiB` on the working directory's emptyDir (`-s static=file`, the emptyDir
+  sized to it plus room for the compiled VCL, `templates/deployment.yaml`), held in the kernel's
+  file cache, which gives way under memory pressure, not in the container's own memory. The
   working directory is that emptyDir; the root filesystem is read-only.
 - **Gatus checks the login page**, not the home page: grace would serve the home page for hours
   while PHP is down.
@@ -735,8 +736,8 @@ range in the values allows - any release, not only security fixes (decided 2026-
   without it, reports the check's own result, so an update never disappears unseen.
 - **The restart**: the CronJob `plugin-updates` (`templates/cronjob-plugin-updates.yaml`) at 05:55
   Zurich time ([AGENTS.md, "The night's maintenance
-  order"](../../../AGENTS.md#the-nights-maintenance-order)): after kured's reboots (04:00-05:30) and
-  the descheduler (05:50), which restart pods anyway - a site one of them restarted has installed
+  order"](../../../AGENTS.md#the-nights-maintenance-order)): after kured's reboots and the
+  descheduler, which restart pods anyway - a site one of them restarted has installed
   the update and is not restarted again - and done by 06:00, a rollout taking 1-2.5 minutes. It
   reads `http://web:9253/wordpress` through the Service - no internet, and WordPress' pod gets no
   rights in the API - and when it lists an update runs `kubectl rollout restart deployment/web` and
@@ -796,14 +797,15 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
 
 ## Sizing the pool
 
-`pm.max_children = (limit - opcache (256 MB) and master - headroom) / memory per worker`, with one
-worker fewer when a single heavy request (up to `memory_limit` 256M, `files/php.ini`) must fit
-beside the others. The memory per worker is its own (`RssAnon` in `/proc/<pid>/status`, or
-`phpfpm_memory_peak` in Prometheus), not the RSS `ps` shows, which counts the opcache - shared
-once - in every worker. A worker restarts after 500 requests (`pm.max_requests`) against plugins'
-memory leaks. Raise the container's limit (`phpFpm.resources`) before the count. Each site's
-values show its calculation; a site that raises `opcache.memory_consumption` in `phpIni` counts
-its own value instead of the 256 MB. To measure:
+`pm.max_children = (limit - opcache and master - headroom) / memory per worker`, the opcache being
+`opcache.memory_consumption` in `files/php.ini`, with one worker fewer when a single heavy request
+(up to `memory_limit`, `files/php.ini`) must fit beside the others. The memory per worker is its
+own (`RssAnon` in `/proc/<pid>/status`, or `phpfpm_memory_peak` in Prometheus), not the RSS `ps`
+shows, which counts the opcache - shared once - in every worker. A worker restarts after
+`pm.max_requests` requests (`files/php-fpm.conf`) against plugins' memory leaks. Raise the
+container's limit (`phpFpm.resources`) before the count. Each site's values show its calculation;
+a site that raises `opcache.memory_consumption` in `phpIni` counts its own value instead of the
+chart's. To measure:
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- sh -c 'grep RssAnon /proc/[0-9]*/status'

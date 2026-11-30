@@ -4,8 +4,9 @@ A Kustomize Component: every ExternalSecret in a kustomization that lists it get
 
 - `secretStoreRef`: the `ClusterSecretStore` `openbao`, the cluster's only store
   ([`../../components/external-secrets/README.md`](../../components/external-secrets/README.md));
-- `refreshInterval: 5m` - the CRD's default is an hour, so a value changed in OpenBao would take
-  that long to reach its Secret, and the apps restarted by Reloader.
+- a short `refreshInterval` (the value in [`kustomization.yaml`](kustomization.yaml)) - the CRD's
+  default is an hour, so a value changed in OpenBao would take that long to reach its Secret, and
+  the apps restarted by Reloader.
 
 So an ExternalSecret holds only what is its own - its name and `data` (or `target`) - and the
 two settings shared by all of them live here once.

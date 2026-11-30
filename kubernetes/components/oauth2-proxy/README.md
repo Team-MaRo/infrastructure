@@ -17,8 +17,8 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
 - **One login for all guarded UIs**: the cookie is for `.d3strukt0r.dev`, so browsers send it
   to every name under the domain - all of them on the cluster since the old server went
   (2026-10-04). It is encrypted with the cookie secret.
-- **The one client with a secret** (`tofu/zitadel/apps_oauth2_proxy.tf`, auth method BASIC):
-  oauth2-proxy refuses to run without one. The secret Zitadel returned at creation is in the
+- **A confidential client** (`tofu/zitadel/apps_oauth2_proxy.tf`, auth method BASIC), not a
+  public one with PKCE like Argo CD's or Grafana's: oauth2-proxy refuses to run without a secret. The secret Zitadel returned at creation is in the
   tofu state, so it was regenerated in the console at once; the live one and the cookie secret
   are in 1Password [`Zitadel | Prod | oauth2-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=7ckbf72eceri3t2s3cy7c5du2y&h=my.1password.com) and OpenBao `secret/oauth2-proxy`, delivered
   by the ExternalSecret `oauth2-proxy` (the client ID, not secret, is written into its

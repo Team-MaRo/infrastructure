@@ -6,8 +6,8 @@ Spegel lets a node fetch image layers from the other nodes instead of from zot o
 a DaemonSet that reads each node's containerd content store and answers registry requests for
 what it holds. Its Helm chart comes from `oci://ghcr.io/spegel-org/helm-charts/spegel` (the
 only place Spegel publishes it; an `oci://` source needs no repository Secret while the registry
-is public) with a patch range in `kubernetes/clusters/prod/spegel.yaml`; values here in
-`values.yaml`. Since 2026-11-19, replacing k3s's built-in Spegel, which froze floating tags
+is public) with a patch range in `targetRevision` of
+[`spegel.yaml`](../../clusters/prod/spegel.yaml); values here in `values.yaml`. Since 2026-11-19, replacing k3s's built-in Spegel, which froze floating tags
 (`ansible/roles/k3s/README.md`, "Pulling through zot").
 
 ## How a pull goes
@@ -67,8 +67,9 @@ manifests and layers by digest pass. `resolveTags: false` stays set so the inten
 | `registryFilters`, `resolveTags: false` | tags never (above) |
 | `debugWebEnabled: false` | its debug pages are on by default |
 
-Memory 48Mi / 128Mi (`resources`; the sizing rule in `AGENTS.md`): real-memory p95 46 MiB, peak
-89 MiB over 2026-11-16..30. The limit is the chart's own, which Spegel's `GOMEMLIMIT` follows.
+Memory (`resources` in [`values.yaml`](values.yaml), the derivation beside it;
+[sizing rule](../kyverno/README.md#default-resources)): the limit is the chart's own, which
+Spegel's `GOMEMLIMIT` follows.
 
 ## What it needs
 

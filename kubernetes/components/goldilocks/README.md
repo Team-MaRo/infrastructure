@@ -20,7 +20,8 @@ daily peaks + 15 %), not from our rule:
 | Burstable | VPA's lower bound | VPA's upper bound |
 
 Next to them it shows what is set now - **as written in the workload**, so a container that lives
-on the namespace's defaults (Kyverno's LimitRange adds 32Mi / 128Mi when the pod is created)
+on the namespace's defaults (Kyverno's LimitRange,
+[`default-resources.yaml`](../kyverno/default-resources.yaml), adds them when the pod is created)
 shows "Not Set" here; the Grafana dashboard reads the running pods and shows the real values. The
 bounds are wide while the recommender's history is short (about 8 days to settle), and it reads the working set, file cache included, so cache-heavy
 containers come out higher than our rule. Our values still come from the rule; Goldilocks is the
@@ -48,9 +49,9 @@ second opinion.
   Kyverno and pulled through zot ([`../kyverno/README.md`](../kyverno/README.md)); pinned by the
   chart, so `IfNotPresent` instead of the chart's `Always`.
 - **No Argo Rollouts rights** (`enableArgoproj: false`): Rollouts is not installed.
-- **Memory by the rule** instead of the chart's 256Mi request, over 2026-11-16..30: the
-  controller 64Mi / 128Mi (real p95 52 MiB, peak 99 MiB), the dashboard 16Mi / 64Mi (15, 41 MiB).
-  The chart's CPU request of 25m is dropped, so the LimitRange's applies.
+- **Memory by the rule** ([`../kyverno/README.md`](../kyverno/README.md#default-resources))
+  instead of the chart's larger request, each value and its measurement in
+  [`values.yaml`](values.yaml). The chart's CPU request is dropped, so the LimitRange's applies.
 - **No Gatus check**: behind the gate the page answers with a redirect; pods not running already
   alert through the chart's default rules.
 

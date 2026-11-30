@@ -1,6 +1,7 @@
 # Helm values for kube-prometheus-stack; the chart version is pinned in the cluster's
 # Application. Namespace monitoring gets Kyverno's LimitRange like any app namespace, so only
-# containers that need more than its defaults (32Mi, limit 128Mi) set resources here.
+# containers that need more than its defaults (kubernetes/components/kyverno/default-resources.yaml)
+# set resources here.
 
 # The chart's volume alert warns at 15 % free if a trend says it fills within 4 days, and is
 # critical at 3 % free; rules.yaml has fixed thresholds instead.
@@ -121,7 +122,7 @@ prometheus:
           resources:
             requests:
               storage: 20Gi
-    # Over 2026-11-13..18 (5 days, a longer window to come): real memory (working set minus active
+    # Over 2026-11-13..18: real memory (working set minus active
     # file cache) p95 1411 MiB, the request; working set peak 2491 MiB (a heavy 14-day query) ÷ 0.8,
     # the limit.
     resources:
@@ -164,8 +165,8 @@ alertmanager:
     # Mounted under /etc/alertmanager/secrets/alertmanager-ntfy/, from external-secrets.yaml.
     secrets:
       - alertmanager-ntfy
-    # The operator's default request is 200Mi, so it is written out. Over 2026-11-13..18 (5 days, a
-    # longer window to come): real memory p95 33 MiB, the request; the limit stays, above the
+    # The operator's default request is 200Mi, so it is written out. Over 2026-11-13..18: real
+    # memory p95 33 MiB, the request; the limit stays, above the
     # working set peak 53 MiB ÷ 0.8.
     resources:
       requests:
@@ -174,8 +175,9 @@ alertmanager:
         memory: 96Mi
   # Phone notifications through ntfy.sh, one receiver per priority, since Alertmanager's
   # webhook cannot set ntfy's priority header - it goes into the topic URL instead. The
-  # always-firing Watchdog goes to Gatus every minute as a heartbeat (its external endpoint
-  # alerting_watchdog, kubernetes/components/gatus/config.yaml).
+  # always-firing Watchdog goes to Gatus every 2 minutes as a heartbeat (its external endpoint
+  # alerting_watchdog, kubernetes/components/gatus/config.yaml): repeat_interval 1m is checked
+  # only each group_interval 1m and missed by a hair every other time.
   config:
     route:
       receiver: ntfy-warning

@@ -2,9 +2,9 @@
 
 Back to [`kubernetes/README.md`](../../README.md).
 
-`kubernetes/clusters/prod/kyverno.yaml` deploys the `kyverno` Helm chart (patch range 3.10.x =
-Kyverno v1.20) with `kubernetes/components/kyverno/` as values and extra resources - the
-same two-source pattern as OpenBao, plus a third source for the directory's manifests. It holds
+[`kubernetes/clusters/prod/kyverno.yaml`](../../clusters/prod/kyverno.yaml) deploys the
+`kyverno` Helm chart (its range in the Application's `targetRevision`) with
+`kubernetes/components/kyverno/` as values and extra resources - the same two-source pattern as OpenBao, plus a third source for the directory's manifests. It holds
 three policies: `default-resources` (`default-resources.yaml`) gives every namespace but a few
 system ones a LimitRange, so a container without `resources` of its own still has requests and
 limits; `allowed-registries` (`allowed-registries.yaml`) refuses images from unknown
@@ -22,10 +22,8 @@ LimitRanges.
   and `ignoreAggregatedRoles: true` in `argocd-cm`, since aggregated ClusterRoles never
   match git. Argo CD's own defaults already exclude Kyverno's report kinds.
 - Kyverno is scraped through its chart's `serviceMonitor.enabled` per controller.
-- **Memory per controller** (`values.yaml`), over 2026-11-16..30, the request from real memory's
-  p95, the limit from the peak ÷ 0.8: admission 96Mi / 160Mi (real p95 91 MiB, peak 113 MiB),
-  background 96Mi / 160Mi (86, 103 MiB), cleanup 48Mi / 64Mi (43, 49 MiB), reports 96Mi / 192Mi
-  (93, 142 MiB). The admission controller's is under
+- **Memory per controller** is set in [`values.yaml`](values.yaml), each value's measurement in
+  the comment beside it; the chart's own did not fit. The admission controller's is under
   `admissionController.container`, the others' directly under the controller.
 - **Nodes are not filtered out** (`config.resourceFiltersExclude: ["[Node,*,*]"]`, 2026-10-18):
   Kyverno's default list ignores Nodes, but kube-prometheus-stack's `network-policy.yaml`
@@ -41,8 +39,8 @@ With Kyverno down, the checks on workloads and routes fail open, but not everyth
 generating policy would have created is missing until the first background scan after Kyverno is
 back, and Kyverno's own webhooks refuse changes to policies and to what they generated - which
 blocks every sync of the apps that bring a policy. Pod Security is enforced by the API server's
-own admission for that reason, not by Kyverno (see "Pod Security" in
-[`AGENTS.md`](../../../AGENTS.md#pod-security)).
+own admission for that reason, not by Kyverno (see "Pod Security admission" in
+[`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pod-security-admission)).
 
 - **Pods and routes are admitted unchecked.** The validating policies `allowed-registries` and
   `cloudflare-only-routes` set `failurePolicy: Ignore` themselves.
@@ -101,16 +99,17 @@ own admission for that reason, not by Kyverno (see "Pod Security" in
 
 ## Default resources
 
-- **Defaults, never a max.** Requests CPU `50m`, memory `32Mi`, ephemeral-storage `50Mi`;
-  limits memory `128Mi`, ephemeral-storage `1Gi`. An app that needs more sets `resources`
-  on its containers, which always wins. The ephemeral-storage limit keeps a container from
-  filling a node's 40 GB disk, which holds etcd too.
+- **Defaults, never a max.** Requests for CPU, memory and ephemeral storage, limits for memory
+  and ephemeral storage - the values are in [`default-resources.yaml`](default-resources.yaml).
+  An app that needs more sets `resources` on its containers, which always wins. The
+  ephemeral-storage limit keeps a container from filling a node's disk, which holds etcd too.
 - **No CPU limit, on purpose.** A CPU limit throttles a container even while the node is
   idle; requests already share CPU fairly under contention.
-- **The default request is 32Mi** (64Mi until 2026-11-02): most containers use less, and a
-  request no one uses still holds back a node's memory from the scheduler.
-- **A container sets its memory itself where the defaults do not fit** - more than 32 MiB of real
-  memory (p95) or a limit above 128Mi, the latter with a request of 32Mi written out - and
+- **The default memory request is small** (halved on 2026-11-02): most containers use less, and
+  a request no one uses still holds back a node's memory from the scheduler.
+- **A container sets its memory itself where the defaults do not fit** - a real-memory p95 above
+  the default request or a limit above the default limit, the latter with the default request
+  written out - and
   everywhere in `kube-system` and `system-upgrade`, which have no LimitRange; through a patch or
   Helm value in its component. Where the defaults fit, nothing is set, so there is nothing to keep
   in step. Without a request the scheduler reserves nothing for it (Argo CD's application controller
@@ -166,9 +165,9 @@ own admission for that reason, not by Kyverno (see "Pod Security" in
   than the defaults sets its own values, which always win. `kyverno` gets none regardless:
   Kyverno's own resource filter (`[*/*,kyverno,*]` in its ConfigMap) ignores its namespace,
   and its chart sets every container's resources itself. **This list and
-  `k3s_psa_exempt_namespaces`** (see "Pod Security" in
-  [`AGENTS.md`](../../../AGENTS.md#pod-security)) **are independent**: one is about default
-  resources, the other about privileges.
+  `k3s_psa_exempt_namespaces`** (see "Pod Security admission" in
+  [`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pod-security-admission))
+  **are independent**: one is about default resources, the other about privileges.
 - **`GeneratingPolicy`, not `ClusterPolicy`**, which is deprecated since Kyverno's CEL-based
   policy types. `generateExisting` covers namespaces created before the policy;
   `synchronize` keeps the LimitRange in step with the policy and removes it with its
@@ -186,10 +185,9 @@ own admission for that reason, not by Kyverno (see "Pod Security" in
 
 ### Checking the defaults
 
-Kyverno gives every namespace a LimitRange `default-resources`. A container that sets no
-`resources` gets requests of 50m CPU, 32Mi memory and 50Mi ephemeral storage, and limits of
-128Mi memory and 1Gi ephemeral storage - no CPU limit. Setting `resources` on a container
-overrides any of them; there is no maximum.
+Kyverno gives every namespace a LimitRange `default-resources` with the values in
+[`default-resources.yaml`](default-resources.yaml) - no CPU limit. Setting `resources` on a
+container overrides any of them; there is no maximum.
 
 ```shell
 kubectl --context d3strukt0r-prod-admin get limitrange -A
@@ -208,12 +206,10 @@ Ansible if it needs more than the restricted standard allows.
 Pod Security cannot say where an image comes from, so that is Kyverno's:
 `kubernetes/components/kyverno/allowed-registries.yaml`, a `ValidatingPolicy` in `Deny`
 mode. In every namespace, infrastructure included, every container, init
-container and ephemeral container must come from `docker.io`, `ghcr.io`, `quay.io`,
-`registry.k8s.io`, `public.ecr.aws`, `us-docker.pkg.dev` or our own `registry.d3strukt0r.dev`
-([`../zot/README.md`](../zot/README.md)) - whole hosts, not single organisations (user
-decision; `us-docker.pkg.dev` is Google's Artifact Registry, where Fairwinds publishes
-Goldilocks and nothing else of ours comes from); anything else is refused when the Deployment - or whichever controller - is
-applied. Kyverno itself is set to pull from `ghcr.io` (`global.image.registry` in its
+container and ephemeral container must come from one of the registries in its `allowed`
+variable (each with its reason in the comment there; our own is zot,
+[`../zot/README.md`](../zot/README.md)) - whole hosts, not single organisations (user decision);
+anything else is refused when the Deployment - or whichever controller - is applied. Kyverno itself is set to pull from `ghcr.io` (`global.image.registry` in its
 values) instead of its default `reg.kyverno.io`.
 
 - **`kube-system` and `kyverno` are never checked**: Kyverno's own webhook configuration
@@ -228,14 +224,20 @@ values) instead of its default `reg.kyverno.io`.
   registry is added to the list.
 - **Docker Hub is `index.docker.io` in the list**, not `docker.io`: Kyverno's CEL image
   library reports that registry for `nginx`, `rancher/x` and `docker.io/x` alike.
+- **An image an operator deploys is written fully qualified** (with its registry host) in the
+  operator's settings, so the check does not depend on short-name resolution
+  ([`../mariadb-operator/README.md`](../mariadb-operator/README.md)).
 - **Hosts match exactly** (`docker.io.evil.com` is refused), and a reference the library
   cannot parse is refused too - `evil.example.com/x`, with a host but a single path
   segment, is one.
 - **autogen** covers Deployments, StatefulSets, DaemonSets, Jobs and CronJobs, so a bad
   image is refused when the controller is applied, not later as a pod that never appears.
-- Adding a registry is one entry in the `allowed` variable in
-  `components/kyverno/allowed-registries.yaml`. Test a change offline first:
-  `kyverno apply <policy> --resource <pods and deployments>`.
+- **Adding a registry** is three entries: one in the `allowed` variable in
+  `components/kyverno/allowed-registries.yaml`, one in zot's mirror
+  ([`../zot/README.md`](../zot/README.md)) and one in the nodes' `k3s_registries` ("Pulling
+  through zot" in
+  [`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pulling-through-zot)).
+  Test a policy change offline first: `kyverno apply <policy> --resource <pods and deployments>`.
 
 ## Routes only through Cloudflare
 
@@ -261,4 +263,4 @@ the DNS-only names publish. `components/kyverno/cloudflare-only-routes.yaml`, a
   not Ready "for reporting" - which Argo CD counts as Degraded since 3.6 (2026-11-17).
 - Tested offline with the CLI of the running version (2026-10-28: the middleware second, missing
   or from another namespace refused; labelled skipped; all 23 live routes passed):
-  `docker run --rm -v "$PWD:/w" -w /w ghcr.io/kyverno/kyverno-cli:v1.20.0 apply <policy> --resource <routes>`.
+  `docker run --rm -v "$PWD:/w" -w /w ghcr.io/kyverno/kyverno-cli:<running version> apply <policy> --resource <routes>`.

@@ -16,10 +16,11 @@ default).
 
 ## The image
 
-k3s's image (`rancher/mirrored-library-traefik`), with the tag set in `helmchartconfig.yaml`
-above the one k3s bundles: 3.7.18 since 2026-11-16, for six high-severity fixes since 3.7.15
-(ForwardAuth's NTLM identity leaks - our Zitadel gate is a ForwardAuth -, the `/..;x/` path
-bypass, the Compress middleware's memory exhaustion), while k3s v1.37.2+k3s1 still ships 3.7.15.
+k3s's image (`rancher/mirrored-library-traefik`), with the tag set in
+[`helmchartconfig.yaml`](helmchartconfig.yaml) above the one k3s bundles (both versions in the
+comment there): raised on 2026-11-16 for six high-severity fixes (ForwardAuth's NTLM identity
+leaks - our Zitadel gate is a ForwardAuth -, the `/..;x/` path bypass, the Compress middleware's
+memory exhaustion) that the k3s release of that day did not ship yet.
 On each k3s upgrade compare its tag
 (`kubectl --context d3strukt0r-prod-admin -n kube-system get helmchart traefik -o jsonpath='{.spec.valuesContent}'`)
 and remove the override once k3s's is at least as new; until then it also holds back k3s's.
@@ -73,20 +74,20 @@ rebuild) the complete one.
   `namespace` and is unaffected. A wrong reference fails closed - the router is not served (404)
   and the dashboard lists its error. The same names appear in the access log (`RouterName`,
   `ServiceName`) and in the metrics' `router`/`service` labels.
-- **Memory: 176Mi requested, 1Gi limit** (`resources` in `helmchartconfig.yaml`; real-memory p95
-  175 MiB over 2026-11-16..30; the limit by design, below). A scanner's burst of
-  requests (1249 in a minute, 2026-10-07) pushed the Traefik on prod-02 past the former 256Mi and
-  got it OOM-killed; the limit does not hold back scheduling. Every ingress node needs the headroom,
-  since any of them can take such a burst. 1Gi since the upload scan, which holds up to 404 MiB
-  of bodies plus one being joined ("Upload scan"); the chart sets Go's `GOMEMLIMIT` from the
-  limit.
-- **Only through Cloudflare, at most 20 requests a second per visitor** (Middleware
+- **Memory: the request measured, the limit by design** (`resources` in
+  [`helmchartconfig.yaml`](helmchartconfig.yaml), the derivation in the comment beside it). A
+  scanner's burst of requests (1249 in a minute, 2026-10-07) pushed the Traefik on prod-02 past
+  its former limit and got it OOM-killed; the limit does not hold back scheduling. Every ingress
+  node needs the headroom, since any of them can take such a burst. Since the upload scan the
+  limit is sized by the bodies it holds plus one being joined (["Upload scan"](#upload-scan)); the
+  chart sets Go's `GOMEMLIMIT` from the limit.
+- **Only through Cloudflare, with a rate limit per visitor** (Middleware
   `cloudflare-only`, [`../../charts/cloudflare-only/README.md`](../../charts/cloudflare-only/README.md)):
   every route of a name Cloudflare proxies puts this chain first. It admits only Cloudflare's IP
   ranges (anyone else gets 403 - Traefik on the host network sees the connecting Cloudflare
-  server as the client, so that check needs no header), then limits each visitor to 20 requests
-  a second on average with bursts of 100, grouped by `CF-Connecting-IP` (429 above it, logged) -
-  by default; an app whose genuine use needs more raises its own copy ([cloudflare-only README,
+  server as the client, so that check needs no header), then limits each visitor, grouped by
+  `CF-Connecting-IP` (429 above it, logged; the default numbers in that chart's
+  `files/middleware.yaml`); an app whose genuine use needs more raises its own copy ([cloudflare-only README,
   "Raising the limit for one
   app"](../../charts/cloudflare-only/README.md#raising-the-limit-for-one-app)). A scanner's 1249
   requests in a minute (2026-10-07) had got the Traefik on prod-02 OOM-killed. Both are per route,
@@ -399,13 +400,16 @@ fetch('/', { method: 'POST', body: form, headers: { Accept: 'application/json' }
 ```
 
 Tests of the plugin itself, in `plugins/upload-scan` (a fake clamd; EICAR built at run time,
-never kept in a file) - compiled Go, and under Yaegi in the version Traefik 3.7 ships, since that
-is what runs it in the cluster (Yaegi 0.16 dropped a value from a double assignment that compiled
-Go kept, 2026-11-06):
+never kept in a file) - compiled Go, and under Yaegi in the version the running Traefik ships
+(pinned in [`.githooks/test-upload-scan`](../../../.githooks/test-upload-scan) and
+[`.github/workflows/upload-scan.yml`](../../../.github/workflows/upload-scan.yml), next to the
+Traefik tag in `compare/run.sh`; which Traefik they follow is in [The image](#the-image)), since
+that is what runs it in the cluster (Yaegi 0.16 dropped a value from a double assignment that
+compiled Go kept, 2026-11-06):
 
 ```shell
 go test ./...
-go run github.com/traefik/yaegi/cmd/yaegi@v0.16.3 test .
+go run github.com/traefik/yaegi/cmd/yaegi@<version> test .
 ```
 
 Checked against PHP itself (2026-11-06, again 2026-11-16 with Traefik 3.7.18 and Yaegi 0.16.3,

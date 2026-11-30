@@ -48,14 +48,16 @@ themselves (Gatus' config, Alertmanager's ntfy secret, Alloy, Argo CD's webhook 
   valkey-cache (an app's `db-<n>` appears after Valkey runs), now loads its users itself
   (`shared/valkey-acl-sync`). A deleted Secret would only make the pod fail on it.
 - **No restart without a real change**: Reloader compares a hash of the data, so External
-  Secrets' refresh every five minutes with unchanged values restarts nothing.
+  Secrets' regular refresh with unchanged values restarts nothing.
 - **Jobs and CronJobs are ignored**: a changed Secret would otherwise start a CronJob's Job at once
   and recreate Jobs; each run reads its Secrets fresh anyway. `syncAfterRestart` stays off too:
   it treats every Secret as changed when Reloader starts.
-- Chart 2.2.x (Reloader v1.4); 3.x is Reloader v2 with an enterprise subchart and still in
-  beta. The chart's empty container securityContext is filled in for the restricted standard;
-  the root filesystem is read-only. Metrics through a PodMonitor. Memory 48Mi / 96Mi
-  (`reloader.deployment.resources`; real-memory p95 43 MiB, peak 64 MiB over 2026-11-16..30).
+- The chart's range is the Application's `targetRevision`
+  ([`reloader.yaml`](../../clusters/prod/reloader.yaml)); chart 3.x is Reloader v2 with an
+  enterprise subchart, in beta on 2026-11-30. The chart's empty container securityContext is
+  filled in for the restricted standard; the root filesystem is read-only. Metrics through a
+  PodMonitor. Memory in `reloader.deployment.resources` in [`values.yaml`](values.yaml), its
+  measurement in the comment beside it.
 
 ## Which workloads opt in
 

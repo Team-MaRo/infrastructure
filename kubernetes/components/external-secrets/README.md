@@ -6,8 +6,9 @@ Workloads never talk to OpenBao. External Secrets reads values from it and write
 Kubernetes Secrets, through one `ClusterSecretStore` named `openbao` - OpenBao's `secret/`
 engine, logged into with the operator's own service account (role `external-secrets` in
 `tofu/openbao`, see [`tofu/openbao/README.md`](../../../tofu/openbao/README.md)).
-`kubernetes/clusters/prod/external-secrets.yaml` deploys the chart `external-secrets` 2.15.x
-(a patch range) plus this directory: its values (`values.yaml`, memory and the ServiceMonitors), the
+[`kubernetes/clusters/prod/external-secrets.yaml`](../../clusters/prod/external-secrets.yaml)
+deploys the chart `external-secrets` (its range in the Application's `targetRevision`) plus this
+directory: its values (`values.yaml`, memory and the ServiceMonitors), the
 store (`cluster-secret-store.yaml`) and the alert (`rules.yaml`).
 
 **Upgrading is raising that range by hand**: External Secrets ships fixes in a new minor about
@@ -31,9 +32,8 @@ since 2.14, the full one is in
   defaults).
 - The store may read all of `secret/`, so every namespace that references it reaches every
   value - fine while one admin runs the cluster.
-- **Memory** (`values.yaml`), over 2026-11-16..30, the request from real memory's p95, the limit
-  from the peak ÷ 0.8: the controller 96Mi / 224Mi (real p95 91 MiB, peak 163 MiB), the cert
-  controller 112Mi / 224Mi (99; 173 MiB), the webhook 64Mi / 96Mi (55; 62 MiB).
+- **Memory** for the controller, the cert controller and the webhook is set in
+  [`values.yaml`](values.yaml), each value's measurement in the comment beside it.
 
 ## Using it
 
@@ -66,14 +66,16 @@ where the two must differ.
 from, and a field added to the OpenBao entry later does not land in the Secret - and in the
 pods reading it - unnoticed.
 
-**Every ExternalSecret sets `refreshInterval: 5m`** (user decision, 2026-10-06), so a value
-changed in OpenBao reaches its Secret within five minutes - and through Reloader the pods that
-read it at start. Without it the CRD's default of one hour applies; External Secrets has no
+**Every ExternalSecret sets a short `refreshInterval`** (user decision, 2026-10-06; the value is
+in [`../../shared/external-secret-defaults/kustomization.yaml`](../../shared/external-secret-defaults/kustomization.yaml)),
+so a value changed in OpenBao reaches its Secret within minutes - and through Reloader the pods
+that read it at start. Without it the CRD's default of one hour applies; External Secrets has no
 setting for a cluster-wide default, so the shared Component writes it into each one when
 Kustomize renders - Helm-rendered ones (the WordPress chart, chart values) and directories
 without a kustomization (`clusters/prod/etcd-snapshots`, the private repository's) still set
-it themselves. The cost is negligible: about eight reads a minute against OpenBao, and External
-Secrets rewrites a Secret only when its data changed, so an unchanged value restarts nothing. For an immediate refresh:
+it themselves. The cost is negligible: a few reads a minute against OpenBao (about eight on
+2026-10-06), and External Secrets rewrites a Secret only when its data changed, so an unchanged
+value restarts nothing. For an immediate refresh:
 `kubectl --context d3strukt0r-prod-admin -n <namespace> annotate externalsecret --all force-sync=$(date +%s) --overwrite`.
 
 **While OpenBao is unreachable nothing breaks**: a failed refresh leaves the Kubernetes Secret

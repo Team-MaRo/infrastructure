@@ -12,7 +12,9 @@ resources:
   - pod-monitor.yaml
   - rules.yaml
 
-# A hash in the name, so a change to the configuration rolls the pod.
+# A hash in the name, so a change to the configuration rolls the pod. maxmemory (valkey.conf)
+# from real memory p95 9 MiB over 2026-10-23..11-02; a comment in valkey.conf would roll the
+# pod, so it is here.
 configMapGenerator:
   - name: valkey-state
     files:

@@ -37,7 +37,8 @@ spec:
               Check kured's log on the node ("blocked") and the last line of the job log of
               mariadb-primary-off-rebooting-node in the mariadb namespace, which says why it
               did not switch - see kubernetes/components/kured/README.md.
-        # unattended-upgrades installs from stable and stable-security every night at 03:30, so
+        # unattended-upgrades installs from stable and stable-security every night
+        # (AGENTS.md, "The night's maintenance order"), so
         # an update from either still pending after two days means it stopped installing.
         # stable-updates is not among its origins and waits for Debian's next point release.
         - alert: NodeUpdatesPending
@@ -52,7 +53,7 @@ spec:
               unattended-upgrades should have installed them at 03:30. Check journalctl -u
               apt-daily-upgrade.service and /var/log/unattended-upgrades/ on the node
               (ansible/roles/os_updates).
-        # The package lists are fetched every night at 03:00; without that, nothing new is seen
+        # The package lists are fetched every night; without that, nothing new is seen
         # and NodeUpdatesPending stays silent.
         - alert: NodePackageListsStale
           expr: time() - apt_package_cache_timestamp_seconds > 2 * 86400
@@ -122,7 +123,8 @@ spec:
               system bus through DBUS_SYSTEM_BUS_ADDRESS (values.yaml); check that
               /run/dbus/system_bus_socket exists on the node.
 
-        # Every server uploads a snapshot at 00:00 and 12:00 UTC. The age of each node's newest
+        # Every server uploads a snapshot every 12 hours (k3s's default schedule,
+        # kubernetes/clusters/prod/etcd-snapshots/README.md). The age of each node's newest
         # snapshot in S3 comes from k3s's own records (ETCDSnapshotFile, through kube-state-
         # metrics), not from k3s's upload counter: after a restart the counter reappears only
         # with the next upload, already at 1, which increase() cannot tell from no upload at

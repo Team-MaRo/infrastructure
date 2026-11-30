@@ -24,9 +24,10 @@ in the last 30 days. How the cluster's manifests fit together is in
     `kubectl cnpg restart postgres -n postgres --context d3strukt0r-prod-admin`;
   - synchronous replication with `dataDurability: preferred` - a commit waits for the replica
     while it is up, and the primary goes on alone while it is not, like MariaDB's semi-sync;
-  - 160Mi/512Mi (real-memory p95 148 MiB; working set p95 182 MiB, peak 219 MiB over
-    2026-10-23..11-02; the limit kept at its former value until Prometheus holds its full
-    history, about 23 days, since a kill means a failover) and `shared_buffers` 128MB, raised
+  - memory by the cluster's rule
+    ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), the measurement next to
+    it in [`cluster.yaml`](cluster.yaml) - the limit kept at its former value until Prometheus
+    holds its full history, since a kill means a failover - and a small `shared_buffers`, raised
     with real data.
   - `log_min_duration_statement` 2 s and `log_lock_waits` on: slow statements and lock waits
     over 1 s land in Loki (`{namespace="postgres"} |~ "duration:|still waiting for"`).
@@ -52,8 +53,8 @@ in the last 30 days. How the cluster's manifests fit together is in
   - `ObjectStore` `postgres-backups`: WAL and base backups gzipped, `retentionPolicy: 30d`. Its
     `instanceSidecarConfiguration` sets `AWS_REQUEST_CHECKSUM_CALCULATION` and
     `AWS_RESPONSE_CHECKSUM_VALIDATION` to `when_required` (boto3's checksum headers, which
-    S3-compatible stores reject - the plugin docs' workaround) and 64Mi/256Mi for the sidecar,
-    whose uploads need more than the LimitRange's 128Mi. No region is set: Hetzner accepts
+    S3-compatible stores reject - the plugin docs' workaround) and memory for the sidecar,
+    whose uploads need more than the LimitRange's default limit. No region is set: Hetzner accepts
     requests signed for boto3's default (tested 2026-09-29).
   - `ScheduledBackup` `postgres-daily` at 23:00 UTC, from the replica (the cluster's default
     target), and once right away when created.

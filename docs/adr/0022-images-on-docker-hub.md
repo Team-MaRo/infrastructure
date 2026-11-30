@@ -47,7 +47,7 @@ Hub once per layer, and Spegel shares layers between the nodes
 - Good, because public pulls of our images cost the cluster nothing.
 - Good, because an image the cluster needs is still pullable while zot is down.
 - Bad, because a Docker Hub image on a free account is public: nothing secret may go into an
-  image (stated in AGENTS.md and the zot README).
+  image (stated in the [zot README](../../kubernetes/components/zot/README.md)).
 - Bad, because it is a hosted service the cluster depends on for its own builds - the
   dependency [0007](0007-self-sufficient-open-source.md) allows as temporary.
 - Bad, because anonymous pulls are rate limited per address; zot's mirror cache keeps the

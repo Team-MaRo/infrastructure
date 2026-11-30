@@ -199,7 +199,7 @@ endpoints:
       - type: ntfy
 
 # The alerting pipeline itself: Alertmanager's always-firing Watchdog alert arrives here every
-# minute (kube-prometheus-stack values, receiver watchdog), at
+# 2 minutes (kube-prometheus-stack values, receiver watchdog), at
 # /api/v1/endpoints/alerting_watchdog/external?success=true with the token as a Bearer header.
 # When none has come for 5 minutes - Prometheus, its rules or Alertmanager are down - Gatus
 # alerts through ntfy itself.

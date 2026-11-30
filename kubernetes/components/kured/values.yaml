@@ -2,11 +2,10 @@
 # Only what differs from the chart's defaults is set.
 
 configuration:
-  # After k3s upgrades (02:30-03:30) and OS updates (03:30, installed within minutes), and early
-  # enough for the descheduler to run at 05:50 and everything to be done by 06:00 - the pods it
+  # After the k3s upgrades and the OS updates, and early enough for the descheduler to run and
+  # everything to be done by 06:00 (AGENTS.md, "The night's maintenance order") - the pods it
   # moves are down briefly, which belongs in the night. The sentinel is checked every 10 minutes
-  # rather than the default hour, so all nodes fit into the 90 minutes if one kernel reached them
-  # all.
+  # rather than the default hour, so all nodes fit into the window if one kernel reached them all.
   startTime: "04:00"
   endTime: "05:30"
   timeZone: Europe/Zurich
@@ -20,7 +19,7 @@ configuration:
     - k8s.mariadb.com/role=primary
   annotateNodes: true
 
-# Memory over 2026-11-13..18 (5 days, a longer window to come): real memory (working set minus
+# Memory over 2026-11-13..18 (5 days): real memory (working set minus
 # active file cache) p95 28 MiB, the request; working set peak 63 MiB ÷ 0.8, the limit. The chart
 # sets none, and kube-system has no LimitRange.
 resources:

@@ -199,7 +199,7 @@ login:
     # page's default (false) creates them unconfirmed and sends nothing.
     - name: EMAIL_VERIFICATION
       value: "true"
-  # Real p95 126 MiB, the request; peak 189 MiB ÷ 0.8, the limit.
+  # Over 2026-11-16..30: real p95 126 MiB, the request; peak 189 MiB ÷ 0.8, the limit.
   resources:
     requests:
       memory: 128Mi

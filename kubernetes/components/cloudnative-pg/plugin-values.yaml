@@ -1,5 +1,7 @@
 # Helm values for the Barman Cloud plugin; the chart version is pinned in the cluster's
 # Application. Like the operator's chart it already meets the restricted Pod Security Standard.
+# No resources: the namespace's LimitRange defaults fit (real memory, working set minus active
+# file cache, p95 24 MiB, peak 42 MiB over 2026-10-23..11-02).
 
 # One replica (the default; since plugin 0.16 several would work, README). The WAL archiving itself runs in a sidecar inside each
 # PostgreSQL pod; this Deployment is needed to start new PostgreSQL pods and backups. So on a

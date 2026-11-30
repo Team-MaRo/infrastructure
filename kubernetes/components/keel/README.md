@@ -16,8 +16,8 @@ the digest behind one changes.
 
 - **Opt-in per workload.** Keel only looks at workloads that carry `keel.sh/policy`; every other
   one stays untouched.
-- **Polling, not webhooks**: every 5 minutes (`polling.defaultSchedule`; per workload
-  `keel.sh/pollSchedule`). A check is a manifest `HEAD`, which Docker Hub does not count against
+- **Polling, not webhooks**: on the schedule `polling.defaultSchedule` in
+  [`values.yaml`](values.yaml) (per workload `keel.sh/pollSchedule`). A check is a manifest `HEAD`, which Docker Hub does not count against
   its pull limit. Docker Hub's webhooks were tested (2026-10-02) and left out: they would need a
   public endpoint on Keel (Docker Hub does send the URL's `user:password` as basic auth, so Keel's
   `AUTHENTICATED_WEBHOOKS` would work), but Keel 0.22.4 ignores the digest in the webhook's
@@ -52,9 +52,10 @@ the digest behind one changes.
   (`dockerRegistry` in the chart: a dockerconfigjson Secret) and Secret access for it.
 - No Helm provider (Argo CD only renders charts), no UI, no approvals. Keel's SQLite (approvals,
   audit log) lives on an emptyDir, so the root filesystem stays read-only. No CPU limit; memory
-  64Mi / 96Mi (real-memory p95 50 MiB, peak 66 MiB over 2026-11-16..30).
-- **Chart 1.2.x, Keel 0.22**, from `ghcr.io/keel-hq/keel` - the Docker Hub image is no longer
-  published. The 0.22 line has needed several fixes in a row (RBAC for nodes in 0.22.2, API
+  in [`values.yaml`](values.yaml), its measurement in the comment beside it.
+- **The chart's range** is the Application's `targetRevision`
+  ([`keel.yaml`](../../clusters/prod/keel.yaml)); the image comes from `ghcr.io/keel-hq/keel` -
+  the Docker Hub image is no longer published. Keel's 0.22 line has needed several fixes in a row (RBAC for nodes in 0.22.2, API
   throttling in 0.22.4) and Keel has essentially one maintainer: read the release notes before
   raising the chart's range.
 

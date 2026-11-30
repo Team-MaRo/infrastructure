@@ -26,7 +26,7 @@ elastiResolver:
   proxy:
     env:
       # Requests held while an app wakes up: 50000 by default, far more than these apps see,
-      # and all of it in the resolver's 128Mi default limit.
+      # and all of it in the resolver's default limit (the namespace's LimitRange).
       queueSize: "1000"
       # How long a held request waits for the app (default 600 s) before it gets a 408. Longer
       # than any of these apps should take to start, shorter than a client gives up.
