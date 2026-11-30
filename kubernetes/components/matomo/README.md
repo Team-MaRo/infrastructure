@@ -377,6 +377,9 @@ parallel processes (many sites, long runs), the way is an image of our own with 
   the first non-zero part allows; anything else stops the start.
   **RebelOIDC** is on `~5.2.0`: a minor can change its security checks and settings (5.2.0 did),
   so the next minor is a deliberate change of the range, after reading its changelog against
-  "Login through Zitadel". **GoogleAnalyticsImporter** is on `^5.2.4`: 6.x needs Matomo 6. If the
-  Marketplace cannot be reached or has no version in the range, the start fails; during a rollout
-  the old pod keeps serving.
+  "Login through Zitadel". **GoogleAnalyticsImporter** is on `^5.2.4`: 6.x needs Matomo 6. Both
+  downloads from the Marketplace retry for five minutes (every 30 s), since it sometimes answers
+  503 for a while - on 2026-11-30 that failed an archive run whose retries were over in seven
+  seconds. If it still cannot be reached (log: "the Marketplace did not answer") or has no version
+  in the range, the start fails; during a rollout the old pod keeps serving, and a failed archive
+  run is made up by the next hour's.
