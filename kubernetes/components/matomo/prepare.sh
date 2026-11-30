@@ -48,9 +48,12 @@ fi
 
 # Installs the newest stable version of a Marketplace plugin within a range (README "Upgrades"),
 # read as npm does: ~X.Y.Z and ~X.Y take patches, ~X minors; ^X.Y.Z minors and patches, below
-# 1.0.0 only what the first non-zero part allows (^0.2.3 patches).
+# 1.0.0 only what the first non-zero part allows (^0.2.3 patches). The Marketplace sometimes answers
+# 503 for a while (2026-11-30): five minutes of retries outlast that.
 plugin_install() {
-  version=$(curl -fsSL --retry 3 "https://plugins.matomo.org/api/2.0/plugins/$1/info" | php -r '
+  info=$(curl -fsSL --retry 10 --retry-delay 30 "https://plugins.matomo.org/api/2.0/plugins/$1/info") \
+    || { echo "$1: the Marketplace did not answer"; exit 1; }
+  version=$(printf '%s' "$info" | php -r '
     if (!preg_match("/^([~^])(\d+)(?:\.(\d+))?(?:\.(\d+))?$/", $argv[1], $m)) exit(2);
     [$op, $parts] = [$m[1], array_map("intval", array_slice(array_filter($m, "strlen"), 2))];
     $min = implode(".", array_pad($parts, 3, 0));
@@ -76,7 +79,7 @@ plugin_install() {
     echo $best;
   ' "$2") || { echo "$1: no version in $2 on the Marketplace (a range is ~ or ^ and X, X.Y or X.Y.Z)"; exit 1; }
   echo "$1 $version ($2)"
-  curl -fsSL --retry 3 -o "/tmp/$1.zip" "https://plugins.matomo.org/api/2.0/plugins/$1/download/$version"
+  curl -fsSL --retry 10 --retry-delay 30 -o "/tmp/$1.zip" "https://plugins.matomo.org/api/2.0/plugins/$1/download/$version"
   rm -rf "plugins/$1"
   php -r '$zip = new ZipArchive(); if ($zip->open($argv[1]) !== true || !$zip->extractTo("plugins")) exit(1);' "/tmp/$1.zip"
 }
