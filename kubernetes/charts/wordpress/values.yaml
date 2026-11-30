@@ -112,9 +112,12 @@ phpFpm:
 wpCli:
   # PHP's memory_limit for wp-cli in the init container `plugins`, e.g. 1024M; empty: php.ini's.
   memoryLimit: ""
+  # Sized by PHP, not by measured use: a plugin update may take php.ini's memory_limit of 256M,
+  # plus ~64 MiB for the PHP process and wp-cli. Measured runs install no large update, and one
+  # killed here keeps the new pod from starting. A site with a larger memoryLimit sets its own.
   resources:
     limits:
-      memory: 256Mi
+      memory: 320Mi
 
 uploadsProxy:
   # The uploads proxy's key, the same way (the Secret uploads-proxy): AWS_ACCESS_KEY_ID and

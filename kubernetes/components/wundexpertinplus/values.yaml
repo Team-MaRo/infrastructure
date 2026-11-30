@@ -36,13 +36,11 @@ matomo:
   siteId: 4
 
 # wp-cli in the init container plugins. Over 2026-11-16..30: real memory (working set minus active
-# file cache) p95 184 MiB, the request; peak 226 MiB ÷ 0.8, the limit.
+# file cache) p95 184 MiB, the request; the limit is the chart's, sized by PHP's memory_limit.
 wpCli:
   resources:
     requests:
       memory: 192Mi
-    limits:
-      memory: 288Mi
 
 # Its mail's events in mailomat-watch (token: api-token in secret/wundexpertinplus-mailomat).
 mailomatWatch:
