@@ -396,7 +396,9 @@ normal form. The site's project and app are in `tofu/zitadel` (`project_<site>.t
 - **WooCommerce's login form** (My account, checkout) shows the button too and leads back to the
   page it was on.
 - **No text people see names Zitadel** (user decision, 2026-10-21) - buttons, messages, the
-  wp-admin row and column and the Must-Use plugin's name say "OpenID Connect". **They are
+  wp-admin row and column and the Must-Use plugin's name still say "OpenID Connect": a new login
+  says "Single Sign-On" ([`AGENTS.md`](../../../AGENTS.md), "Conventions"), these
+  keep "OpenID Connect" until they are relabelled. **They are
   translated** into German and Spanish: `files/zitadel-login-de.l10n.php` and `-es.l10n.php`,
   WordPress's PHP translation format (since 6.5, read like a `.mo`, plain text in git), one per
   language whatever the country (`de` for `de_CH`/`de_DE`, `es` for arepazo's Polylang `es_VE`),
@@ -800,6 +802,35 @@ its own value instead of the 256 MB. To measure:
 ```shell
 kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- sh -c 'grep RssAnon /proc/[0-9]*/status'
 ```
+
+## Decisions
+
+**Sites are assembled from stock images at every start** (decided when the sites moved,
+2026-10-04). No volume per site and nothing on a node's disk, no image of our own to build and
+patch (no build pipeline or registry existed then), what runs is what git says, and security
+releases reach the sites without anyone acting. Every start brings current releases within the
+ranges, a pod runs on any node, and no volume, build or registry is needed. The price: every start
+depends on wordpress.org and GitHub (the running site is not affected by an outage there); a
+restart can bring a plugin update by accident (the Timber 1.23.4 breakage); the init container
+needs memory for wp-cli at every start; and the sites cannot use PHP extensions the stock image
+lacks (phpredis, APCu), so the object cache goes through Predis. Rejected:
+
+- **An image built per site** with core, plugins and theme at pinned versions: a start would no
+  longer depend on wordpress.org, versions would be pinned and reviewed, and extensions could be
+  added (the admin, 2026-10-19) - but it needs a build pipeline, a registry and an update bot,
+  none of which existed in 2026-10. It is the decided next stage (below). Composer with
+  WPackagist, or Roots Bedrock, are the common ways to pin plugins in an image; Renovate reads
+  WPackagist through its Composer support (researched 2026-11-30).
+- **A volume per site** holding the whole WordPress directory, as before the move: WordPress runs
+  as it expects, but a paid volume per site, pods tied to the volume's node, and what runs is no
+  longer what git says.
+
+Next stage (decided, not built on 2026-11-30). Stage 1: one shared base image for every site,
+`FROM` the stock `wordpress` php-fpm image plus phpredis, wp-cli and APCu, built by GitHub Actions
+for every PHP variant upstream publishes (decided 2026-11-05). Stage 2: an image per site with
+core, plugins, language packs and theme at pinned versions through Composer and WPackagist,
+updated by Renovate, rolled out by Keel (decided 2026-10-19). The chart keeps "assembled at
+start" until each site switches by one value.
 
 ## Runbooks
 

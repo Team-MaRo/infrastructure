@@ -41,6 +41,22 @@ node catches up in the next window. The controller's memory is 96Mi / 160Mi (a p
 - The script exits early when the binary is already the target version, so re-running a
   Plan is harmless.
 
+## Decisions
+
+**k3s upgrades itself through system-upgrade-controller, from the `stable` channel** (controller
+since 2026-09-25, `stable` since 2026-11-11). No upgrade by hand, also not for a minor; one minor
+at a time; etcd keeps its quorum; the upgrade fits the night's maintenance order. `stable`
+brings patches and the next minor by themselves, the minor only once k3s promotes it. The price:
+a minor arrives at night by itself, so the CSI driver's support for it has to be checked when
+`stable` moves, and a failed Job leaves its node cordoned until someone looks. Rejected:
+
+- **A minor's channel (`v1.37`), moved by hand**: a minor never arrives unannounced, but every
+  minor is a step by hand; it was only a stopgap until `stable` caught up.
+- **`latest`** (researched 2026-11-30): k3s's docs describe its releases as not yet through
+  community hardening and recommend `stable` for production.
+- **Upgrades through Ansible, run by hand** (researched 2026-11-30): the admin decides each
+  upgrade, but a manual run per release; the role installs only (`creates:`), by design.
+
 ## Watching it
 
 ```shell

@@ -126,16 +126,19 @@ must stay** until `prod-01..03` are gone, and it must hold no comments - every l
 
 ## Design principles
 
-- **As little manual intervention as possible.** The cluster is run by one admin with limited
+- **As little manual care as necessary** ([ADR 0008](docs/adr/0008-as-little-manual-care-as-possible.md)).
+  The cluster is run by one admin with limited
   operations experience: prefer a self-healing design, even at the cost of an extra component,
   as long as that component needs no care itself. Before recommending a tool, look for open
   bugs in the failure paths it would be trusted with. Every manual step that remains gets a
   written runbook in the README of its directory, and anything that can fail silently gets an
   alert.
-- **Only open-source, self-hostable services.** A hosted instance of a self-hostable tool is
-  fine as a start (ntfy.sh for alerts today); SaaS-only services are not (notifications go to
-  ntfy, email or Matrix - not Telegram, Discord or Slack). No deeper coupling to Cloudflare
-  than DNS, since DNS may move in-house one day.
+- **Self-hosted, with the source available** ([ADR 0007](docs/adr/0007-self-sufficient-open-source.md)):
+  open source preferred, source-available accepted. A hosted or SaaS service only as a bridge
+  with a named replacement (ntfy.sh for alerts until ntfy runs self-hosted, mailomat for app
+  mail until Postal runs); notifications never go
+  through Telegram, Discord or Slack (ntfy, email or Matrix instead). No deeper coupling to
+  Cloudflare than DNS and its proxy, since DNS may move in-house one day.
 - **Use the tool's own mechanism** before adding another program: a module's
   `terraform.tfvars`, the backend's AWS profile, a chart value. No sourced env files or extra
   tools just to hold credentials.
@@ -146,6 +149,11 @@ must stay** until `prod-01..03` are gone, and it must hold no comments - every l
   cache, a faster driver.
 
 ## Conventions
+
+**A decision that changes other components, is costly to reverse or sets a principle gets a
+record** in `docs/adr/` ([`docs/adr/README.md`](docs/adr/README.md) holds the test, the rules and
+the template); any other decision goes under "Decisions" in the README of its directory;
+[`docs/architecture.md`](docs/architecture.md) is the overview that links them.
 
 **Every reference to a 1Password item carries its title and its link** (user rule,
 2026-09-30), so either finds it: in Markdown `` [`Title`](link) ``, in code comments the title
@@ -158,10 +166,15 @@ built from IDs only:
 It opens only for someone signed in with access to the vault; it exposes account, vault and
 item IDs (accepted) and **goes stale when an item is recreated** - regenerate its links then.
 
-**A login button says "OpenID Connect", never "Zitadel"** (user decision): no text people see
-names the identity provider - WordPress, Argo CD, Grafana, pgAdmin, Matomo and zot all label
-their Zitadel login that way; OpenBao's own "OIDC Provider" is fixed by its UI. Only the button's
-label - internal names (a provider key, a config section) may still say `zitadel`.
+**A login button says "Single Sign-On", never "Zitadel"** (user decision 2026-11-30): no text
+people see names the identity provider. Zitadel is a tool name, not the concept, and nobody
+outside needs to know which identity provider runs; people know "OpenID Connect", "OIDC",
+"Single Sign-On" and "SSO", and "Single Sign-On" is the most widely understood of those. A new
+login gets "Single Sign-On"; the existing ones in WordPress, Argo CD, Grafana, pgAdmin, Matomo
+and zot still say "OpenID Connect" until they are relabelled (decided, not built on
+2026-11-30). Where a tool fixes the label itself, it stays: OpenBao's own "OIDC Provider" and
+RabbitMQ's login button. Only the button's label - internal names (a provider key, a config
+section) may still say `zitadel`.
 
 **Every directory documents itself in its `README.md`**, updated in the same change: a tofu
 module, an Ansible role, a Kubernetes component or cluster subdirectory. The README holds the
@@ -170,14 +183,54 @@ only what applies across directories.
 
 **Things are named after what they are** - the `prod` cluster and its nodes - not after the
 tool: `k3s` appears only where something genuinely is k3s (the Ansible role that installs it,
-its paths and flags).
+its paths and flags). Decided 2026-09-23 with the rename from `k3s` to `prod`, so a name stays
+true when the tool behind it changes. Renaming is expensive where the name is an identity: the
+rename from `k3s-0N` to `prod-0N` needed k3s uninstalled first, since the server name is the
+hostname, the node name and the etcd member name
+([`tofu/hcloud/README.md`](tofu/hcloud/README.md)).
 
 **An app keeps its full name everywhere** - namespace, bucket, database, OpenBao paths,
 1Password titles, Terraform names: `wedding-manuele-robine`, never a shortened `wedding` (user
-rule, 2026-10-02). Where a name cannot hold a hyphen, the hyphens become underscores
+rule, 2026-10-02), so a search for the name finds every piece; a shortened name drifts between
+systems. Where a name cannot hold a hyphen, the hyphens become underscores
 (`wedding_manuele_robine`). The app's own 1Password items carry its display name
 (`Wedding Manuele Robine | Prod | App`); items of a cluster service keep the technical name
-(`MariaDB | Prod | wedding-manuele-robine`).
+(`MariaDB | Prod | wedding-manuele-robine`). Kubernetes' recommended labels
+(`app.kubernetes.io/name`) complement this rather than replace it: buckets, databases and
+1Password items have no labels (researched 2026-11-30).
+
+**GitHub Actions are referenced by their major version** (`actions/checkout@v7`), never a commit
+SHA or an exact release tag (user decision 2026-11-09: "no need for actions/checkout@<sha>, just
+use major version everywhere"), so minor and patch releases arrive without a commit, like a
+chart's patch range. Look up the current major when writing a workflow
+(`gh api repos/<owner>/<action>/releases/latest`). The accepted risk: a tag can be repointed if
+an action's repository is compromised, so the next run uses the attacker's code with the
+workflow's token; the workflows use only GitHub's own actions, no secrets, and a token limited
+to `contents: read`. A SHA pin is immutable but means a commit per update, by hand without
+Renovate or Dependabot; with one of them in place that trade changes (researched 2026-11-30).
+
+**Upstream contributions go search, issue, then pull request** (user rule, 2026-11-20: "first
+check if there are no issues or prs about this, create an issue first, which the pr then
+references"). Search the project's issues and pull requests, open and closed, in several
+phrasings, and its discussions or feedback portal; if one fits, comment there instead of
+opening a duplicate. Otherwise open an issue with the project's template (where a project takes
+feature requests only on a feedback portal, the portal post is the issue), then the pull request
+referencing it ("Closes #N"), in the project's own commit style, following its template and
+CONTRIBUTING, with checkboxes filled honestly. A CLA is the admin's to sign. Maintainers see the
+problem before the code, and some projects accept feature pull requests only for an accepted
+request. A workaround kept here names its upstream issue next to it and goes once the fix is
+released; a fork exists only to hold a pull request and is deleted once it is merged.
+
+**This file is for every coding agent; `CLAUDE.md` stays local** (decided 2026-10-01, when the
+committed `CLAUDE.md` of almost 2000 lines moved here and was split into one README per
+directory), so every agent reads the same rules and this file stays short enough to read before
+every change. `CLAUDE.md` is the one-line import at the top; `.claude/rules/` repeat the rules
+for the directory being edited and are kept in step with this file. Procedures that span layers
+are skills with scripts of their own (`.claude/skills/`, listed under "Commands"), since they
+have no single directory to live in and their preflight checks are scripts, not prose; other
+agents read their `SKILL.md`. A committed symlink `CLAUDE.md` -> `AGENTS.md` would save the
+per-checkout step, but needs extra privileges on Windows and allows no local additions
+(researched 2026-11-30).
 
 **Every `kubectl` command names its context** (`--context d3strukt0r-prod-admin`, or
 `d3strukt0r-prod` through Zitadel) - the admin's current context may be another cluster.
@@ -213,9 +266,11 @@ rule, 2026-10-02). Where a name cannot hold a hyphen, the hyphens become undersc
   only the Application goes and its resources keep running, untracked.
   - It is on apps whose data lives elsewhere or does not matter: `gatus`, `zitadel`,
     `oauth2-proxy`, `phpmyadmin`, `pgadmin`, `reloader`, `keel`, `wedding-manuele-robine`,
-    `robines-portfolio`, `arepazo`, `wundexpertinplus`, `d3strukt0r-portfolio`, `weleda-webcenter-text-export`, `matomo`, `kured`, `alloy`, `etcd-snapshots`,
-    `cluster-rbac`, `tempo`, `argocd-integrations`, `valkey-cache`, `hetzner-watch`, `mailomat-watch`, `domain-redirects`, `clamav`, `goldilocks`, `descheduler`, `spegel`. A Postgres app's database
-    and role stay when it goes (CloudNativePG's reclaim policies default to `retain`); a MariaDB
+    `robines-portfolio`, `arepazo`, `wundexpertinplus`, `d3strukt0r-portfolio`,
+    `weleda-webcenter-text-export`, `matomo`, `kured`, `alloy`, `etcd-snapshots`,
+    `cluster-rbac`, `tempo`, `argocd-integrations`, `valkey-cache`, `hetzner-watch`,
+    `mailomat-watch`, `domain-redirects`, `clamav`, `goldilocks`, `descheduler`, `spegel`,
+    `zot`. A Postgres app's database and role stay when it goes (CloudNativePG's reclaim policies default to `retain`); a MariaDB
     app's objects set `cleanupPolicy: Skip`, since mariadb-operator's default is `Delete`.
   - **Never on an app that brings CRDs** (deleting a CRD deletes every object of its kind):
     cert-manager, external-secrets, kyverno, cloudnative-pg, the mariadb-operator ones,
@@ -316,9 +371,11 @@ rule, 2026-10-02). Where a name cannot hold a hyphen, the hyphens become undersc
 ### Pod Security
 
 Every namespace runs under the **restricted** Pod Security Standard, enforced by the API
-server itself (Pod Security Admission) - not by Kyverno. A webhook policy fails open when
-Kyverno is down; the built-in admission cannot be down while the API server is up. The k3s
-role configures it (`psa.yaml`, `k3s_psa_exempt_namespaces`) - see "Pod Security admission"
+server itself (Pod Security Admission) - not by Kyverno, which lets pods through unchecked while it
+is down, refuses policy changes until it is back and generates nothing until the first background
+scan after that ([`kubernetes/components/kyverno/README.md`](kubernetes/components/kyverno/README.md), "When
+Kyverno is down"). The built-in admission cannot be down while the API server is up. The
+k3s role configures it (`psa.yaml`, `k3s_psa_exempt_namespaces`) - see "Pod Security admission"
 in `ansible/roles/k3s/README.md`.
 
 - **Restricted means**, for every container: `runAsNonRoot`, `allowPrivilegeEscalation:
@@ -388,8 +445,10 @@ is actually coming, since nothing live depends on it:
 Before changing files under a directory, read the `README.md` of that directory (and of its
 component); update it in the same change.
 
-| README | What it covers |
+| Document | What it covers |
 |---|---|
+| [`docs/architecture.md`](docs/architecture.md) | The entry point in arc42's twelve chapters: external systems, cross-component flows, quality goals, accepted risks, glossary; links for the rest |
+| [`docs/adr/README.md`](docs/adr/README.md) | The architecture decision records: why each cross-cutting choice was made and what else was weighed; how to write one |
 | [`tofu/README.md`](tofu/README.md) | Credentials model, state bucket and backend, restoring an old state |
 | [`tofu/hcloud/README.md`](tofu/hcloud/README.md) | Servers, network, firewall, placement group; adopted resources, destroy protection |
 | [`tofu/objectstorage/README.md`](tofu/objectstorage/README.md) | Buckets, lifecycle rules, bucket policies scoping each S3 key |

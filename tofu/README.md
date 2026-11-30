@@ -106,6 +106,24 @@ resource for Object Storage keys.
 
 The `hcloud` CLI is unaffected; it keeps its own token in `~/.config/hcloud/cli.toml`.
 
+### Decisions
+
+**Each tool reads its credentials through its own mechanism** (decided 2026-09-21, replacing
+tokens exported as environment variables in each terminal): nothing to export per terminal, no
+command that depends on knowing which variables to set, no secret in a committed file, and the
+tool's own mechanism before another program (AGENTS.md, "Design principles"). A fresh terminal
+works, a plan cannot run with another terminal's token, and each credential is in exactly one
+file on the admin's machine. The price: those files are plain text, copied by hand from
+1Password, which stays their source of truth. Rejected:
+
+- **Environment variables exported by hand**: every tool reads them, but they have to be set in
+  each terminal, and which ones a module needs is knowledge outside the repository.
+- **A sourced env file or direnv**: set once per directory, but another program or file just to
+  hold credentials where the tools already have a place for them.
+- **`op run` or SOPS** (researched 2026-11-30): no plain-text copy on disk, or encrypted values
+  in git, but both wrap every command or add a key to manage, and the backend block still could
+  not take a variable.
+
 ## State backend
 
 Hetzner Object Storage bucket `d3strukt0r-tfstate` in **nbg1** (not fsn1), via the S3

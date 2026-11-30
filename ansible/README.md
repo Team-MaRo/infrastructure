@@ -103,6 +103,22 @@ The variables moved for one reason: precedence. Ansible ranks a playbook's `vars
 Role defaults are the weakest thing in Ansible (rank 2), so `group_vars/prod.yml` can set
 `swap_size: 8G` for one fleet and the same role serves both.
 
+### Decisions
+
+**The selection model** (decided 2026-09-22). A run against `prod` must never touch a home
+server, whatever is passed on the command line, and that protection should be structural, not
+a habit; the layout follows Ansible's own conventions rather than inventing one. The price: a
+play's host pattern cannot use inventory variables, so `prod-01` is written out literally in
+`prod.yml` and kept in step with `k3s_init_node`
+([`roles/k3s/README.md`](roles/k3s/README.md), "Why it is three plays"), and a second cluster
+needs its own copies of the playbooks or a restructuring (AGENTS.md, "What a second cluster
+would need"). Rejected:
+
+- **Feature flags per role** (`<role>_enabled`): one playbook for every host, but what a host
+  gets is spread over variables in many files, and a missing flag silently changes what runs.
+- **`hosts: all` with `--limit` or `-i`**: flexible, but the protection is a habit - one
+  forgotten flag runs everything everywhere.
+
 ## The prod inventory
 
 Dynamic, so the three addresses are not copied out of `../tofu/hcloud/locals.tf` a third

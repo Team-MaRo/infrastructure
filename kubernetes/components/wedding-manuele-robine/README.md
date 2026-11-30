@@ -87,6 +87,22 @@ are.
 - Dropped from prod-old: the app's own MariaDB (now the shared one, backed up by the operator),
   phpMyAdmin (the shared one at `phpmyadmin.d3strukt0r.dev`) and tiredofit/db-backup.
 
+## Decisions
+
+**Frozen until its successor replaces it** (decided 2026-11-19). Its images were last built in
+2024-12, so its PHP has missed security releases since. Effort goes into the successor, not into
+code that will be thrown away (the admin, 2026-11-19). The risk of an old PHP on a public,
+Pod-Security-exempt namespace is **accepted** until the successor serves this wedding and the
+component is removed, its data migrated: a vulnerability in the old PHP or Symfony is not fixed,
+and code execution there would run as root with the pod's Secrets and the cluster network;
+Cloudflare's free managed WAF rules in front are a stopgap at most. The guests' site stays
+available. Rejected, and not proposed again:
+
+- **Rebuilding the old images** on a current PHP, rootless, with database TLS: the old
+  repository's CI is broken, and the work would be thrown away with the app.
+- **Taking it offline** (scale to zero) until the successor exists: it stays online by the
+  admin's choice, the risk accepted (the admin, 2026-11-19 and 2026-11-30).
+
 ## How it moved from prod-old (2026-10-02)
 
 1. **Secrets** into 1Password and OpenBao - the values from prod-old's `.env` and `jwt/`, read

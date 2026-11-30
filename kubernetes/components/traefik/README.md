@@ -491,6 +491,28 @@ sum by (verdict, ambiguous, refused) (count_over_time({namespace="kube-system", 
 
 When it is the scan itself and cannot be fixed quickly, switch back to report mode (above).
 
+## Decisions
+
+**HTTP is redirected to HTTPS in Traefik, not in Cloudflare** (decided 2026-10-07, not built on
+2026-11-30). On 2026-11-30 Cloudflare's zone setting `always_use_https` redirects in most zones;
+where it is off, a plain HTTP request reaches Traefik, which answers without redirecting. The
+cluster is meant to depend on Cloudflare for no more than DNS and its proxy (the admin,
+2026-11-30), and there must be no redirect loops. Steps 2-5 run back to back:
+
+1. No zone on SSL mode `flexible`: there Cloudflare talks plain HTTP to the origin even for HTTPS
+   visitors, so a redirect at Traefik would loop (`tofu output ssl_modes` in `tofu/cloudflare`).
+2. `always_use_https = "off"` in `tofu/cloudflare`.
+3. Check with plain `http://` requests that they reach Traefik.
+4. The redirect on the `web` entry point to `websecure`.
+5. Check: a 301 to the same host and path, and no loops.
+
+HTTPS is then enforced by the cluster itself, for proxied and DNS-only names alike, and port 80
+needs nothing else, since certificates come over DNS-01. Names served by Cloudflare Workers or
+GitHub Pages never reach Traefik; their upgrade stays with the Worker or GitHub, per zone. The
+price: it waits on Cloudflare's scanner leaving `flexible`, whose timing is not documented.
+Rejected: **keeping Cloudflare's `always_use_https`** - it works without a change, also with
+`flexible` zones, but it is gone with the proxy, and names that are not proxied get no redirect.
+
 ## Checking it
 
 ```shell

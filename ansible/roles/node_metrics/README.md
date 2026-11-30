@@ -54,6 +54,27 @@ Alerts (kube-prometheus-stack `rules.yaml`): `NodeUpdatesPending` when updates f
 `NodePackageListsStale` when the lists were not fetched for two days, and `NodeTextfileStale`
 when `apt.prom` was not rewritten for 40 minutes.
 
+### Decisions
+
+**Pending updates are watched with apt's own numbers; PatchMon stays off prod until its agent can
+be made report-only** (decided 2026-11-20; the alerts live since 2026-11-23). Nothing showed
+whether unattended-upgrades actually installed and fetched; PatchMon, a self-hosted patch
+dashboard with an agent on every host, was the admin's idea for that visibility (2026-11-04).
+Anything that can fail silently gets an alert, from the source's own numbers; patching stays
+with unattended-upgrades and its window; and a tool with root on every node is checked before it
+gets there. The admin wants PatchMon as well, so the decision is both: the alerts at once,
+PatchMon only after its agent can switch off remote actions. Its research (v2.1.8) found no
+report-only mode: the root agent holds a connection over which the server can start an upgrade at
+any time, replace the agent and run remediation, so a compromised PatchMon server would be root
+on every node (upstream pull request PatchMon/PatchMon#1254 for an agent-side switch). The price:
+no dashboard of pending updates per node on 2026-11-30, the numbers are in Prometheus only.
+apt-dater (researched 2026-11-30) shows and installs updates over SSH without an agent, but has
+no alerts and would patch outside the window.
+
+Next stage (decided, not built on 2026-11-30): PatchMon in the home lab until the agent switch is
+released; on prod only after that, its UI behind Zitadel, never patching inside or across the
+night's windows.
+
 ## Running it
 
 Run by `prod.yml` on every node, tagged `node_metrics`:
