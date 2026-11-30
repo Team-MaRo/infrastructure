@@ -139,13 +139,13 @@ securityContext:
     drop:
       - ALL
 
-# Over 2026-10-23..11-02: real memory (working set minus active file cache) p95 199 MiB, the
-# request; working set p95 247 MiB, peak 286 MiB, the limit twice that p95.
+# Over 2026-11-16..30: real memory (working set minus active file cache) p95 183 MiB, the
+# request; peak 259 MiB ÷ 0.8, the limit.
 resources:
   requests:
-    memory: 208Mi
+    memory: 192Mi
   limits:
-    memory: 512Mi
+    memory: 352Mi
 # Setting up the first instance and its projections takes more than the namespace's LimitRange
 # default.
 setupJob:
@@ -199,13 +199,12 @@ login:
     # page's default (false) creates them unconfirmed and sends nothing.
     - name: EMAIL_VERIFICATION
       value: "true"
-  # Real p95 137 MiB, the request; working set p95 155 MiB, peak 167 MiB, the limit twice that
-  # p95.
+  # Real p95 126 MiB, the request; peak 189 MiB ÷ 0.8, the limit.
   resources:
     requests:
-      memory: 144Mi
+      memory: 128Mi
     limits:
-      memory: 320Mi
+      memory: 256Mi
   metrics:
     enabled: true
     serviceMonitor:

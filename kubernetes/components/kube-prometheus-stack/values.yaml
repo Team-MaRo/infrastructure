@@ -72,16 +72,16 @@ prometheusOperator:
       memory: 48Mi
     limits:
       memory: 96Mi
-  # One setting for the reloader sidecars of Prometheus (real p95 28 MiB; working set p95 33 MiB,
-  # peak 37 MiB) and Alertmanager (25; 28, 33 MiB) over 2026-10-23..11-02, sized for the larger.
-  # Written out although it is within the LimitRange's defaults: left empty, the operator would
-  # set its own.
+  # One setting for the reloader sidecars of Prometheus (real p95 32 MiB, peak 38 MiB) and
+  # Alertmanager (29, 33 MiB) over 2026-11-16..30, sized for the larger: real p95 the request, peak
+  # ÷ 0.8 the limit. Written out although it is within the LimitRange's defaults: left empty, the
+  # operator would set its own.
   prometheusConfigReloader:
     resources:
       requests:
         memory: 32Mi
       limits:
-        memory: 96Mi
+        memory: 64Mi
 
 prometheus:
   # At prometheus.d3strukt0r.dev behind the Zitadel gate (middleware-oauth2-proxy.yaml), its
@@ -296,24 +296,22 @@ grafana:
   # A test pod Helm would run on install; Argo CD would only ever show it as extra.
   testFramework:
     enabled: false
-  # Browsing dashboards is where it peaks. Over 2026-11-13..18 (5 days, a longer window to come):
-  # real memory p95 540 MiB, the request; working set p95 905 MiB, peak 1055 MiB - the limit stays,
-  # above that peak ÷ 0.8.
+  # Browsing dashboards is where it peaks. Over 2026-11-16..30: real memory p95 539 MiB, the
+  # request; peak 1058 MiB ÷ 0.8, the limit.
   resources:
     requests:
       memory: 544Mi
     limits:
-      memory: 1504Mi
+      memory: 1344Mi
   # One setting for the dashboard and datasource sidecars, sized for the larger, the dashboard
-  # sidecar: over 2026-11-13..18 (5 days, a longer window to come) real p95 just over 80 MiB, so
-  # 96Mi the request (the datasource sidecar would fit in 80); working set p95 93 MiB, peak
-  # 96 MiB - the limit stays, above that peak ÷ 0.8.
+  # sidecar: over 2026-11-16..30 real p95 82 MiB, the request (the datasource sidecar's 80 would
+  # fit in 80Mi); peak 120 MiB ÷ 0.8, the limit (the datasource sidecar's 112).
   sidecar:
     resources:
       requests:
         memory: 96Mi
       limits:
-        memory: 192Mi
+        memory: 160Mi
   # Logs and traces, next to the chart's own Prometheus and Alertmanager datasources, linked
   # both ways: a log line's TraceId (Traefik's access log) opens the trace, a trace opens its
   # logs, its service's metrics and the service map.
@@ -417,14 +415,13 @@ prometheus-node-exporter:
 
 kube-state-metrics:
   # It holds every object it reports on in memory: the namespace's LimitRange limit of 128Mi got
-  # it OOM-killed when many objects arrived at once (2026-10-02). Over 2026-10-23..11-02: real
-  # memory p95 155 MiB, the request; working set p95 177 MiB, peak 186 MiB, the limit twice that
-  # p95.
+  # it OOM-killed when many objects arrived at once (2026-10-02). Over 2026-11-16..30: real
+  # memory p95 166 MiB, the request; peak 193 MiB ÷ 0.8, the limit.
   resources:
     requests:
-      memory: 160Mi
+      memory: 176Mi
     limits:
-      memory: 384Mi
+      memory: 256Mi
   # A fixed instance instead of the pod's address: every restart gave each object a second series
   # for an hour, and joins on kube_pod_info failed as many-to-many (Freelens' node graphs, rule
   # evaluations; 2026-11-02). With one replica there is a single source; during a rollout

@@ -31,10 +31,9 @@ since 2.14, the full one is in
   defaults).
 - The store may read all of `secret/`, so every namespace that references it reaches every
   value - fine while one admin runs the cluster.
-- **Memory** (`values.yaml`), over 2026-11-13..18, the request from real memory's p95, the limit
-  from the peak ÷ 0.8: the controller 96Mi / 256Mi (real p95 88 MiB, the kernel's peak 200 MiB),
-  the cert controller 96Mi / 256Mi (94; 184 MiB), the webhook 64Mi / 128Mi (52; working set peak
-  91 MiB).
+- **Memory** (`values.yaml`), over 2026-11-16..30, the request from real memory's p95, the limit
+  from the peak ÷ 0.8: the controller 96Mi / 224Mi (real p95 91 MiB, peak 163 MiB), the cert
+  controller 112Mi / 224Mi (99; 173 MiB), the webhook 64Mi / 96Mi (55; 62 MiB).
 
 ## Using it
 

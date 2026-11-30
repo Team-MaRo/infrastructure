@@ -23,3 +23,10 @@ spegel:
     - ":[^/]+$"
   resolveTags: false
   debugWebEnabled: false
+# Over 2026-11-16..30: real memory (working set minus active file cache) p95 46 MiB, the request;
+# peak 89 MiB ÷ 0.8 fits the chart's 128Mi limit, which Spegel's GOMEMLIMIT follows.
+resources:
+  requests:
+    memory: 48Mi
+  limits:
+    memory: 128Mi

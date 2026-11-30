@@ -20,9 +20,9 @@ controller:
   rbac:
     # Argo Rollouts is not installed.
     enableArgoproj: false
-  # Over 2026-11-13..18 (5 days, a longer window to come): real memory (working set minus active
-  # file cache) p95 54 MiB, the request; working set peak 65 MiB - the limit stays at the
-  # LimitRange's 128Mi. The chart's CPU request is dropped for the LimitRange's.
+  # Over 2026-11-16..30: real memory (working set minus active file cache) p95 52 MiB, the
+  # request; peak 99 MiB ÷ 0.8, the limit. The chart's CPU request is dropped for the
+  # LimitRange's.
   resources:
     requests:
       cpu: null
@@ -40,14 +40,14 @@ dashboard:
     enable-cost: "false"
   rbac:
     enableArgoproj: false
-  # Over 2026-11-13..18 (5 days, a longer window to come): real p95 69 MiB, the request; working
-  # set peak 82 MiB - the limit stays at the LimitRange's 128Mi. CPU like the controller.
+  # Over 2026-11-16..30: real p95 15 MiB, the request; peak 41 MiB ÷ 0.8, the limit. CPU like the
+  # controller.
   resources:
     requests:
       cpu: null
-      memory: 80Mi
+      memory: 16Mi
     limits:
-      memory: 128Mi
+      memory: 64Mi
   ingress:
     enabled: true
     annotations:

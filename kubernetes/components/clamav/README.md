@@ -108,9 +108,10 @@ call clean. Being rolled out: today it scans the Traefik dashboard's route; ever
   999 MiB, highest 1031 MiB. Under load - four scans at once (two 90 MB random files, a zip
   unpacking to 90 MB, eight nested zips) - it went from 965 to 1108 MiB, `/tmp` to 354 MB; the
   nested zips ran into `MaxScanTime` (`Heuristics.Limits.Exceeded.MaxScanTime`, as intended). By
-  the repo's rule: request 976Mi (the p95), limit 2016Mi (2 x the working set's p95, above the
-  load peak x 1.1). freshclam: request 16Mi (p95 5 MiB, at most 20 MiB), limit 768Mi for the
-  main.cvd check (376 MiB); exporter, backup and published fit the LimitRange's defaults
+  the repo's rule, over 2026-11-16..30: request 976Mi (real p95 969 MiB, peak 1104 MiB), limit
+  1408Mi (the load peak 1108 MiB ÷ 0.8). freshclam: request 16Mi (real p95 6 MiB, peak 266 MiB),
+  limit 480Mi for the main.cvd check (376 MiB ÷ 0.8), like the init container `signatures`;
+  exporter, backup and published fit the LimitRange's defaults
   (published: 2 MiB in Docker, 2026-11-29). To repeat the load
   test: port-forward `svc/clamav` 3310, send several `zINSTREAM` scans at once (EICAR built in
   memory from two halves, never a file), and read `/sys/fs/cgroup/memory.current` minus

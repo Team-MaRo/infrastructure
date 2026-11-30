@@ -43,13 +43,13 @@ reloader:
       capabilities:
         drop:
           - ALL
-    # Over 2026-10-23..11-02: real memory (working set minus active file cache) p95 39 MiB, the
-    # request; working set p95 76 MiB, peak 78 MiB, the limit twice that p95.
+    # Over 2026-11-16..30: real memory (working set minus active file cache) p95 43 MiB, the
+    # request; peak 64 MiB ÷ 0.8, the limit.
     resources:
       requests:
         memory: 48Mi
       limits:
-        memory: 160Mi
+        memory: 96Mi
   podMonitor:
     enabled: true
     annotations:

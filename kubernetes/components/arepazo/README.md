@@ -23,8 +23,8 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   before the proxy sees the request. WordPress reads them itself through S3-Uploads. A plugin that
   adds such a directory needs it added to `nginx.deniedUploadPaths` in `values.yaml`.
 - **More memory.** prod-old's php-fpm was OOM-killed at 280M: PHP gets `memory_limit 256M`, the
-  php-fpm container a 1280Mi limit (336Mi requested; real-memory p95 324 MiB, working set p95 361
-  MiB, peak 493 MiB over 2026-10-23..11-02). Under real traffic all workers (`pm.max_children`) run
+  php-fpm container a 1280Mi limit (304Mi requested; real-memory p95 291 MiB over
+  2026-11-16..30). Under real traffic all workers (`pm.max_children`) run
   at once - 512Mi was OOM-killed twice with five right after the switch (2026-10-04). wp-cli in the
   init container loads WooCommerce's admin code and crashes at 128M, so it runs with `-d
   memory_limit=1024M` (`WP_CLI_PHP_ARGS`) in a 1280Mi container that exits once the site is

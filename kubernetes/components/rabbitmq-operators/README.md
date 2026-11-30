@@ -28,13 +28,10 @@ The two operators behind the shared RabbitMQ broker, deployed by the Application
   ConfigMap exists. Tested in kind 2026-11-19: Vhost, User and Permission became Ready over HTTPS.
 - **Resources** (`patches/resources.yaml`, both operators): no CPU limit (they throttle an idle
   node) and the cluster's default request of 50m instead of upstream's 200m and 300m; memory
-  **48Mi / 128Mi** instead of upstream's 500Mi / 500Mi and 128Mi / 512Mi, which would have
-  reserved most of the room a drained `prod-01` needs. Measured 2026-11-19 in a local kind
-  cluster under restricted Pod Security, with a broker, a vhost, a user and a permission, loaded
-  with as many Secrets and ConfigMaps as prod (about 170 each, 10 MiB of data - the operators
-  keep an in-memory copy of what they watch): working set 16-37 MiB each, cgroup peak 60 MiB
-  (Cluster Operator) and 66 MiB (topology operator); the limit is that peak ÷ 0.8 with room for
-  prod's larger object count. Re-sized by the rule once prod has a week of data.
+  **32Mi / 64Mi** instead of upstream's 500Mi / 500Mi and 128Mi / 512Mi, which would have
+  reserved most of the room a drained `prod-01` needs. Over 2026-11-16..30 on prod: real-memory
+  p95 28 MiB (Cluster Operator) and 26 MiB (topology operator), peak 39 and 30 MiB; the limit is
+  the larger peak ÷ 0.8.
 - **No Application finalizer**: the app brings 14 CRDs, and deleting a CRD deletes every object of
   its kind - the broker and every app's definitions.
 

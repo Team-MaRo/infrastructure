@@ -50,11 +50,10 @@ The databases' CA certificates are distributed by trust-manager, from the same p
 - **Its pods run restricted** (non-root, seccomp, no capabilities), so `cert-manager` is not
   in `k3s_psa_exempt_namespaces`.
 - **Memory from `values.yaml`**; the chart sets no resources. The
-  cainjector gets 144Mi / 288Mi, since the LimitRange's default limit of 128Mi got it
-  OOM-killed; the controller 64Mi / 160Mi. The requests from real memory's p95 (131 MiB over
-  2026-11-13..18 / 52 MiB over 2026-10-23..11-02), the limits from the working set's (peak
-  132 MiB / p95 78 MiB). The webhook stays on the
-  LimitRange defaults (real p95 19 MiB, peak 38 MiB).
+  cainjector gets 144Mi / 192Mi, since the LimitRange's default limit of 128Mi got it
+  OOM-killed; the controller 64Mi / 128Mi. Over 2026-11-16..30, the requests from real memory's
+  p95 (131 / 56 MiB), the limits from the peak ÷ 0.8 (152 / 77 MiB). The webhook stays on the
+  LimitRange defaults (real p95 19 MiB, peak 38 MiB over 2026-10-23..11-02).
 
 ## Metrics and alerts
 

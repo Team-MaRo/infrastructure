@@ -20,10 +20,10 @@ registries. `rbac-limitranges.yaml` lets Kyverno create LimitRanges.
   and `ignoreAggregatedRoles: true` in `argocd-cm`, since aggregated ClusterRoles never
   match git. Argo CD's own defaults already exclude Kyverno's report kinds.
 - Kyverno is scraped through its chart's `serviceMonitor.enabled` per controller.
-- **Memory per controller** (`values.yaml`), over 2026-10-23..11-02, the request from real memory's
-  p95, the limit from the working set's p95 and peak: admission 96Mi / 224Mi (real p95 89 MiB; 97,
-  101 MiB), background 96Mi / 224Mi (86; 110, 120 MiB), cleanup 48Mi / 160Mi (45; 68, 72 MiB),
-  reports 96Mi / 224Mi (89; 105, 112 MiB). The admission controller's is under
+- **Memory per controller** (`values.yaml`), over 2026-11-16..30, the request from real memory's
+  p95, the limit from the peak ÷ 0.8: admission 96Mi / 160Mi (real p95 91 MiB, peak 113 MiB),
+  background 96Mi / 160Mi (86, 103 MiB), cleanup 48Mi / 64Mi (43, 49 MiB), reports 96Mi / 192Mi
+  (93, 142 MiB). The admission controller's is under
   `admissionController.container`, the others' directly under the controller.
 - **Nodes are not filtered out** (`config.resourceFiltersExclude: ["[Node,*,*]"]`, 2026-10-18):
   Kyverno's default list ignores Nodes, but kube-prometheus-stack's `network-policy.yaml`

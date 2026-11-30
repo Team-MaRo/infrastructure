@@ -31,10 +31,10 @@ recommender:
     # container at the floor.
     - --pod-recommendation-min-memory-mb=16
     - --pod-recommendation-min-cpu-millicores=10
-  # Not measured yet (upstream requests 500Mi for large clusters); sized by the rule after a
-  # week, from the dashboard "Memory sizing".
+  # Over 2026-11-16..30: real memory (working set minus active file cache) p95 75 MiB, the
+  # request; peak 83 MiB ÷ 0.8, the limit (upstream requests 500Mi for large clusters).
   resources:
     requests:
-      memory: 64Mi
+      memory: 80Mi
     limits:
-      memory: 256Mi
+      memory: 128Mi

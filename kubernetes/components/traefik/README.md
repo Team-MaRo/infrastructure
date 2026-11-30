@@ -73,8 +73,8 @@ rebuild) the complete one.
   `namespace` and is unaffected. A wrong reference fails closed - the router is not served (404)
   and the dashboard lists its error. The same names appear in the access log (`RouterName`,
   `ServiceName`) and in the metrics' `router`/`service` labels.
-- **Memory: 112Mi requested, 1Gi limit** (`resources` in `helmchartconfig.yaml`; real-memory p95
-  104 MiB; working set p95 123 MiB, peak 141 MiB over 2026-10-23..11-02). A scanner's burst of
+- **Memory: 176Mi requested, 1Gi limit** (`resources` in `helmchartconfig.yaml`; real-memory p95
+  175 MiB over 2026-11-16..30; the limit by design, below). A scanner's burst of
   requests (1249 in a minute, 2026-10-07) pushed the Traefik on prod-02 past the former 256Mi and
   got it OOM-killed; the limit does not hold back scheduling. Every ingress node needs the headroom,
   since any of them can take such a burst. 1Gi since the upload scan, which holds up to 404 MiB

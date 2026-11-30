@@ -43,15 +43,14 @@ languages:
 matomo:
   siteId: 2
 
-# wp-cli in the init container plugins. Over 2026-11-13..18 (5 days, a longer window to come):
-# working set peak 248 MiB ÷ 0.8, the limit. The request stays at the 256Mi it had from the
-# chart's limit (a limit without a request counts as both); real p95 153 MiB would ask only 160.
+# wp-cli in the init container plugins. Over 2026-11-16..30: real memory (working set minus active
+# file cache) p95 168 MiB, the request; peak 258 MiB ÷ 0.8, the limit.
 wpCli:
   resources:
     requests:
-      memory: 256Mi
+      memory: 176Mi
     limits:
-      memory: 320Mi
+      memory: 352Mi
 
 # Its mail's events in mailomat-watch (token: api-token in secret/robines-portfolio-mailomat).
 mailomatWatch:

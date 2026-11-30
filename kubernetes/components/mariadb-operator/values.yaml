@@ -15,12 +15,12 @@ securityContext: &securityContext
   capabilities:
     drop:
       - ALL
-# It watches every namespace, so its memory grows with the cluster. Over 2026-11-13..18 (5 days, a
-# longer window to come): real memory (working set minus active file cache) p95 104 MiB, the
-# request; working set peak 153 MiB ÷ 0.8 - the limit stays.
+# It watches every namespace, so its memory grows with the cluster. Over 2026-11-16..30: real
+# memory (working set minus active file cache) p95 113 MiB, the request; peak 167 MiB ÷ 0.8 - the
+# limit stays.
 resources:
   requests:
-    memory: 112Mi
+    memory: 128Mi
   limits:
     memory: 224Mi
 metrics:

@@ -48,3 +48,10 @@ spec:
               path: /
               port: http
             periodSeconds: 30
+          # Over 2026-11-16..30: real memory (working set minus active file cache) p95 102 MiB,
+          # the request; peak 122 MiB ÷ 0.8, the limit.
+          resources:
+            requests:
+              memory: 112Mi
+            limits:
+              memory: 160Mi
