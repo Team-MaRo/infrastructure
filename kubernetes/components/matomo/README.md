@@ -143,7 +143,9 @@ stops with "Matomo is not installed in its database yet". Once, in this order:
      Passwortbestätigung" on (OIDC users know no Matomo password), "Linked users cannot set a
      password" on, "Feingranulare Zugriffsrechte nutzen" on, "Roles claim" `groups`, "Role that
      gives super user access" `matomo:superuser`, "Name" `OpenID Connect` (the login button's
-     label, AGENTS.md; set 2026-10-29) - then **Speichern**, confirmed with the admin password.
+     label, set 2026-10-29; a new login says "Single Sign-On",
+     [`AGENTS.md`](../../../AGENTS.md), "Conventions", and this one keeps "OpenID
+     Connect" until the relabel) - then **Speichern**, confirmed with the admin password.
      The settings 5.2.0 added have no German labels.
    - Administration → System → Geolokalisierung: the DBIP / GeoIP 2 provider, automatic updates
      **never** (the CronJob updates it; Matomo's own download would land on the pod and vanish).

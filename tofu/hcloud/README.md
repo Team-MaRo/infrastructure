@@ -92,6 +92,18 @@ provider 1.69, `internal/server/resource.go`):
 A server left outside the group for good could share a host with another etcd member - not an
 option for `prod-01..03`.
 
+### Decisions
+
+**Every server in one spread placement group** (in place since the servers were adopted on
+2026-09-21): one physical host failing must never take two etcd members, and the group is free
+with nothing to run. The price is the resize constraint above; decided 2026-11-20 not to use
+the three-apply procedure but to retry the normal resize now and then until it succeeds. A
+spread group holds at most ten servers, and a server can be in only one group (researched
+2026-11-30). The admin weighed no alternative; the one listed was researched 2026-11-30:
+
+- **No placement group**: any host with room would do for a new server or a resize, but two etcd
+  members could land on the same host without anyone noticing.
+
 ## Attributes OpenTofu cannot see
 
 The Hetzner API returns neither `user_data` nor `ssh_keys` for a server, so both are

@@ -126,7 +126,10 @@ Ingress host updates this table in the same change.** "Login" is what stands bef
 the app's own Zitadel login, or the oauth2-proxy gate
 ([`kubernetes/components/oauth2-proxy/README.md`](../../kubernetes/components/oauth2-proxy/README.md)).
 "HTTPS" is the zone's `always_use_https` (`settings.tf`): off means a plain `http://` request
-reaches the origin.
+reaches the origin. It is to be off everywhere once Traefik redirects HTTP to HTTPS itself
+(decided, not built on 2026-11-30; the order of the steps is in
+[`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md),
+"Decisions").
 
 **On the cluster** (proxied, each a CNAME to `prod.d3strukt0r.dev`, except `arepazo.ch`; those marked
 DNS-only CNAME to `direct.prod.d3strukt0r.dev` instead):

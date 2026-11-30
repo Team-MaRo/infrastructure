@@ -24,6 +24,25 @@ Ansible points k3s at that Secret. Retention and the k3s settings for the upload
   decrypts the bootstrap data inside the snapshot. The token is in 1Password,
   [`k3s | Prod | Server token`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2eic3puykugnvm6tsdh2jf4nvy&h=my.1password.com), copied from `/var/lib/rancher/k3s/server/token`.
 
+## Decisions
+
+**etcd snapshots go to Object Storage through k3s's own S3 upload, into a locked bucket of their
+own.** A snapshot must survive the loss of every node, a leaked cluster key must not be able to
+destroy one, and k3s's own mechanism comes before another tool. Nothing runs beside k3s to take
+or upload them. The schedule is k3s's default, and the lock period a choice of the admin (the
+admin, 2026-11-30). The price: the snapshots sit at the same provider as the cluster until the
+off-site copy exists ([backups](../../../../docs/adr/0018-backups-versioned-crosswise.md)); three
+servers prune the same names in one bucket, so older snapshots are noncurrent versions fetched
+by version ID; and a restore needs the server token - without it a snapshot is useless. The
+alerts `EtcdSnapshotUploadMissing` and `EtcdSnapshotUploadFailed` fire when a server's uploads
+stop or one fails. Rejected:
+
+- **Snapshots on the servers' disks only** (k3s's default): nothing to configure, but a lost
+  server takes its snapshots with it.
+- **Velero** (researched 2026-11-30): backs up Kubernetes objects per namespace, but not etcd
+  itself, needs its own controller, and everything Argo CD deploys is rebuilt from git anyway -
+  the snapshot covers what git does not hold.
+
 ## Setting up or replacing the key
 
 1. Create an S3 key in the Hetzner console, labelled `prod etcd snapshots`, and store it in
