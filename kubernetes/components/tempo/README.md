@@ -8,7 +8,8 @@ is in [`kubernetes/README.md`](../../README.md).
 
 ## Design
 
-- **One single-binary Tempo** (chart 3.2.x, Tempo 3.1): distributor, live-store, querier and
+- **One single-binary Tempo** (Tempo 3, the chart range in the Application's `targetRevision`,
+  [`tempo.yaml`](../../clusters/prod/tempo.yaml)): distributor, live-store, querier and
   backend worker in one pod, no Kafka - Tempo 3's distributed mode needs one, the single binary
   does not. The chart moved from grafana/helm-charts to grafana-community.
 - **Traces in Object Storage**, bucket `d3strukt0r-prod-tempo` (`tofu/objectstorage/tempo.tf`),
@@ -24,8 +25,9 @@ is in [`kubernetes/README.md`](../../README.md).
 - **No volume**: the WAL and the blocks not yet in S3 live on an emptyDir at `/var/tempo` - a few
   MB, cleared once uploaded. A deleted pod loses at most the last seconds of spans, which
   tracing can afford, and there is no live-store PVC to go wrong (grafana/tempo#8004). The root
-  filesystem is read-only. The emptyDir's 1 GiB cap matches Kyverno's ephemeral-storage limit,
-  which counts it and would evict the pod at 1 GiB anyway: if S3 is unreachable long enough for
+  filesystem is read-only. The emptyDir's cap matches Kyverno's ephemeral-storage limit
+  ([`kyverno/default-resources.yaml`](../kyverno/default-resources.yaml)), which counts it and
+  would evict the pod there anyway: if S3 is unreachable long enough for
   blocks to pile up that far, the pod restarts empty instead of filling the node's disk.
 - **Receivers**: OTLP gRPC 4317 and HTTP 4318 - only Alloy sends. The chart's Jaeger receivers
   stay because its Service template needs them; nothing sends to them, and like every port here
@@ -52,13 +54,15 @@ is in [`kubernetes/README.md`](../../README.md).
     Zitadel's internal Go function spans; 304 were server spans.
   - **At most 5000 series** (`max_active_series`), a cap against a sender gone wrong: beyond it
     new series land in one overflow series, and `TempoSpanMetricsLimited` fires.
-- **The finalizer is on** (AGENTS.md): Tempo brings no CRDs and no volume, and its traces are in
-  the bucket - removing the Application removes the namespace, not the traces.
-- **Memory** 512Mi / 1088Mi: the request from real-memory p95 498 MiB (working set p95 510 MiB)
-  over 2026-11-13..18, the limit from the highest working set seen ÷ 0.8 - 862 MiB, during trace
-  lookups (768 MiB at the OOMKill below). Queries add to that: a trace lookup reads every block in
-  the bucket, split into jobs of 30 blocks. On 2026-11-12 the first lookups after a search pushed the pod from
-  404 MiB past its limit within a second (OOMKilled) - too fast for the 30 s memory samples to
+- **The finalizer is on** ([Pruning and the
+  finalizer](../argocd/README.md#pruning-and-the-finalizer)): Tempo brings no CRDs and no
+  volume, and its traces are in the bucket - removing the Application removes the namespace, not the traces.
+- **Memory** by the cluster's rule
+  ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), the measurement next to the
+  value in [`values.yaml`](values.yaml); the limit comes from the highest working set, seen
+  during trace lookups. Queries add to that: a trace lookup reads every block in the bucket,
+  split into jobs of 30 blocks. On 2026-11-12 the first lookups after a search pushed the pod
+  past its former limit within a second (OOMKilled) - too fast for the 30 s memory samples to
   show; the pod cgroup's `container_memory_max_usage_bytes` caught it. Three settings answer it:
   - **Fewer blocks.** Compaction merges only blocks of the same window, by default an hour: the
     bucket held 647 blocks, 576 of them a single hour of about 0.5 MB. With a day as the window
@@ -68,7 +72,7 @@ is in [`kubernetes/README.md`](../../README.md).
     packs several jobs into one batch (`max_batch_size` 7, a lookup job weighing 2), all run at
     once. With `max_concurrent_queries: 4` and `max_batch_size: 1` it is 4 jobs. It slows every
     query alike - searches too - which at a few MB of traces a day is not felt.
-  - **`GOMEMLIMIT`** at 90 % of the limit (979MiB - Go's units; Kubernetes' `Mi` stops Tempo at
+  - **`GOMEMLIMIT`** at 90 % of the limit (in Go's units: Kubernetes' `Mi` stops Tempo at
     start) makes Go collect garbage harder before the kernel kills
     it. Tempo's own `memory.automemlimit_enabled` would do the same from the cgroup's limit, but
     the chart sets it only by replacing its whole configuration template (`config`), which would

@@ -32,14 +32,12 @@ the Application object and what it deployed keeps running, orphaned and no longe
 Within one Application pruning works as usual either way: a manifest removed from a
 component is deleted.
 
-- **The finalizer is on apps whose data lives elsewhere or does not matter**: `gatus`,
-  `zitadel`, `oauth2-proxy`, `phpmyadmin`, `pgadmin`, `reloader`, `keel`,
-  `wedding-manuele-robine`, `robines-portfolio`, `arepazo`, `wundexpertinplus`,
-  `d3strukt0r-portfolio`, `weleda-webcenter-text-export`, `matomo`, `kured`, `alloy`,
-  `etcd-snapshots`, `cluster-rbac`, `argocd-integrations`, `tempo` (its traces are in S3),
-  `valkey-cache` (a cache), `hetzner-watch`, `mailomat-watch`, `domain-redirects`, `clamav`,
-  `goldilocks`, `descheduler`, `spegel` (pulls fall through to zot), `zot` (its images are in
-  S3). A Postgres app's database and role stay when it goes -
+- **The finalizer is on apps whose data lives elsewhere or does not matter** - `tempo` (its
+  traces are in S3), `valkey-cache` (a cache), `spegel` (pulls fall through to zot), `zot` (its
+  images are in S3), the sites and the watchers. Which apps carry it is in their Application
+  files, not in a list here:
+  `grep -l resources-finalizer kubernetes/clusters/prod/*.yaml`. A Postgres app's database and
+  role stay when it goes -
   CloudNativePG's `databaseReclaimPolicy` and `databaseRoleReclaimPolicy` default to `retain`;
   a MariaDB app's stay because its objects set `cleanupPolicy: Skip` (the operator's default is
   `Delete`).
@@ -77,6 +75,18 @@ the directory it lives in, so it manages itself. One Argo CD per cluster, each s
 only its own directory, so no cluster can change another. A cluster that needs something
 different gets a Kustomize overlay in its own directory, not a copy of the component.
 
+## Sync options an Application needs
+
+- **Large CRDs need `ServerSideApply=true`** on the Application: they exceed client-side apply's
+  annotation limit.
+- **An operator that defaults fields in its objects needs `ServerSideDiff=true`**, or the app
+  stays OutOfSync.
+- **A ServiceMonitor, PodMonitor, PrometheusRule or ScrapeConfig carries
+  `SkipDryRunOnMissingResource=true`**, since its CRD belongs to another Application: in a
+  Kustomize directory through the shared Component
+  [`../../shared/monitoring-sync-options/`](../../shared/monitoring-sync-options/README.md) (under
+  `components:`), in a Helm template itself.
+
 ## The installation
 
 - **`kubernetes/components/argocd/` is Kustomize over the pinned upstream `install.yaml`**, the
@@ -101,13 +111,10 @@ different gets a Kustomize overlay in its own directory, not a copy of the compo
   syncing stays stopped until the node returns or is tainted
   `node.kubernetes.io/out-of-service` (see "When a node dies" below).
 - **Memory for every main container** (`patches/resources.yaml`): the LimitRange's defaults fit
-  none of them. Sized on 2026-11-30 over 2026-11-16..30, the request from the p95 of real memory,
-  the limit from the peak ÷ 0.8: the application controller, the cluster's largest user,
-  1328Mi / 2208Mi (real p95 1321 MiB, peak 1745 MiB); the repo server 272Mi / 1120Mi (263, 886 MiB
-  rendering charts; 608Mi got it OOM-killed rendering kube-prometheus-stack on 2026-11-02); the
-  server 80Mi / 160Mi (71, 103 MiB); the ApplicationSet controller 64Mi / 160Mi (57, 119 MiB); the
-  notifications controller 64Mi / 160Mi (62, 105 MiB); Redis 48Mi / 96Mi (over 2026-10-23..11-02:
-  real p95 at most 38 MiB; working set p95 38 MiB, peak 41 MiB).
+  none of them. The application controller, which caches every resource it manages, is the
+  cluster's largest user; the repo server peaks while rendering charts. The values and their
+  measurements are the comments in [`patches/resources.yaml`](patches/resources.yaml), sized by
+  "Default resources" in [`../kyverno/README.md`](../kyverno/README.md#default-resources).
 
 ## The UI and the Zitadel login
 
@@ -242,6 +249,9 @@ Argo CD's own bootstrap; images we set follow their releases on floating tags th
   like an image and resolves the range against the registry's tags; a public registry needs no
   repository Secret (one is needed only for credentials). Render it with
   `helm template <app> oci://<registry>/<path>/<chart> --version <version> -f …`.
+- **Render a chart with our values before trusting a key** (`helm template` with the version in
+  `targetRevision` and `components/<app>/values.yaml`): chart docs and READMEs drift from what the
+  templates actually read.
 - **A minor or major** is a deliberate change: read the chart's and the app's changelog, render it
   with the component's values (`helm template … --version <new>`, diff against the current one),
   then raise the range in the Application. Charts with CRDs and a separate CRD chart

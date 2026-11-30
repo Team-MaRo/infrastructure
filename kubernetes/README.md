@@ -10,12 +10,10 @@ finds, pruning anything removed. There is no separate release step, which makes 
 protection on the repository a security control rather than a formality.
 
 Deleting a file from `clusters/<name>/` removes what that Application deployed only if it
-carries the finalizer `resources-finalizer.argocd.argoproj.io` - apps whose data lives elsewhere
-(Gatus, Zitadel, oauth2-proxy, ...), with their own `namespace.yaml`. Apps with CRDs or volumes
-(the operators, OpenBao, the databases, Loki, Prometheus) deliberately have none: deleting their
-file removes only the Application, and what it deployed keeps running untracked. Which app has
-it, and why, is "Pruning and the finalizer" in
-[`components/argocd/README.md`](components/argocd/README.md#pruning-and-the-finalizer).
+carries the finalizer `resources-finalizer.argocd.argoproj.io`; without it, what it deployed
+keeps running untracked. Which apps may carry it, and why, is "Pruning and the finalizer" in
+[`components/argocd/README.md`](components/argocd/README.md#pruning-and-the-finalizer); which do:
+`grep -l resources-finalizer kubernetes/clusters/prod/*.yaml`.
 
 ## Layout
 
@@ -411,9 +409,15 @@ kubernetes/
 | [`priority-classes`](components/priority-classes/README.md) | `stateful-core`: the shared databases and OpenBao, evicted last under memory pressure |
 | [`coredns`](components/coredns/README.md) | Two replicas of k3s's CoreDNS on two nodes, and a drain that never evicts both |
 | [`clusters/prod/etcd-snapshots`](clusters/prod/etcd-snapshots/README.md) | prod-only: the S3 settings k3s uploads etcd snapshots with; restore |
+| [`charts/wordpress`](charts/wordpress/README.md) | The WordPress chart every site uses: values, design, rolling out a chart change, adding a site |
+| [`charts/cloudflare-only`](charts/cloudflare-only/README.md) | The Middleware every proxied route puts first: only Cloudflare, a rate limit per visitor, the upload scan |
+| [`shared/external-secret-defaults`](shared/external-secret-defaults/README.md) | The Kustomize Component giving every ExternalSecret its store and refresh interval |
+| [`shared/monitoring-sync-options`](shared/monitoring-sync-options/README.md) | The Kustomize Component giving every monitor and rule its Argo CD sync option |
+| [`shared/valkey-acl-sync`](shared/valkey-acl-sync/README.md) | The Kustomize Component with the sidecar scripts that apply both Valkeys' users while they run |
 
 Where upstream publishes a Helm chart, the cluster's Application names the chart with a patch
-range (`~X.Y.Z`, "Chart versions" in `components/argocd/README.md`), so its patch releases arrive
+range (`~X.Y.Z`, "Chart versions" in
+[`components/argocd/README.md`](components/argocd/README.md#chart-versions)), so its patch releases arrive
 by themselves, and reads its values from `components/<app>/values.yaml` through a second source.
 A component is Kustomize over a pinned upstream manifest only where upstream has no chart
 (system-upgrade-controller) or a reason demands it (Argo CD's bootstrap).
@@ -502,9 +506,11 @@ way in (a local admin and a port-forward).
 
 ## What an app pod must look like
 
-Every app namespace enforces the **restricted** Pod Security Standard (configured in k3s,
-see [`ansible/roles/k3s/README.md`](../ansible/roles/k3s/README.md)). A pod that breaks it is
-rejected when it is created, and the error lists what is missing. Each container needs at least:
+Every app namespace enforces the **restricted** Pod Security Standard - the rule, its
+exemptions and why are "Pod Security admission" in
+[`ansible/roles/k3s/README.md`](../ansible/roles/k3s/README.md#pod-security-admission). A pod
+that breaks it is rejected when it is created, and the error lists what is missing. In a
+manifest, each container needs at least:
 
 ```yaml
 securityContext:
@@ -516,22 +522,15 @@ securityContext:
     type: RuntimeDefault         # may also sit once in the pod's securityContext
 ```
 
-Host namespaces, host paths and privileged mode are not allowed at all. Many official images
-run as root by default; set `runAsUser` to a non-zero ID or use the image's rootless
-variant.
+Many official images run as root by default; set `runAsUser` to a non-zero ID or use the
+image's rootless variant.
 
-Images must come from `docker.io`, `ghcr.io`, `quay.io`, `registry.k8s.io`, `public.ecr.aws`,
-`us-docker.pkg.dev` or our own `registry.d3strukt0r.dev` (zot) (Kyverno policy `allowed-registries`); anything else is refused when the
-Deployment - or whichever controller - is applied. A new registry is one entry in
-`components/kyverno/allowed-registries.yaml`, one in zot's mirror and one in the nodes'
-`k3s_registries`.
-
-A container that sets no `resources` gets Kyverno's defaults (requests 50m CPU, 32Mi memory,
-limit 128Mi memory, no CPU limit); one that needs more sets its own: the request the p95 of its real
-memory (working set minus active file cache) over a window of days, rounded up to 16 MiB, the
-limit the highest expected peak ÷ 0.8 (rounded up to 32 MiB), so it sits at 80 %, where the
-near-limit alert starts - "Default resources" in
-[`components/kyverno/README.md`](components/kyverno/README.md#default-resources).
+- **Images** come only from the registries Kyverno allows - "Allowed registries" in
+  [`components/kyverno/README.md`](components/kyverno/README.md#allowed-registries), which also
+  says what adding one takes.
+- **Resources**: a container that sets none gets Kyverno's defaults; one that needs more sets its
+  own, sized by the rule in "Default resources" in
+  [`components/kyverno/README.md`](components/kyverno/README.md#default-resources).
 
 ## When a node dies
 

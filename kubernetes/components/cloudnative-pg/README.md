@@ -22,14 +22,16 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
   leader election built into the chart), for the same reason as mariadb-operator: it performs
   the failover and serves its own webhook (`failurePolicy: Fail`).
 - **The Barman Cloud plugin** ships base backups and WAL to `d3strukt0r-prod-postgres-backups`.
-  In-tree Barman support (`barmanObjectStore`) is deprecated and removed in CloudNativePG 1.31.
+  In-tree Barman support (`barmanObjectStore`) is deprecated since CloudNativePG 1.26 and
+  removed in 1.32.0 ([ADR 0049](../../../docs/adr/0049-postgres-cloudnative-pg.md)).
   The plugin must run in the operator's namespace, where the operator finds it by the label on
   its Service; its TLS comes from its own cert-manager Issuer. **It runs as one replica.** Until
   plugin 0.16 a second never became ready, since the plugin served only on its leader
-  (plugin-barman-cloud#1105); 0.16 (chart 0.9, 2026-11-17) supports several - more replicas are
-  an option now, not yet used (an upgrade still restarts it, `Recreate`). The archiving itself runs in a sidecar inside each
-  PostgreSQL pod; the Deployment is needed to start new PostgreSQL pods and backups, so it
-  tolerates an unreachable or not-ready node for 30 seconds instead of five minutes.
+  (plugin-barman-cloud#1105); 0.16 (2026-11-17) supports several - more replicas are an option,
+  unused on 2026-11-30 (an upgrade restarts it, `Recreate`). The plugin's chart range is the
+  second `targetRevision` in [`cloudnative-pg.yaml`](../../clusters/prod/cloudnative-pg.yaml).
+  The archiving itself runs in a sidecar inside each PostgreSQL pod; the Deployment is needed to
+  start new PostgreSQL pods and backups, so it tolerates an unreachable or not-ready node for 30 seconds instead of five minutes.
 - **Archiving after a switch** (plugin-barman-cloud#828, "Expected empty archive"): reported to
   stop archiving after a switchover or failover up to 1.30.0; the operator-side fix is in 1.30.1,
   and the plugin honours it since 0.14. Not reproduced in four switches (2026-09-29) - each
@@ -41,10 +43,14 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
   own. The chart renders 1.3 MB (`ServerSideApply=true` required). Bump both charts together.
 - Both charts meet the restricted Pod Security Standard as they are; images are on `ghcr.io`.
   The operator's metrics are scraped through the chart's PodMonitor, and its Grafana dashboard
-  comes as a ConfigMap. Kubernetes 1.37 is "tested, but not supported" for 1.30.x.
-- **Memory**, over 2026-10-23..11-02: the operator 80Mi / 160Mi (`values.yaml`; real-memory p95
-  65 MiB for the request, working set p95 69 MiB, peak 72 MiB for the limit); the Barman Cloud
-  plugin on the LimitRange defaults (real p95 24 MiB, peak 42 MiB).
+  comes as a ConfigMap. Which Kubernetes versions the running release supports is in
+  CloudNativePG's supported releases table; its chart range is the first `targetRevision` in
+  [`cloudnative-pg.yaml`](../../clusters/prod/cloudnative-pg.yaml).
+- **Memory** by the cluster's rule
+  ([`../kyverno/README.md`](../kyverno/README.md#default-resources)): the operator's in
+  [`values.yaml`](values.yaml) - it watches every namespace, so its memory grows with the
+  cluster -, the Barman Cloud plugin on the LimitRange defaults
+  ([`plugin-values.yaml`](plugin-values.yaml)); the measurements are next to them.
 
 ## Looking at it
 

@@ -108,7 +108,8 @@ dashboard "Memory sizing" and the `resources` skill compare every container with
 
 ## More Information
 
-- [AGENTS.md, "Kubernetes"](../../AGENTS.md#kubernetes) - the rule in one paragraph
+- [`kubernetes/components/kyverno/README.md`, "Default
+  resources"](../../kubernetes/components/kyverno/README.md#default-resources) - the rule
 - [`kubernetes/components/goldilocks/README.md`](../../kubernetes/components/goldilocks/README.md)
   - VPA recommendations per workload
 - Kubernetes resource management:

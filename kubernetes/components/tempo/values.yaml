@@ -71,7 +71,7 @@ tempo:
   extraVolumeMounts:
     - name: data
       mountPath: /var/tempo
-  # Over 2026-11-13..18 (5 days, a longer window to come): real memory (working set minus active
+  # Over 2026-11-13..18: real memory (working set minus active
   # file cache) p95 498 MiB, the request; working set peak 862 MiB (trace lookups) ÷ 0.8, the
   # limit. GOMEMLIMIT above is 90 % of it: change both together.
   resources:

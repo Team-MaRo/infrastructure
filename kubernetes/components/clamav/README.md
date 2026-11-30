@@ -40,11 +40,12 @@ next.
   day. So an init container downloads them at every start into the shared folder (an emptyDir,
   about 110 MB, 3 s in a test); the mirrors limit downloads per address, which a pod starting a
   few times a month stays far below. **The mirror's limit is strict**: on 2026-11-06 the first
-  start downloaded four times (the init container was OOM-killed at 128Mi) and the node's
-  address was blocked for six hours; freshclam then exited 0 without `main.cvd`. So the init
-  container checks that all three files exist before clamd starts, and freshclam has 768Mi
-  (376 MiB peak for `main.cvd`). A start during such a cool-down waits in the init container
-  (`ClamavDown`) until it ends - unless the bucket has a copy.
+  start downloaded four times (the init container was OOM-killed at the LimitRange's default
+  limit) and the node's address was blocked for six hours; freshclam then exited 0 without
+  `main.cvd`. So the init container checks that all three files exist before clamd starts, and
+  both it and freshclam have room for a whole set of signatures in memory
+  ([`deployment.yaml`](deployment.yaml)). A start during such a cool-down waits in the init
+  container (`ClamavDown`) until it ends - unless the bucket has a copy.
 - **The last good signatures in a private bucket**, so a start never depends on ClamAV's mirror:
   `backup` uploads them as one archive (`signatures.tar`, about 115 MB) whenever they changed,
   checking every 6 hours; the init container `restore` unpacks it before freshclam runs, which
@@ -86,11 +87,12 @@ next.
     `TestDatabases no` (no second copy of the signatures loaded just to test an update).
 - **Size limits**: clamd reads at most 100 MB of a stream (`StreamMaxLength`, its default); the
   Traefik plugin does not send it larger uploads - it refuses them (413), logged
-  `skipped:too-large`. `/tmp` (3584Mi) is clamd's spool and freshclam's downloads: 4 scans x (100
+  `skipped:too-large`. `/tmp` is clamd's spool and freshclam's downloads: 4 scans x (100
   MB stream + up to 400 MB unpacked, `MaxScanSize`), 8 streams waiting in the queue and up to 12
   still arriving from the Traefiks x 100 MB, and freshclam's files come to about 4 GiB at worst -
-  four large archives unpacking at once plus twenty more uploads. The limit stays below that (user
-  decision): beyond it the kubelet evicts the pod (it restarts from the bucket's signatures). That
+  four large archives unpacking at once plus twenty more uploads. Its `sizeLimit` in
+  [`deployment.yaml`](deployment.yaml) stays below that (user decision): beyond it the kubelet
+  evicts the pod (it restarts from the bucket's signatures). That
   protects the node only if it has that much disk free: with less (2026-11-06: 6-14 GiB free,
   images taking most of the rest) the node reaches disk pressure first and the kubelet evicts by
   usage over request - which is why unused images are deleted after 3 days (the kubelet's
@@ -104,19 +106,15 @@ next.
   ingress node - the pattern and Kyverno rights of `prometheus-from-nodes`
   ([`kube-prometheus-stack/README.md`](../kube-prometheus-stack/README.md)).
 - **Restricted Pod Security**: the Alpine image's user `clamav` (100:101), read-only root.
-- **Memory**: measured on the cluster 2026-11-06..09 (nine clamd pods, signature reloads
-  included): clamd's real use (working set minus active file cache) p95 969 MiB, working set p95
-  999 MiB, highest 1031 MiB. Under load - four scans at once (two 90 MB random files, a zip
-  unpacking to 90 MB, eight nested zips) - it went from 965 to 1108 MiB, `/tmp` to 354 MB; the
-  nested zips ran into `MaxScanTime` (`Heuristics.Limits.Exceeded.MaxScanTime`, as intended). By
-  the repo's rule, over 2026-11-16..30: request 976Mi (real p95 969 MiB, peak 1104 MiB), limit
-  1408Mi (the load peak 1108 MiB ÷ 0.8). freshclam: request 16Mi (real p95 6 MiB, peak 266 MiB),
-  limit 480Mi for the main.cvd check (376 MiB ÷ 0.8), like the init container `signatures`;
-  exporter, backup and published fit the LimitRange's defaults
-  (published: 2 MiB in Docker, 2026-11-29). To repeat the load
-  test: port-forward `svc/clamav` 3310, send several `zINSTREAM` scans at once (EICAR built in
-  memory from two halves, never a file), and read `/sys/fs/cgroup/memory.current` minus
-  `inactive_file` from `memory.stat` in the clamd container every second.
+- **Memory** by the cluster's sizing rule
+  ([`kyverno/README.md`](../kyverno/README.md#default-resources)), each value and its derivation
+  in [`deployment.yaml`](deployment.yaml): clamd's limit comes from a load test - four scans at
+  once (two 90 MB random files, a zip unpacking to 90 MB, eight nested zips; the nested zips ran
+  into `MaxScanTime`, as intended) -, freshclam's and the init container `signatures`' from a
+  whole set of signatures checked in memory when `main.cvd` changes; exporter, backup and
+  published fit the LimitRange's defaults. To repeat the load test: port-forward `svc/clamav`
+  3310, send several `zINSTREAM` scans at once (EICAR built in memory from two halves, never a
+  file), and read `/sys/fs/cgroup/memory.current` minus `inactive_file` from `memory.stat` in the clamd container every second.
 
 ## Secrets
 

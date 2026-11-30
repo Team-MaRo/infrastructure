@@ -16,6 +16,20 @@ of its own; each role's design and runbooks are in its own README:
 | `argocd` | `argocd.yml` | [`roles/argocd/README.md`](roles/argocd/README.md) |
 | `cluster_secrets` | `secrets.yml` | [`roles/cluster_secrets/README.md`](roles/cluster_secrets/README.md) |
 
+## Rules
+
+- **Run from this directory** - ["Usage"](#usage).
+- **Inventory decides membership, a playbook's `hosts:` decides what that means, no feature
+  flags, never `hosts: all`** - ["The selection model"](#the-selection-model).
+- **`prod-01` is written out literally** in host patterns, in step with `k3s_init_node` - "Why
+  it is three plays" in [`roles/k3s/README.md`](roles/k3s/README.md#why-it-is-three-plays).
+- **Install tasks are guarded by `creates:`**; what may change later goes into `k3s_config` -
+  [`roles/k3s/README.md`](roles/k3s/README.md#k3s_config-settings-that-may-change-later).
+- **Secrets come from 1Password through `op`** at run time, `no_log`, no Ansible Vault -
+  [`roles/cluster_secrets/README.md`](roles/cluster_secrets/README.md).
+- **The admin runs playbooks that change something.** An agent may run
+  `ansible-playbook <playbook> --check --diff` and `ansible-inventory --graph`.
+
 ## Layout
 
 ```
@@ -80,7 +94,8 @@ group to roles in one playbook per type; neither uses conditional `*_enabled` ga
   They load together, so `prod` and `home` are groups in a single inventory rather than
   separate inventories.
 - **A default inventory is set**, which is safe only because `hosts:` constrains each
-  playbook - `prod.yml` says `hosts: prod`, so it cannot touch a home server no matter what
+  playbook - every play in `prod.yml` names hosts of `prod` only (`prod-01`,
+  `prod:!prod-01:!prod_agents`, `prod_agents`), so it cannot touch a home server no matter what
   is passed. The protection is structural rather than a habit of typing `-i`.
 - The corollary: **do not write a playbook with `hosts: all`**, or that guarantee is gone.
 - **`site.yml` imports the per-type playbooks.** Run it for everything, or one playbook
@@ -172,7 +187,7 @@ Run **from this directory** - `ansible.cfg` is only read from the current direct
 inventory's token lookup uses a path relative to it.
 
 ```shell
-ansible-inventory --graph        # prod with three hosts, home empty
+ansible-inventory --graph        # prod with four hosts (prod_agents: prod-04), home empty
 ansible prod -m ansible.builtin.ping
 
 ansible-playbook prod.yml --check --diff
@@ -198,7 +213,7 @@ Re-running is safe: every install task is guarded, so a second run reports `chan
   [`node_metrics`](roles/node_metrics/README.md) and
   [`k3s`](roles/k3s/README.md); why it has to be three plays, and why `prod-01` is written out
   literally, is in the k3s role's README.
-- **`site.yml`** - imports the per-type playbooks; today only `prod.yml`.
+- **`site.yml`** - imports the per-type playbooks (only `prod.yml` on 2026-11-30).
 - **`kubeconfig.yml`** - writes the two kubeconfigs onto this machine; below, since it has no
   role.
 - **`argocd.yml`** - bootstraps Argo CD once, from this machine; the

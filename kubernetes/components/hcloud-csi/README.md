@@ -4,11 +4,11 @@ Back to [`kubernetes/README.md`](../../README.md).
 
 Persistent storage is Hetzner Volumes, never the node disk. `kubernetes/clusters/prod/hcloud-csi.yaml`
 deploys `hetznercloud/csi-driver` from its Helm chart (`https://charts.hetzner.cloud`, a patch
-range, so its patch releases arrive by themselves; until 2026-11-17 the pinned raw manifest) and
-its default StorageClass `hcloud-volumes`; `values.yaml` sets `reclaimPolicy: Retain` and the
-memory per container (16-32Mi requested from real memory's p95, the limit twice the working
-set's p95, or where resized since 2026-11-18 the expected peak ÷ 0.8 - the controller's
-containers on 2026-11-30 - kube-system has no LimitRange). k3s's local-path is disabled
+range in `targetRevision` of [`hcloud-csi.yaml`](../../clusters/prod/hcloud-csi.yaml), so its
+patch releases arrive by themselves; until 2026-11-17 the pinned raw manifest) and its default
+StorageClass `hcloud-volumes`; [`values.yaml`](values.yaml) sets `reclaimPolicy: Retain` and the
+memory per container, the derivation beside each: the chart sets none, and kube-system has no
+LimitRange ([sizing rule](../kyverno/README.md#default-resources)). k3s's local-path is disabled
 (`k3s_config`), so nothing can put
 persistent data on a node's 40 GB disk.
 
@@ -38,7 +38,9 @@ controller manager is needed.
   `delete_protection` and tofu drift detection are the backstop. It is a dedicated token,
   revocable without touching OpenTofu's. It is not in git: `ansible/secrets.yml` writes it
   from 1Password (see [`ansible/roles/cluster_secrets/README.md`](../../../ansible/roles/cluster_secrets/README.md)).
-- **Kubernetes 1.37 is not yet in the driver's CI** (k3s 1.33-1.36 when adopted).
+- **The driver's CI lagged the cluster's Kubernetes minor**: when adopted it tested k3s
+  1.33-1.36, not 1.37. Its support is checked before each minor
+  ([`../system-upgrade-controller/README.md`](../system-upgrade-controller/README.md#moving-to-the-next-minor)).
 
 ## Removing a released volume
 

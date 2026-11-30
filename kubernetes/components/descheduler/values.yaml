@@ -1,8 +1,8 @@
 # Helm values for the descheduler; the chart version is pinned in the cluster's Application. Only
 # what differs from the chart's and the descheduler's defaults is set.
 
-# Once a night, 20 minutes after kured's reboot window (04:00-05:30) for a drain that started
-# just before 05:30, and still at night: a moved single-replica site is down until its new pod
+# Once a night, 20 minutes after the end of kured's reboot window for a drain that started just
+# before it, and still at night: a moved single-replica site is down until its new pod
 # is Ready (WordPress 1-2.5 minutes, 2026-11-23). Never during the day.
 schedule: "50 5 * * *"
 timeZone: Europe/Zurich
@@ -30,8 +30,9 @@ deschedulerPolicy:
       pluginConfig:
         - name: DefaultEvictor
           args:
-            # The shared databases, OpenBao and valkey-state are never evicted: an evicted MariaDB
-            # primary forces an unclean failover and a rebuild (mariadb/README.md).
+            # stateful-core pods (the shared databases, OpenBao, the other stateful services) are
+            # never evicted: an evicted MariaDB primary forces an unclean failover and a rebuild
+            # (mariadb/README.md).
             priorityThreshold:
               name: stateful-core
             # Only evict a pod that fits on another schedulable node.

@@ -72,10 +72,10 @@ maps the old resource addresses to the new ones; the state was copied to the new
 Every server is in the spread placement group `prod`: each runs on a different physical host,
 so one host failing never takes two etcd members. A resize therefore needs a host that holds no
 other member and has room for the new type - the server type's `available` flag only says nbg1
-sells it. That is the suspected reason `prod-02`'s resizes to cx43 failed with
-`resource_unavailable` (2026-11-05, twice on 2026-11-19, the console's rescale too); Hetzner's
-API documents the error only as "currently unavailable (e.g. not available for order)", and
-support has not confirmed it yet.
+sells it. `prod-02`'s resizes to cx43 failed with `resource_unavailable` (2026-11-05, twice on
+2026-11-19, the console's rescale too); Hetzner's API documents the error only as "currently
+unavailable (e.g. not available for order)", and Hetzner's support named a general capacity
+shortage as the cause (2026-11-20), not the placement group.
 
 Taking a server out of the group for the resize is possible, but not in one apply (hcloud
 provider 1.69, `internal/server/resource.go`):

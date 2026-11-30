@@ -9,10 +9,11 @@ the Service **`mariadb-primary`** (`mariadb-primary.mariadb.svc:3306`), which fo
 through a failover (`mariadb-secondary` reads from the replica). It is backed up every night and its
 binary logs are archived every ten minutes, so it can be restored to any moment in the last 30 days.
 Its pods carry the PriorityClass `stateful-core`, so they are evicted last when a node runs short of
-memory ([`../priority-classes/README.md`](../priority-classes/README.md)). The server gets 608Mi /
-1888Mi (real-memory p95 604 MiB; working set p95 935 MiB with the file cache of its writes, peak 956
-MiB), the agent 96Mi / 192Mi (89; 92, peak 113 MiB), both over 2026-10-23..11-02. How the cluster's
-manifests fit together is in [`kubernetes/README.md`](../../README.md).
+memory ([`../priority-classes/README.md`](../priority-classes/README.md)). The server's and the
+agent's memory follow the cluster's rule
+([`../kyverno/README.md`](../kyverno/README.md#default-resources)), the measurement next to each
+value in [`mariadb.yaml`](mariadb.yaml); the server's limit leaves room for the file cache of its
+writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
 ## Failover
 

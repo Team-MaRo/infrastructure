@@ -6,10 +6,12 @@ Whole domains that send their visitors to another one (`kubernetes/clusters/prod
 plain manifests in this directory, namespace `domain-redirects`). Traefik answers the redirect
 itself, so there are no pods.
 
-Only redirects to targets **outside** the cluster live here
-([AGENTS.md](../../../AGENTS.md#kubernetes), "A redirect lives with the app it leads to"): a name
-that leads to an app on the cluster is redirected in that app's own component. When a target here
-moves onto the cluster, its redirects move into its component.
+**A redirect lives with the app it leads to** (user rule, 2026-11-24;
+[ADR 0045](../../../docs/adr/0045-redirects-live-with-their-app.md)): a name that leads to an app
+on the cluster is redirected in that app's own component, as a Middleware and an Ingress
+(`components/weleda-webcenter-text-export/redirect.yaml`). Only redirects to targets **outside**
+the cluster live here. When a target here moves onto the cluster, its redirects move into its
+component. Redirects are temporary (302): browsers keep a permanent one forever.
 
 | From | To |
 |---|---|

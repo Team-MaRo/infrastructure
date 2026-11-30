@@ -34,17 +34,17 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
 - **Restricted Pod Security needs explicit securityContexts** - the chart sets none. The
   images the operator deploys are written fully qualified in `config.*` (docker.io, quay.io),
   so the registry check does not depend on short-name resolution.
-- Kubernetes 1.37 is not yet in the operator's CI (1.36 when adopted).
+- Kubernetes 1.37 was not in the operator's CI when it was adopted (1.36 was).
 - **26.10.2 since 2026-11-03**, for #1935: a restarted backup container compressed the backup a
   second time, and the replica recovery in that night failed on it (`wrong chunk magic at offset
   0x0`). The MariaDB's init container uses the operator's image, so bumping it rolls the MariaDB
   pods. The rejoin of a former primary after a failover (error 1236,
   [mariadb-operator#1948](https://github.com/mariadb-operator/mariadb-operator/issues/1948)) is
   not confirmed fixed by it.
-- **Memory** (`values.yaml`), the request from real memory's p95: the operator 128Mi / 224Mi
-  (real p95 113 MiB, peak 167 MiB over 2026-11-16..30), since it watches every
-  namespace; the webhook 48Mi / 128Mi (real p95 35 MiB, the kernel's peak 79 MiB), above the
-  default request of 32Mi.
+- **Memory** by the cluster's rule
+  ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), each value and its
+  measurement in [`values.yaml`](values.yaml): the operator watches every namespace, so its
+  memory grows with the cluster; the webhook needs more than the LimitRange's default request.
 
 ## The operator is stuck
 
@@ -61,7 +61,7 @@ runs a fresh pass that applies whatever was waiting:
 kubectl --context d3strukt0r-prod-admin rollout restart deployment/mariadb-operator -n mariadb-operator
 ```
 
-Seen so far (26.10.1): from 2026-10-29 10:15 every pass of the `mariadb` queue hung for about
+Seen with 26.10.1: from 2026-10-29 10:15 every pass of the `mariadb` queue hung for about
 3.3 hours, finished, and the next one hung again within about 10 minutes; before that twice in
 the night of 2026-10-27 (up to 2.4 hours). Noticed on 2026-11-02, when the agent's new memory
 values did not arrive; the restart cleared it. The cause is unknown - if it returns, take the

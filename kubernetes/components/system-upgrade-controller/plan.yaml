@@ -24,9 +24,9 @@ spec:
   # k3s's stable channel: patch releases, and the next minor once k3s promotes it - weeks after
   # its release, never skipping one. Holding a minor back: README "Moving to the next minor".
   channel: https://update.k3s.io/v1-release/channels/stable
-  # First in the night's order, right after the scheduled etcd snapshot at 00:00 UTC, so
-  # every upgrade starts from a fresh one in Object Storage. OS updates follow at 03:30 and
-  # kured's reboots at 04:00; Jobs start only inside the window but may run past its end.
+  # First in the night's order, right after the scheduled etcd snapshot, so every upgrade starts
+  # from a fresh one in Object Storage; OS updates and kured's reboots follow (AGENTS.md, "The
+  # night's maintenance order"). Jobs start only inside the window but may run past its end.
   window:
     days: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
     startTime: "02:30"

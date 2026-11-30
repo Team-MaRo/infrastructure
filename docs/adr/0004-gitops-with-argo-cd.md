@@ -50,7 +50,8 @@ deletes has its own record ([0060](0060-argo-cd-finalizer.md)).
 - Good, because upstream Helm charts follow their patch releases through a version range in the
   Application, without commits ([0009](0009-versions-update-themselves.md)).
 - Bad, because a mistake pushed to `master` is deployed within seconds, deletions included -
-  hence the finalizer rules in AGENTS.md.
+  hence the finalizer rules in ["Pruning and the
+  finalizer"](../../kubernetes/components/argocd/README.md#pruning-and-the-finalizer).
 - Bad, because Argo CD is one more component with CRDs, memory and upgrades of its own.
 
 ## Pros and Cons of the Options

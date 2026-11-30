@@ -33,7 +33,8 @@ monitoring component it has its own namespace, under the restricted Pod Security
   alert twice.
 - **The image is `FROM scratch` and names no user**, so the pod sets UID 65534; with Postgres as
   storage it writes nothing, so the root filesystem is read-only.
-- **Memory 48Mi / 96Mi**: real-memory p95 33 MiB, peak 63 MiB over 2026-11-16..30.
+- **Memory** is set in [`deployment.yaml`](deployment.yaml), its measurement in the comment
+  beside it.
 - **The Watchdog** is the external endpoint `alerting_watchdog`: Alertmanager POSTs to
   `/api/v1/endpoints/alerting_watchdog/external?success=true` with the 32-character token as a
   Bearer header (anything else is `401`); without one for 5 minutes, Gatus alerts. Alertmanager

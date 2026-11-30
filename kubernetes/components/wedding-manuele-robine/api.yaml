@@ -78,10 +78,10 @@ spec:
             # php-fpm's pool figures (config/nginx-metrics.conf, pod-monitor.yaml).
             - name: metrics
               containerPort: 9253
-          # Over 2026-11-13..18 (5 days, a longer window to come): real memory (working set minus
+          # Over 2026-11-13..18: real memory (working set minus
           # active file cache) p95 245 MiB, the request; working set peak 300 MiB. The limit stays:
           # it leaves room for one request at PHP's memory_limit beside that
-          # (config/php-fpm-metrics.conf).
+          # (config/php-fpm-metrics.conf), which 512Mi no longer held.
           resources:
             requests:
               memory: 256Mi

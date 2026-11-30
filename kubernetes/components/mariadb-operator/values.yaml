@@ -67,7 +67,7 @@ webhook:
               app.kubernetes.io/name: mariadb-operator-webhook
   pdb:
     enabled: true
-  # Over 2026-11-13..18 (5 days, a longer window to come): real p95 35 MiB, the request; the
+  # Over 2026-11-13..18: real p95 35 MiB, the request; the
   # kernel's peak 79 MiB ÷ 0.8, the limit.
   resources:
     requests:

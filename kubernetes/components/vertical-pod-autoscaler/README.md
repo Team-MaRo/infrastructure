@@ -17,8 +17,9 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
   later already has its history.
 - **Its formula is not ours**: target = p90 of each day's peak over about 8 days (a decaying
   histogram, half-life 24 h) + 15 %; lower bound p50, upper bound p95, both with the 15 %. Our rule
-  is the p95 of real memory (working set minus active file cache); VPA reads the working set,
-  file cache included, so its numbers run higher for containers that read many files.
+  ([sizing rule](../kyverno/README.md#default-resources)) leaves active file cache out; VPA reads
+  the working set, file cache included, so its numbers run higher for containers that read many
+  files.
 - **Lower floors**: upstream rounds every recommendation up to 250 MB and 25m per pod, which
   would put each small container at the floor. Set to 16 MB and 10m.
 - **History in checkpoints, not Prometheus.** The recommender keeps its history in
@@ -32,8 +33,8 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
   UID.
 - **Logs at `-v=0`**: errors, warnings and plain info. From `1` on (the chart sets `4`) it logs
   ~23 lines a minute removing empty aggregates (`V(1)` in 1.8.1), about 33,000 a day into Loki.
-- **Memory 80Mi / 128Mi** (upstream requests 500Mi for large clusters): real-memory p95 75 MiB,
-  peak 83 MiB over 2026-11-16..30.
+- **Memory from our own measurement** (`resources` in [`values.yaml`](values.yaml), the
+  derivation beside it): upstream's request is sized for large clusters.
 - **No finalizer**: the chart brings the CRDs `verticalpodautoscalers` and
   `verticalpodautoscalercheckpoints`, and deleting them would delete every VPA object. The chart
   also marks them `helm.sh/resource-policy: keep`.

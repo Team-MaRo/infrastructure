@@ -17,13 +17,15 @@ root); built 2026-11-19, before its first consumer, so it runs and is measured f
 - **A 10 GiB Hetzner Volume** (`hcloud-volumes`, `Retain`), PriorityClass `stateful-core`. No
   backups: messages are work in transit, and the definitions (vhosts, users, permissions) live in
   Git as the apps' topology objects - a lost volume costs the messages waiting at that moment.
-- **Memory 224Mi / 576Mi** (measured 2026-11-19 in a local kind cluster: working set 206-216 MiB,
-  cgroup peak 445 MiB with file cache), the memory watermark at 384 MiB - above it RabbitMQ blocks
-  publishers rather than being OOM-killed - and 512 MB free disk before it blocks publishers:
-  stopping while there is room left keeps its own writes and paging memory to disk working (the
-  limit at least the memory watermark, as RabbitMQ advises); a full disk would crash it instead.
-  Consumers keep working through either alarm, and it clears by itself. Re-sized by the rule
-  once prod has a week of data.
+- **Memory and its two alarms** (`resources` and `additionalConfig` in
+  [`rabbitmq-cluster.yaml`](rabbitmq-cluster.yaml), the figures and their derivation beside
+  them): the memory watermark sits below the limit, so RabbitMQ blocks publishers rather than
+  being OOM-killed, and a free-disk threshold blocks them before the volume is full: stopping
+  while there is room left keeps its own writes and paging memory to disk working (the threshold
+  at least the memory watermark, as RabbitMQ advises); a full disk would crash it instead.
+  Consumers keep working through either alarm, and it clears by itself. The first figures were
+  measured in a local kind cluster; re-sized by the
+  [sizing rule](../kyverno/README.md#default-resources) once prod has a week of data.
 - **Restricted Pod Security** through `override.statefulSet`: the pod gets `runAsNonRoot` and the
   seccomp profile, both containers no privilege escalation and no capabilities - the operator
   leaves them out. Tested under an enforcing namespace in kind.

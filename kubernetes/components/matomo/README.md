@@ -21,9 +21,9 @@ since every site's visitors call them. It replaces Google Analytics on the WordP
   differs from Matomo's `global.ini.php`; `prepare.sh` writes `config.ini.php` at every start with
   only the database password, the salt and the SMTP password. See "What the UI may change".
 - **One replica**, `matomo:5-fpm` and nginx on floating tags rolled out by Keel; the secrets restart
-  the pod through Reloader. php-fpm 160Mi request (real-memory p95 159 MiB; working set p95 227 MiB,
-  peak 291 MiB over 2026-10-23..11-02) / 1Gi limit at a 512M PHP limit; nginx on the namespace's
-  defaults.
+  the pod through Reloader. php-fpm's memory (`resources` in [`deployment.yaml`](deployment.yaml),
+  the derivation beside it) leaves room for PHP's own limit (`PHP_MEMORY_LIMIT`) beside the idle
+  workers; nginx on the namespace's defaults.
 - **The job** `matomo/php-fpm` (`pod-monitor.yaml`) brings the php-fpm alerts and dashboard of
   kube-prometheus-stack; Gatus checks `/matomo.php`.
 
@@ -355,9 +355,10 @@ without it, guessing the country from the browser's language. To fill the bucket
 ## Archiving
 
 The CronJob `archive` runs `core:archive` every hour at :05 in a pod of its own (`prepare.sh
-archive`: code and configuration only), with a 1G PHP limit (Matomo asks for 768M when
-archiving). Reports of today appear within the hour. A failed run raises `KubeJobFailed`; the
-next run catches up.
+archive`: code and configuration only), with PHP's memory limit raised to what Matomo asks for
+when archiving (`PHP_MEMORY_LIMIT` and `resources` in
+[`cronjob-archive.yaml`](cronjob-archive.yaml), the reasons beside them). Reports of the current
+day appear within the hour. A failed run raises `KubeJobFailed`; the next run catches up.
 
 The official image has no `ps`, so Matomo cannot run archiving as parallel processes of its own
 (system check "Cron einrichten - Prozesse via CLI steuern: nicht unterstützt", optional) and
@@ -379,9 +380,10 @@ parallel processes (many sites, long runs), the way is an image of our own with 
   (plugins.matomo.org) and logs which one. Ranges are read as npm reads them: `~X.Y.Z` and `~X.Y`
   take patches, `~X` minors; `^X.Y.Z` (or `^X.Y`, `^X`) minors and patches, below 1.0.0 only what
   the first non-zero part allows; anything else stops the start.
-  **RebelOIDC** is on `~5.2.0`: a minor can change its security checks and settings (5.2.0 did),
-  so the next minor is a deliberate change of the range, after reading its changelog against
-  "Login through Zitadel". **GoogleAnalyticsImporter** is on `^5.2.4`: 6.x needs Matomo 6. Both
+  Each range is in [`prepare.sh`](prepare.sh). **RebelOIDC** takes patches only: a minor can
+  change its security checks and settings (5.2.0 did), so the next minor is a deliberate change of
+  the range, after reading its changelog against "Login through Zitadel".
+  **GoogleAnalyticsImporter** takes minors within 5.x: 6.x needs Matomo 6. Both
   downloads from the Marketplace retry for five minutes (every 30 s), since it sometimes answers
   503 for a while - on 2026-11-30 that failed an archive run whose retries were over in seven
   seconds. If it still cannot be reached (log: "the Marketplace did not answer") or has no version

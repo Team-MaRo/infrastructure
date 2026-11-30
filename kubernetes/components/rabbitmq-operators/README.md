@@ -6,9 +6,13 @@ The two operators behind the shared RabbitMQ broker, deployed by the Application
 `rabbitmq-operators` (`kubernetes/clusters/prod/rabbitmq-operators.yaml`) into
 `rabbitmq-system`:
 
-- **Cluster Operator** (`cluster-operator/`, v2.23.3): runs the broker from a `RabbitmqCluster`
+The version of each is the release manifest pinned in its `kustomization.yaml`
+([`cluster-operator/`](cluster-operator/kustomization.yaml),
+[`topology-operator/`](topology-operator/kustomization.yaml)).
+
+- **Cluster Operator** (`cluster-operator/`): runs the broker from a `RabbitmqCluster`
   object as a StatefulSet. The broker itself is `kubernetes/components/rabbitmq`.
-- **Messaging Topology Operator** (`topology-operator/`, v1.20.6): turns `Vhost`, `User`,
+- **Messaging Topology Operator** (`topology-operator/`): turns `Vhost`, `User`,
   `Permission`, `Policy` and similar objects into the broker's definitions, so every app's vhost
   and user live in Git, in the app's own component. Its webhook certificate comes from
   cert-manager (the `-with-certmanager` manifest).
@@ -26,12 +30,12 @@ The two operators behind the shared RabbitMQ broker, deployed by the Application
   CA there as ConfigMap `rabbitmq-ca`, and `patches/topology-operator-ca.yaml` mounts it and adds
   its directory to Go's `SSL_CERT_DIR`. The volume is optional, so the operator starts before the
   ConfigMap exists. Tested in kind 2026-11-19: Vhost, User and Permission became Ready over HTTPS.
-- **Resources** (`patches/resources.yaml`, both operators): no CPU limit (they throttle an idle
-  node) and the cluster's default request of 50m instead of upstream's 200m and 300m; memory
-  **32Mi / 64Mi** instead of upstream's 500Mi / 500Mi and 128Mi / 512Mi, which would have
-  reserved most of the room a drained `prod-01` needs. Over 2026-11-16..30 on prod: real-memory
-  p95 28 MiB (Cluster Operator) and 26 MiB (topology operator), peak 39 and 30 MiB; the limit is
-  the larger peak ÷ 0.8.
+- **Resources** ([`patches/resources.yaml`](patches/resources.yaml), both operators): no CPU
+  limit (they throttle an idle node) and the cluster's default CPU request
+  ([`kyverno/default-resources.yaml`](../kyverno/default-resources.yaml)); memory by the
+  cluster's rule ([`kyverno/README.md`](../kyverno/README.md#default-resources)) instead of
+  upstream's far larger requests, which would have reserved most of the room a drained `prod-01`
+  needs. The values, upstream's and the measurement are in the patch.
 - **No Application finalizer**: the app brings 14 CRDs, and deleting a CRD deletes every object of
   its kind - the broker and every app's definitions.
 
@@ -44,5 +48,5 @@ Bump the version in the operator's `kustomization.yaml` after reading its releas
   StatefulSet it generates (its release notes say so). To choose the moment, pause the broker's
   reconciliation first (`rabbitmq.com/pauseReconciliation: "true"` on the `RabbitmqCluster`),
   upgrade, then remove the label at a quiet time.
-- **The Cluster Operator's default broker image lags** (v2.23.3 defaults to RabbitMQ 4.3.4); the
+- **The Cluster Operator's default broker image lags** behind RabbitMQ's releases; the
   broker's image is set in `kubernetes/components/rabbitmq`, independent of the operator.
