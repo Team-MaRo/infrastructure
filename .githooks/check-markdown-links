@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# Fails when a relative Markdown link in a staged .md file points at a path, or a heading, that
+# the commit will not have (docs/adr/0001-one-fact-one-home.md). Files, targets and headings are
+# all read from the index, so a staged rename is judged as it will be committed. A commit that
+# deletes or renames a file, or is run with --all, checks every .md file in the index, since
+# links to the old path can be in files the commit does not touch.
+set -euo pipefail
+
+if [ "${1:-}" = --all ] || [ -n "$(git diff --cached --name-only --diff-filter=DR)" ]; then
+  files=$(git ls-files -- '*.md')
+else
+  files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.md')
+fi
+[ -n "$files" ] || exit 0
+
+printf '%s\n' "$files" | awk '
+function shq(s) { gsub(/\047/, "\047\\\047\047", s); return "\047" s "\047" }
+
+function urldecode(s,    out, i, c, hex) {
+  out = ""
+  for (i = 1; i <= length(s); i++) {
+    c = substr(s, i, 1)
+    if (c == "%" && substr(s, i + 1, 2) ~ /^[0-9A-Fa-f][0-9A-Fa-f]$/) {
+      hex = toupper(substr(s, i + 1, 2))
+      out = out sprintf("%c", index("0123456789ABCDEF", substr(hex, 1, 1)) * 16 \
+                              + index("0123456789ABCDEF", substr(hex, 2, 1)) - 17)
+      i += 2
+    } else {
+      out = out c
+    }
+  }
+  return out
+}
+
+# Collapses "." and ".." segments; "" when the path climbs above the repository root.
+function normalize(p,    n, parts, out, depth, i) {
+  n = split(p, parts, "/")
+  depth = 0
+  for (i = 1; i <= n; i++) {
+    if (parts[i] == "" || parts[i] == ".") continue
+    if (parts[i] == "..") { if (depth == 0) return ""; depth--; continue }
+    out[++depth] = parts[i]
+  }
+  p = ""
+  for (i = 1; i <= depth; i++) p = p (i > 1 ? "/" : "") out[i]
+  return p
+}
+
+# Strips inline code; fences are tracked by the caller.
+function strip_code(s) {
+  gsub(/``([^`]|`[^`])*``/, "", s)
+  gsub(/`[^`]*`/, "", s)
+  return s
+}
+
+# GitHub: lowercase, punctuation other than - and _ dropped, each space a hyphen.
+function slug(s,    t) {
+  while (match(s, /!?\[[^]]*\]\([^)]*\)/)) {
+    t = substr(s, RSTART, RLENGTH)
+    sub(/^!?\[/, "", t); sub(/\]\(.*$/, "", t)
+    s = substr(s, 1, RSTART - 1) t substr(s, RSTART + RLENGTH)
+  }
+  s = tolower(s)
+  gsub(/<[^>]*>/, "", s)
+  gsub(/[!-,.\/:-@[\\\]^`{-~]/, "", s)
+  gsub(/–|—|’|‘|“|”|…|→|←/, "", s)
+  gsub(/ /, "-", s)
+  return s
+}
+
+# Loads the headings of a staged file into anchors[path, slug] once.
+function load_anchors(path,    cmd, line, fence, base, s, seen) {
+  if (path in loaded) return
+  loaded[path] = 1
+  cmd = "git cat-file blob " shq(":" path)
+  fence = 0
+  while ((cmd | getline line) > 0) {
+    if (line ~ /^[ \t]*(```|~~~)/) { fence = !fence; continue }
+    if (fence) continue
+    while (match(line, /<a[ \t]+(id|name)="[^"]+"/)) {
+      s = substr(line, RSTART, RLENGTH)
+      sub(/^[^"]*"/, "", s); sub(/"$/, "", s)
+      anchors[path, s] = 1
+      line = substr(line, RSTART + RLENGTH)
+    }
+    if (line !~ /^#{1,6}[ \t]/) continue
+    sub(/^#+[ \t]+/, "", line)
+    sub(/[ \t]+#+[ \t]*$/, "", line)
+    sub(/[ \t]+$/, "", line)
+    base = slug(line)
+    s = base
+    if (base in seen) s = base "-" seen[base]
+    seen[base]++
+    anchors[path, s] = 1
+  }
+  close(cmd)
+}
+
+function fail(file, lineno, target, why) {
+  printf "%s:%d: %s (%s)\n", file, lineno, target, why > "/dev/stderr"
+  failed = 1
+}
+
+function check(file, dir, lineno, raw,    target, anchor, path, h) {
+  target = raw
+  sub(/^[ \t]+/, "", target)
+  sub(/[ \t].*$/, "", target)
+  if (target == "" || target == "link" || target ~ /[<>]/) return
+  if (target ~ /^[A-Za-z][A-Za-z0-9+.-]*:/ || target ~ /^\/\//) return
+  anchor = ""
+  if ((h = index(target, "#")) > 0) {
+    anchor = urldecode(substr(target, h + 1))
+    target = substr(target, 1, h - 1)
+  }
+  sub(/\?.*$/, "", target)
+  if (target == "") {
+    path = file
+  } else {
+    path = normalize((target ~ /^\// ? "" : dir) urldecode(target))
+    if (path == "" || !((path in exists) || (path in dirs))) {
+      fail(file, lineno, raw, "no such file in the index")
+      return
+    }
+  }
+  if (anchor == "" || path !~ /\.md$/) return
+  load_anchors(path)
+  if (!((path, tolower(anchor)) in anchors) && !((path, anchor) in anchors))
+    fail(file, lineno, raw, "no heading with this anchor")
+}
+
+BEGIN {
+  while (("git ls-files" | getline p) > 0) {
+    exists[p] = 1
+    while (sub(/\/[^\/]*$/, "", p)) dirs[p] = 1
+  }
+  close("git ls-files")
+}
+
+{
+  file = $0
+  dir = file
+  if (!sub(/\/[^\/]*$/, "/", dir)) dir = ""
+  cmd = "git show " shq(":" file)
+  fence = 0
+  lineno = 0
+  while ((cmd | getline line) > 0) {
+    lineno++
+    if (line ~ /^[ \t]*(```|~~~)/) { fence = !fence; continue }
+    if (fence) continue
+    line = strip_code(line)
+    while (match(line, /\]\([^)]*\)/)) {
+      check(file, dir, lineno, substr(line, RSTART + 2, RLENGTH - 3))
+      line = substr(line, RSTART + RLENGTH)
+    }
+  }
+  close(cmd)
+}
+
+END { exit failed }
+'

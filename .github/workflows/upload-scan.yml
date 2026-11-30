@@ -1,6 +1,6 @@
 ---
 # The upload-scan plugin's tests, compiled and under the Go interpreter of Traefik 3.7 (Yaegi), on
-# every push and pull request that touches it - the same paths and runs as .githooks/pre-commit,
+# every push and pull request that touches it - the same paths and runs as .githooks/test-upload-scan,
 # which only runs where it is enabled (kubernetes/components/traefik/README.md, "Upload scan").
 name: upload-scan
 

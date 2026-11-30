@@ -24,7 +24,7 @@ On each k3s upgrade compare its tag
 (`kubectl --context d3strukt0r-prod-admin -n kube-system get helmchart traefik -o jsonpath='{.spec.valuesContent}'`)
 and remove the override once k3s's is at least as new; until then it also holds back k3s's.
 Every Traefik version change also moves the Yaegi pin of the plugin tests to the version in that
-Traefik's `go.mod` (`.githooks/pre-commit`, `.github/workflows/upload-scan.yml`,
+Traefik's `go.mod` (`.githooks/test-upload-scan`, `.github/workflows/upload-scan.yml`,
 `compare/run.sh`; "Upload scan").
 
 ## Why the host network
@@ -425,7 +425,7 @@ which PHP does not store as files. Repeat it after every change to how the plugi
 bodies - it runs the plugin in report mode, so every body reaches PHP:
 `plugins/upload-scan/compare/run.sh` ([`compare/README.md`](plugins/upload-scan/compare/README.md)).
 
-The repo's pre-commit hook (`.githooks/pre-commit`) runs both on the staged versions whenever a
+The repo's pre-commit hook (`.githooks/test-upload-scan`) runs both on the staged versions whenever a
 commit touches the plugin, `helmchartconfig.yaml`, `kustomization.yaml` or the Middleware's file
 in `charts/cloudflare-only` (a test hands its settings to the plugin), so neither the source
 hash, a half-staged plugin nor a setting the plugin refuses goes in unnoticed; a clone turns it

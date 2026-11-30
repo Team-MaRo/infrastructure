@@ -55,8 +55,18 @@ instead of maintaining them, and needs no tooling beyond a link check.
   non-numeric reason or a runbook changes.
 - Good, because copies can no longer disagree.
 - Bad, because a document read on its own says less: the details are a link away.
-- Bad, because a renamed file or heading breaks links - which the planned check under "More
-  Information" is meant to catch.
+- Bad, because a renamed file or heading breaks links - which the link check under
+  "Confirmation" catches before the commit.
+
+### Confirmation
+
+The pre-commit hook runs [`check-markdown-links`](../../.githooks/check-markdown-links), which
+refuses a commit when a relative link in a staged `.md` file points at a file, or a heading
+anchor, that the commit will not have. It reads everything from the index, so a staged rename is
+judged as it will be committed; a commit that deletes or renames a file checks every `.md` file,
+and `--all` does so by hand. A heading renamed in one file is caught only when a file linking it
+is checked too. Links inside code are skipped, and so are placeholders (a target with `<`/`>`,
+or the bare word `link`).
 
 ## Pros and Cons of the Options
 
@@ -75,6 +85,3 @@ instead of maintaining them, and needs no tooling beyond a link check.
 The clean-up of the existing copies follows this record, after the other records exist so the
 READMEs can link them. How the documentation is arranged - one overview and the same headings in
 every README - is a decision of its own: [0089](0089-documentation-arranged-by-arc42.md).
-
-Planned: a pre-commit check in `.githooks/` that fails on a relative Markdown link whose target
-does not exist (not built on 2026-11-30).
