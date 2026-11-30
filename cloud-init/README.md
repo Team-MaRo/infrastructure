@@ -1,5 +1,7 @@
 # cloud-init
 
+## Purpose
+
 Node bootstrap, fetched over HTTPS at first boot rather than embedded in the server. The
 `user_data` on every node in `../tofu/hcloud` is just this two-line `#include`:
 
@@ -7,6 +9,8 @@ Node bootstrap, fetched over HTTPS at first boot rather than embedded in the ser
 #include
 https://raw.githubusercontent.com/Team-MaRo/infrastructure/refs/heads/master/cloud-init/node.yaml
 ```
+
+## Design
 
 Two consequences of that indirection:
 
@@ -18,7 +22,7 @@ Two consequences of that indirection:
 Because the URL points at `master`, a rebuilt node picks up whatever is on that branch at
 the time, not whatever existed when the node was first created.
 
-## What `node.yaml` does
+### What `node.yaml` does
 
 - Creates the `d3strukt0r` user with NOPASSWD sudo and one SSH key, disables the root
   account, and turns off password authentication.
@@ -33,7 +37,7 @@ the time, not whatever existed when the node was first created.
   Nodes created before the rename have the same content as `99-k3s.conf`.
 - Reboots once when it is done.
 
-## Why `k3s.yaml` still exists
+### Why `k3s.yaml` still exists
 
 It is a two-line forwarder to `node.yaml`, from when the file carried the distribution's
 name. The servers created before the rename, `prod-01..03`, reference the old URL in their
@@ -49,12 +53,21 @@ cloud-init fetched `k3s.yaml`, then `node.yaml`, and finished without errors - u
 hardening, fail2ban, forwarding and the one reboot all in place, about 1.5 minutes after
 creation.
 
-## Waiting for a new node
+Delete it once none of those three servers exists any more.
+
+## Decisions
+
+- [0005](../docs/adr/0005-layers-tofu-cloud-init-ansible-argo-cd.md) Which tool owns which part
+  of the system: OpenTofu, cloud-init, Ansible and Argo CD as one-way layers
+- [0038](../docs/adr/0038-cloud-init-from-git.md) Changing a node's bootstrap when Hetzner's
+  `user_data` is immutable: an `#include` of a file in git
+
+## Runbooks
+
+### Waiting for a new node
 
 Never wait for a new node by trying to log in again and again: fail2ban is running before the
 `d3strukt0r` user exists, and three failed logins ban the address for an hour (`maxretry = 3`,
 `bantime = 1h`) - the first test above locked itself out that way. Watch only whether port 22
 answers (`nc -z <ip> 22`): it opens, closes for the final reboot, and opens again; log in
 after that.
-
-Delete it once none of those three servers exists any more.

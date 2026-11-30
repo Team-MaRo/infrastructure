@@ -1,9 +1,13 @@
 # kernel_modules
 
+## Purpose
+
 Kernel modules the nodes never load, listed in `kernel_modules_blocked`
 (`defaults/main.yml`). The role writes `/etc/modprobe.d/ansible-blocked.conf` with, per
 module, `install <module> /bin/false` (every load fails, also as another module's dependency)
 and `blacklist <module>` (no load through an alias), and unloads a module that is loaded.
+
+## Design
 
 - **`sctp`** (since 2026-11-19). nginx2root (xint.io, 2026-11-18) chains code execution in an
   nginx worker with an unpatched use-after-free in the kernel's SCTP code (present since Linux
@@ -18,7 +22,9 @@ This only stops a module from **loading**: code built into the kernel is unaffec
 cloud kernel builds SCTP as a module (`/lib/modules/<version>/kernel/net/sctp/sctp.ko.xz`),
 so the line works here; check the same before adding another module.
 
-## Running it
+## Runbooks
+
+### Running it
 
 Tagged `kernel_modules`:
 

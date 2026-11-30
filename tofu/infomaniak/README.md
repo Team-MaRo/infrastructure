@@ -1,13 +1,36 @@
 # infomaniak
 
+## Purpose
+
 Nine domains registered at Infomaniak, all delegated to Cloudflare. Infomaniak is
 registrar only, so nothing about them is *managed* from here - `infomaniak/domains.tf`
 declares the expected nameservers and DNSSEC state, and every `tofu plan` checks them
 against the TLD registry and warns on drift.
 
+## Context
+
 Shared rules, credentials and the state backend are in [`../README.md`](../README.md).
 
-## Domains: verified against DNS, corrected through the API
+### Owners' zones have no delegation check, on purpose
+
+The `ns_delegation` check in `tofu/infomaniak` covers exactly the domains registered at
+Infomaniak (`local.domains` is specifically that set). Further zones live in the Cloudflare
+accounts - `wundexpertinplus.com`, `wundexpertinplus.ch` and `wundexpertin-bl.ch` (registered
+at GoDaddy) and `arepazo.ch` (an unidentified `.ch` registrar), the list in
+[`../cloudflare/README.md`](../cloudflare/README.md) - but those domains are registered and
+managed by their owners, and this repo's admin has no access at their registrars. A check could only warn,
+never correct, so there deliberately is none: whether they point at Cloudflare is the
+owners' concern. If one moves away, its zone and records in `tofu/cloudflare` are what to
+clean up.
+
+### Not managed here
+
+Registrar contacts, transfers and renewals are out of scope, as is domain expiry monitoring
+(readable via `expires_at`, but it needs a bearer token).
+
+## Design
+
+### Domains: verified against DNS, corrected through the API
 
 Nine domains are registered at Infomaniak and delegated to Cloudflare; Infomaniak is
 registrar only. `tofu/infomaniak/domains.tf` declares the expected delegation and DNSSEC state,
@@ -66,30 +89,24 @@ provider cannot do it, a `terracurl_request` issues the `PUT` directly:
 Registry NS changes take time to propagate, so a plan run shortly after a correction
 may still see the old delegation and re-issue the PUT. It is idempotent.
 
+## Decisions
+
+- [0044](../../docs/adr/0044-domains-registrar-and-dns.md) Domains and DNS as code across a
+  registrar without a readable API: registrar checked, zones in OpenTofu per account
+- [0065](../../docs/adr/0065-independent-tofu-modules.md) One failing provider blocking every
+  plan: one OpenTofu root module and state key per provider
+
+## Risks
+
 `devops-rob/terracurl` is third-party and the OpenTofu registry holds no GPG key for
 it, so `tofu init` reports "Signature validation was skipped". Its hash is pinned in
 `.terraform.lock.hcl`, which catches later tampering, but the first download was not
 signature-verified - and this is the provider the API token is handed to. That is the
 trade-off taken against doing the PUT from a plain script.
 
-## Owners' zones have no delegation check, on purpose
+## Runbooks
 
-The `ns_delegation` check in `tofu/infomaniak` covers exactly the domains registered at
-Infomaniak (`local.domains` is specifically that set). Further zones live in the Cloudflare
-accounts - `wundexpertinplus.com`, `wundexpertinplus.ch` and `wundexpertin-bl.ch` (registered
-at GoDaddy) and `arepazo.ch` (an unidentified `.ch` registrar), the list in
-[`../cloudflare/README.md`](../cloudflare/README.md) - but those domains are registered and
-managed by their owners, and this repo's admin has no access at their registrars. A check could only warn,
-never correct, so there deliberately is none: whether they point at Cloudflare is the
-owners' concern. If one moves away, its zone and records in `tofu/cloudflare` are what to
-clean up.
-
-## Not managed here
-
-Registrar contacts, transfers and renewals are out of scope, as is domain expiry monitoring
-(readable via `expires_at`, but it needs a bearer token).
-
-## Running it
+### Running it
 
 Correcting drift needs an Infomaniak API token, created at
 <https://manager.infomaniak.com/v3/ng/profile/user/token/list> with scopes

@@ -1,5 +1,7 @@
 # objectstorage
 
+## Purpose
+
 Buckets and bucket policies, through the `aminueza/minio` provider - the one Hetzner's
 own docs use.
 
@@ -21,9 +23,18 @@ own docs use.
 | `d3strukt0r-prod-clamav` | bucket, lifecycle, policy | only clamd's key and the admin key; only the admin key may change the bucket. The last good virus signatures, so clamd starts without ClamAV's mirror ([`kubernetes/components/clamav`](../../kubernetes/components/clamav/README.md)) |
 | `d3strukt0r-prod-zot` | bucket, versioning (old versions kept 14 days), lifecycle, policy | only the registry zot's key and the admin key; only the admin key may change the bucket or delete an old version. Versioned so a layer deleted by zot's garbage collection, a bug or a mistake can be restored: a rebuilt image gets a new digest |
 
+## Context
+
 Shared rules, credentials and the state backend are in [`../README.md`](../README.md).
 
-## Every key reaches every bucket
+### Not managed here
+
+The Object Storage keys - no provider has a resource for them, so they and their console
+labels live only in the Hetzner console.
+
+## Design
+
+### Every key reaches every bucket
 
 Hetzner S3 keys are valid for every bucket in the project, with every permission. The only
 way to scope one is a bucket policy, so `tofu/objectstorage` writes every policy as
@@ -192,7 +203,7 @@ below). **Whether Hetzner expires current objects depends on versioning**, both 
   the bucket): Gatus fetches it through the site's uploads proxy every 5 minutes
   ([`../../kubernetes/components/gatus/README.md`](../../kubernetes/components/gatus/README.md)).
   WordPress does not know it; deleting it turns the site's uploads check red.
-- **`d3strukt0r-prod-matomo`: Matomo's files that outlive its pod** - today the DB-IP city
+- **`d3strukt0r-prod-matomo`: Matomo's files that outlive its pod** - the DB-IP city
   database, which Matomo's monthly GeoIP job uploads and every pod start copies into Matomo
   (kubernetes/components/matomo). One key, `prod matomo` (1Password
   [`Hetzner | S3 | prod matomo`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=4vhpkhsjy4meb3pqhgvhu2zsge&h=my.1password.com), OpenBao `secret/matomo-s3`), reads and writes; only the admin key changes the
@@ -213,12 +224,16 @@ below). **Whether Hetzner expires current objects depends on versioning**, both 
   created or its `acl` changes. Never set `acl` on these buckets - the policy resource owns
   the policy.
 
-## Not managed here
+## Decisions
 
-The Object Storage keys - no provider has a resource for them, so they and their console
-labels live only in the Hetzner console.
+- [0018](../../docs/adr/0018-backups-versioned-crosswise.md) Backups against losing the provider:
+  versioned, always deletable, crosswise between Hetzner and home
+- [0047](../../docs/adr/0047-object-storage-buckets.md) S3 keys valid for every bucket: one bucket
+  per purpose, each key confined by bucket policy
 
-## Running it
+## Runbooks
+
+### Running it
 
 Needs `project_id`, `etcd_access_key_id`, `loki_access_key_id`, `tempo_access_key_id`,
 `mariadb_backups_access_key_id`, `postgres_backups_access_key_id`,
@@ -241,7 +256,7 @@ tofu init
 tofu plan
 ```
 
-## A wrong principal is a lockout
+### A wrong principal is a lockout
 
 A policy that denies `s3:*` to everyone but `arn:aws:iam:::user/p<project_id>:<access_key>`
 also denies it to the admin key if that string is off by one character - including

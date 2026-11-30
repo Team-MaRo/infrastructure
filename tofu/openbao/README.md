@@ -1,14 +1,20 @@
 # openbao
 
+## Purpose
+
 OpenBao's own configuration - what the Helm values in `kubernetes/components/openbao/` do
 not cover: the KV v2 secrets engine at `secret/`, Kubernetes auth, and the policy and role
 External Secrets logs in with. Uses HashiCorp's `vault` provider; OpenBao keeps Vault's API.
 How OpenBao itself runs on the cluster is in
 [`kubernetes/components/openbao/README.md`](../../kubernetes/components/openbao/README.md).
 
+## Context
+
 Shared rules, credentials and the state backend are in [`../README.md`](../README.md).
 
-## What the module configures
+## Design
+
+### What the module configures
 
 - **Its configuration is `tofu/openbao`**: the KV v2 engine `secret/`, Kubernetes auth, and
   the `external-secrets` policy and role, and the OIDC login (below). It reaches OpenBao at its
@@ -36,7 +42,18 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   `oidc_client_secret_wo`, so it is in no state and no tfvars. Write-only values are only sent
   when `oidc_client_secret_wo_version` changes - bump it after a rotation.
 
-## Running it
+## Decisions
+
+- [0013](../../docs/adr/0013-secrets-in-openbao.md) Secrets in a public GitOps repository: OpenBao
+  with External Secrets instead of encrypted values in git
+- [0014](../../docs/adr/0014-zitadel-single-sign-on.md) One login for every tool: Zitadel instead
+  of Keycloak, Authentik or Authelia
+- [0051](../../docs/adr/0051-openbao-single-replica.md) Running OpenBao on a small cluster: one
+  replica, a static seal key, snapshots
+
+## Runbooks
+
+### Running it
 
 **Day to day**, log in through Zitadel first; the provider takes that token from
 `~/.vault-token` and reaches OpenBao at its public address:
@@ -70,7 +87,7 @@ tofu apply
 The root token stays valid in 1Password as the break-glass login. Were it ever lost, the recovery
 keys in the same item (reusable, 3 of 5) create a new one: `bao operator generate-root`.
 
-## Putting secret values in
+### Putting secret values in
 
 **Secret values never go through this module.** Anything OpenTofu writes lands in its state,
 so values are put in by hand:
@@ -109,7 +126,7 @@ jq -n --arg a "$(op item get '<item>' --account my.1password.com --vault Private
 API tokens and access keys have a fixed format without `@`, so the plain `key=value` form
 stays fine for them.
 
-## The OIDC login's client secret
+### The OIDC login's client secret
 
 **The OIDC login** (`oidc.tf`) needs `secret/openbao-oidc` before its first apply: the client
 secret of the Zitadel app `OpenBao` (`tofu/zitadel/apps_openbao.tf`), regenerated in the console
