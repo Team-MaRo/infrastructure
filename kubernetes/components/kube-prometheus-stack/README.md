@@ -23,10 +23,10 @@ port-forwards stay the break-glass way in. Their per-visitor rate limit is raise
 default to 50 a second with bursts of 300 (`kustomization.yaml`): Grafana sends every panel's
 query at once - a heavy session (2026-11-17) had up to 118 requests in a second, 102 of them
 within 100 ms - and the default refused dashboards and Drilldown views
-([`../../charts/cloudflare-only/README.md`](../../charts/cloudflare-only/README.md), "Raising
-the limit for one app"). The status page and alerting heartbeat is
-[Gatus](../gatus/README.md), the logs are [Loki](../loki/README.md) and
-[Alloy](../alloy/README.md), the traces [Tempo](../tempo/README.md).
+([`../../charts/cloudflare-only/README.md`, "Raising
+the limit for one app"](../../charts/cloudflare-only/README.md#raising-the-limit-for-one-app)). The
+status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
+[Loki](../loki/README.md) and [Alloy](../alloy/README.md), the traces [Tempo](../tempo/README.md).
 
 ## Remote write and who may reach Prometheus
 
@@ -190,9 +190,9 @@ The operator does not resize an existing volume. Grow the volume before pushing 
   exports it: mariadb-operator, CloudNativePG, External Secrets, trust-manager, Argo CD (and the
   API server). Normal passes take seconds, at most 17 s over 2026-10-23..11-02; mariadb-operator
   hung for about 3.3 hours at a time from 2026-10-29 until its restart on 2026-11-02
-  ([`../mariadb-operator/README.md`](../mariadb-operator/README.md) "The operator is stuck").
-  Not covered, since they do not export it: Kyverno, cert-manager, the Prometheus operator,
-  KubeElasti, Reloader and Keel.
+  ([`../mariadb-operator/README.md`, "The operator is
+  stuck"](../mariadb-operator/README.md#the-operator-is-stuck)). Not covered, since they do not
+  export it: Kyverno, cert-manager, the Prometheus operator, KubeElasti, Reloader and Keel.
 - **"Failed to send" leaves out the heartbeat** (`rules.yaml`, 2026-11-17): the chart's
   `AlertmanagerFailedToSendAlerts` and `AlertmanagerClusterFailedToSendAlerts` are switched off
   and replaced by copies with `receiver_name!="watchdog"` (the label comes from Alertmanager's
@@ -352,8 +352,8 @@ then `http://localhost:3000` (break-glass: user `admin`, password in 1Password [
 Prometheus collects metrics for 30 days, Grafana shows them, and Alertmanager sends alerts to
 the phone through the ntfy topic from [Gatus](../gatus/README.md) - `critical` at priority 5,
 `warning` at 3, `info` only in Grafana. It needs, before its first sync, `secret/ntfy` and
-`secret/gatus` (see "Before the first sync" in [Gatus](../gatus/README.md)) and Grafana's admin
-password:
+`secret/gatus` (see "Before the first sync" in [Gatus](../gatus/README.md#before-the-first-sync))
+and Grafana's admin password:
 
 1. Create a password item [`Grafana | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=25tqaghtajnc3efoop2ve6jfze&h=my.1password.com) in 1Password (username `admin`).
 2. With the port-forward to OpenBao open:
@@ -367,7 +367,7 @@ password:
 
    JSON on stdin rather than `key=value`: a generated password may start with `@`, and a
    failed lookup would otherwise store an empty value (see "Putting secret values in" in
-   [`tofu/openbao/README.md`](../../../tofu/openbao/README.md)).
+   [`tofu/openbao/README.md`](../../../tofu/openbao/README.md#putting-secret-values-in)).
 
 After the first sync, the Watchdog on the status page turns green within two minutes, and
 Gatus sends a "resolved" message if it had reported it down. While Gatus is unreachable,

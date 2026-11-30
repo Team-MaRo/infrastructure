@@ -48,7 +48,7 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   only Zitadel's pods. Zitadel only calls the webhook because its deny list leaves out the
   webhook Service's address, and it checks a target against that list when the target is
   created - see "Zitadel refuses to call private addresses" in
-  [`kubernetes/components/zitadel/README.md`](../../kubernetes/components/zitadel/README.md).
+  [`kubernetes/components/zitadel/README.md`](../../kubernetes/components/zitadel/README.md#design).
 - **The provider speaks native gRPC**, which Cloudflare's proxy refuses with `403` unless the
   zone's gRPC switch (dashboard → Network → gRPC) is on - turned on for `d3strukt0r.dev` on
   2026-09-30. No provider manages that switch, so it is set by hand; the symptom of it being
@@ -59,25 +59,25 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   leave from `d3strukt0r Login <auth@d3strukt0r.dev>` through mailomat's SMTP user
   `zitadel@mailomat.d3strukt0r.dev` (`smtp.mailomat.cloud:587`): mailomat signs as
   `mailomat.d3strukt0r.dev`, which `d3strukt0r.dev`'s relaxed DMARC counts for the domain
-  ([`../cloudflare/README.md`](../cloudflare/README.md), "Sending through mailomat"); replies
-  go to addy. `tls = true` is right for 587: Zitadel tries TLS from the first byte and falls
-  back to STARTTLS when the server answers in plain text (its `channels/smtp/channel.go`);
-  `false` would never encrypt. `zitadel_email_provider_smtp`, not the deprecated
-  `zitadel_smtp_config`. **The password is write-only** (`smtp_password`, an ephemeral variable
-  from the gitignored tfvars, 1Password
+  ([`../cloudflare/README.md`, "Sending through
+  mailomat"](../cloudflare/README.md#sending-through-mailomat)); replies go to addy. `tls = true` is
+  right for 587: Zitadel tries TLS from the first byte and falls back to STARTTLS when the server
+  answers in plain text (its `channels/smtp/channel.go`); `false` would never encrypt.
+  `zitadel_email_provider_smtp`, not the deprecated `zitadel_smtp_config`. **The password is
+  write-only** (`smtp_password`, an ephemeral variable from the gitignored tfvars, 1Password
   [`Mailomat | Prod | zitadel`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=7vpv7gubslfi4qfcvhqaod42zy&h=my.1password.com),
-  an E-Mail item): the state keeps only `password_hash`, so a plan shows when it changed.
-  Zitadel stores it encrypted in its own database; nothing on the cluster needs it. To rotate:
-  "Eigenes Passwort setzen" in mailomat with a new 1Password value, the new line into the tfvars
-  (the command in `terraform.tfvars.example`, which escapes what HCL reads specially), apply.
-  The mailomat plan's 200 mails a month are shared with the websites.
+  an E-Mail item): the state keeps only `password_hash`, so a plan shows when it changed. Zitadel
+  stores it encrypted in its own database; nothing on the cluster needs it. To rotate: "Eigenes
+  Passwort setzen" in mailomat with a new 1Password value, the new line into the tfvars (the command
+  in `terraform.tfvars.example`, which escapes what HCL reads specially), apply. The mailomat plan's
+  200 mails a month are shared with the websites.
 
 ## WordPress sites
 
 Each WordPress site is a project of its own (`project_<site>.tf`), so who may log in to it is
 decided per site; the site logs in through the WordPress chart's OIDC support
-([`../../kubernetes/charts/wordpress/README.md`](../../kubernetes/charts/wordpress/README.md),
-"Login through Zitadel").
+([`../../kubernetes/charts/wordpress/README.md`,
+"Login through Zitadel"](../../kubernetes/charts/wordpress/README.md#login-through-zitadel)).
 
 - **Role check and project check on**: Zitadel refuses anyone without a role in the project, or
   whose organisation neither owns nor was granted it, before WordPress is reached. Role
@@ -87,11 +87,12 @@ decided per site; the site logs in through the WordPress chart's OIDC support
   user at the first. Changing someone's role is changing their grant here (or in the console
   for people of another organisation); it applies at their next login.
 - **A second app for Claude**, `<site>-claude`, where a site lets people edit it through Claude
-  (charts/wordpress README "Content through Claude"): native, public (`NONE`, PKCE - the
-  connector holds no secret), authorization code and refresh token, callbacks claude.ai's and
-  Claude Code's fixed `http://localhost:33418/callback`. In the site's project, so the role
-  check applies; the site checks its tokens with the first app's credentials (introspection).
-  Its client ID is an output (`<site>_claude_client_id`) and goes into the site's
+  ([`charts/wordpress` README, "Content through
+  Claude"](../../kubernetes/charts/wordpress/README.md#content-through-claude)): native, public
+  (`NONE`, PKCE - the connector holds no secret), authorization code and refresh token, callbacks
+  claude.ai's and Claude Code's fixed `http://localhost:33418/callback`. In the site's project, so
+  the role check applies; the site checks its tokens with the first app's credentials
+  (introspection). Its client ID is an output (`<site>_claude_client_id`) and goes into the site's
   `mcp.clientId`.
 - **A confidential app** (`OIDC_AUTH_METHOD_TYPE_BASIC`): the plugin has no PKCE. Its secret is
   regenerated after creation and kept in 1Password and OpenBao only, like oauth2-proxy's.
@@ -104,8 +105,9 @@ decided per site; the site logs in through the WordPress chart's OIDC support
   - **Customers register themselves**: Arepazo's own login policy allows it - and requires no
     second factor and never prompts for one, so a shopper needs no authenticator app. A policy
     applies to the whole organisation, so staff are not forced either and should set one up
-    themselves. The site's "Create an account" button sends the shopper there (charts/wordpress
-    README "Registration in Zitadel").
+    themselves. The site's "Create an account" button sends the shopper there ([`charts/wordpress`
+    README, "Registration in
+    Zitadel"](../../kubernetes/charts/wordpress/README.md#registration-in-zitadel)).
   - **Their first role**: the organisation's metadata `registration-roles`
     (`{"project": ..., "roles": ["arepazo:customer"]}`) tells the registration webhook what every
     new member gets; `registration.tf` has Zitadel call it when a user is created. Its machine

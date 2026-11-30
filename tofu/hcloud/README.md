@@ -36,10 +36,10 @@ drives `hcloud_server`, `hcloud_server_network` **and** the `for_each` import bl
 the import blocks skip). Adding a node means adding one map entry. Its `role` goes into the
 server's labels: `server` runs the control plane and etcd, `agent` is a worker, which the
 Ansible inventory groups into `prod_agents` and installs as a k3s agent - etcd stays at three
-members (see "Workers" in [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md)).
-A node's role never changes in place. Only an ingress node also needs its public IP in
-`local.prod_nodes` in `tofu/cloudflare`, the cluster's DNS entry point - a worker gets no
-record.
+members (see "Workers" in
+[`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md#workers)). A node's role never
+changes in place. Only an ingress node also needs its public IP in `local.prod_nodes` in
+`tofu/cloudflare`, the cluster's DNS entry point - a worker gets no record.
 
 - **`prod-04` is the first worker** (2026-10-07): with every node's memory reserved for k3s,
   two servers could no longer hold all pods' requests if the third failed

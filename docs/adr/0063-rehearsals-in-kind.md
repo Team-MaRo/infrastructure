@@ -9,10 +9,10 @@ decision-makers: [D3strukt0r]
 ## Context and Problem Statement
 
 Some procedures are written down but have never run: rebuilding OpenBao's configuration on a
-cluster rebuilt from scratch ([`tofu/openbao/README.md`](../../tofu/openbao/README.md),
-"Running it") is the example that prompted this. Others are tested before they
-go live: a new operator's objects, how a sidecar's reload affects open connections, a new UI's
-uploads. There is one cluster, `prod`, and nothing else to try things on.
+cluster rebuilt from scratch ([`tofu/openbao/README.md`,
+"Running it"](../../tofu/openbao/README.md#running-it)) is the example that prompted this. Others
+are tested before they go live: a new operator's objects, how a sidecar's reload affects open
+connections, a new UI's uploads. There is one cluster, `prod`, and nothing else to try things on.
 
 Where are untested procedures rehearsed and risky behaviour tried out?
 

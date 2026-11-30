@@ -41,7 +41,8 @@ login that runs on PostgreSQL without a volume.
 - PostgreSQL with verify-full; no Redis (Kutt's cannot use an ACL user); one replica.
 
 The build waits for the admin's upstream pull request to Kutt to be released
-(AGENTS.md, "Conventions"); the build plan restarts from its first step then.
+([AGENTS.md, "Conventions"](../../AGENTS.md#conventions)); the build plan restarts from its first
+step then.
 
 ### Consequences
 

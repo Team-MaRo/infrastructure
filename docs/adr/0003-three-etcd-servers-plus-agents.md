@@ -45,17 +45,20 @@ it - while keeping the bill at a hobby's size.
 - A worker is a k3s agent: kubelet, containerd and flannel, no API server and no etcd. It adds
   capacity without touching etcd's quorum and costs far less memory than a server. A Hetzner
   label `role=agent` puts a node into `prod_agents`; it must never run as a server, so etcd stays
-  at three members ([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md), "Workers").
+  at three members ([`ansible/roles/k3s/README.md`,
+  "Workers"](../../ansible/roles/k3s/README.md#workers)).
 - Only one node is restarted or upgraded at a time; the night's windows never overlap, so two
-  etcd members are never down at once (AGENTS.md, "The night's maintenance order").
+  etcd members are never down at once ([AGENTS.md, "The night's maintenance
+  order"](../../AGENTS.md#the-nights-maintenance-order)).
 
 ### Consequences
 
 - Good, because a reboot, a k3s upgrade or the loss of one server leaves the cluster working.
 - Good, because capacity grows by adding agents, without changing etcd.
 - Bad, because each server pays memory for k3s and etcd outside the pods, reserved through
-  `kubeReserved` ([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md), "Memory:
-  eviction and reservation for k3s").
+  `kubeReserved` ([`ansible/roles/k3s/README.md`, "Memory:
+  eviction and reservation for
+  k3s"](../../ansible/roles/k3s/README.md#memory-eviction-and-reservation-for-k3s)).
 - Bad, because losing two servers at once loses quorum; recovery is from an etcd snapshot
   ([`kubernetes/clusters/prod/etcd-snapshots/README.md`](../../kubernetes/clusters/prod/etcd-snapshots/README.md)).
 - Bad, because all nodes sit in one Hetzner location (nbg1); the spread placement group keeps

@@ -43,7 +43,8 @@ Chosen option: "each app's redirects in its own component, always 302" (the admi
 
 Traefik answers the redirect itself (a `redirectRegex` Middleware), so no pod is involved, with
 `cloudflare-only` first like every proxied route ([0015](0015-cloudflare-only-and-upload-scan.md)), and a certificate of its own so Cloudflare's
-SSL scan can move the zone off `flexible` ([`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md), "Decisions").
+SSL scan can move the zone off `flexible` ([`kubernetes/components/traefik/README.md`,
+"Decisions"](../../kubernetes/components/traefik/README.md#decisions)).
 
 ### Consequences
 

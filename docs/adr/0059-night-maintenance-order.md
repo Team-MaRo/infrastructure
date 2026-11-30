@@ -43,8 +43,9 @@ Chosen option: "fixed windows at night, one after the other, done by 06:00", bec
 that never overlap mean an upgrade and a reboot can never take out two etcd members at once, and
 everything that can interrupt an app happens while nobody uses it.
 
-The order (the table with the times is "The night's maintenance order" in AGENTS.md; each
-window's settings are in its owner's README):
+The order (the table with the times is ["The night's maintenance order" in
+AGENTS.md](../../AGENTS.md#the-nights-maintenance-order); each window's settings are in its owner's
+README):
 
 1. etcd snapshot (k3s's own schedule,
    [`kubernetes/clusters/prod/etcd-snapshots/README.md`](../../kubernetes/clusters/prod/etcd-snapshots/README.md)),
@@ -61,8 +62,8 @@ window's settings are in its owner's README):
 5. The descheduler moves pods back onto a node the reboots left empty
    ([`kubernetes/components/descheduler/README.md`](../../kubernetes/components/descheduler/README.md)).
 6. WordPress sites restart where a plugin or theme has a newer release in its range
-   ([`kubernetes/charts/wordpress/README.md`](../../kubernetes/charts/wordpress/README.md),
-   "Nightly updates").
+   ([`kubernetes/charts/wordpress/README.md`,
+   "Nightly updates"](../../kubernetes/charts/wordpress/README.md#nightly-updates)).
 
 A new scheduled job that touches nodes must fit between them.
 
@@ -117,7 +118,8 @@ upgrade Job leaves its node cordoned (`NodeCordonedTooLong`), and a failed desch
 
 ## More Information
 
-- AGENTS.md, "The night's maintenance order" - the table with every time
+- [AGENTS.md, "The night's maintenance order"](../../AGENTS.md#the-nights-maintenance-order) - the
+  table with every time
 - kured (Apache-2.0): https://kured.dev/docs/,
   https://github.com/kubereboot/kured
 - descheduler (Apache-2.0): https://github.com/kubernetes-sigs/descheduler

@@ -45,12 +45,13 @@ Chosen option: "OpenID Connect Generic Client, matched by `sub`, roles from Zita
 - **Customer organisations**: a customer's site gets its project granted to the customer's own
   Zitadel organisation, whose owner gives their staff their roles; customers register themselves
   into that organisation (arepazo, 2026-10-20).
-- The button names the concept, never the tool: "Single Sign-On" (AGENTS.md, "Conventions";
-  until the relabel it still reads "OpenID Connect").
+- The button names the concept, never the tool: "Single Sign-On" ([AGENTS.md,
+  "Conventions"](../../AGENTS.md#conventions); until the relabel it still reads "OpenID Connect").
 
 The settings and runbooks are in
-[`kubernetes/charts/wordpress/README.md`](../../kubernetes/charts/wordpress/README.md) ("Login
-through Zitadel") and [`tofu/zitadel/README.md`](../../tofu/zitadel/README.md).
+[`kubernetes/charts/wordpress/README.md`, "Login
+through Zitadel"](../../kubernetes/charts/wordpress/README.md#login-through-zitadel) and
+[`tofu/zitadel/README.md`](../../tofu/zitadel/README.md).
 
 ### Consequences
 

@@ -6,13 +6,14 @@ argument-hint: "[namespace|node] [--window 14d]"
 
 # Resources
 
-The cluster's sizing rule is in AGENTS.md ("Default resources come from Kyverno's LimitRange"):
-a container's memory **request** is the p95 of its real memory (working set minus active file
-cache) rounded up to 16 MiB; its **limit** is its highest *expected* working set ÷ 0.8 (x 1.25) - so that peak sits at 80 %, where `ContainerMemoryNearLimit` warns -, rounded
-up to 32 MiB - a peak the software genuinely has, never a leak or a bug, which the limit is there
-to reveal. No CPU limits anywhere. Grafana's "Memory
-sizing" dashboard shows the same rule over a chosen window; Goldilocks shows VPA's opinion. This
-skill puts both into a table here and adds an evaluation.
+The cluster's sizing rule is in [AGENTS.md](../../../AGENTS.md#kubernetes) ("Default resources come
+from Kyverno's LimitRange"): a container's memory **request** is the p95 of its real memory (working
+set minus active file cache) rounded up to 16 MiB; its **limit** is its highest *expected* working
+set ÷ 0.8 (x 1.25) - so that peak sits at 80 %, where `ContainerMemoryNearLimit` warns -, rounded up
+to 32 MiB - a peak the software genuinely has, never a leak or a bug, which the limit is there to
+reveal. No CPU limits anywhere. Grafana's "Memory sizing" dashboard shows the same rule over a
+chosen window; Goldilocks shows VPA's opinion. This skill puts both into a table here and adds an
+evaluation.
 
 ## Run
 
@@ -46,7 +47,7 @@ say so in the evaluation and prefer caution over lowering anything.
 |---|---|
 | REQUEST, LIMIT | set now |
 | REAL P95, WS P95, WS MAX | over the window, from the 30 s samples |
-| PEAK | the peak the limit is built on: `k` the kernel's own (`container_memory_max_usage_bytes`, cgroup memory.peak), which no scrape misses - short spikes run 10-30 % above WS MAX; `s` the sampled WS MAX where the kernel's peak sits at the limit - the need is unknown there, at least that limit ([kyverno README](../../../kubernetes/components/kyverno/README.md), "Default resources") |
+| PEAK | the peak the limit is built on: `k` the kernel's own (`container_memory_max_usage_bytes`, cgroup memory.peak), which no scrape misses - short spikes run 10-30 % above WS MAX; `s` the sampled WS MAX where the kernel's peak sits at the limit - the need is unknown there, at least that limit ([kyverno README, "Default resources"](../../../kubernetes/components/kyverno/README.md#default-resources)) |
 | RULE REQ/LIM | what the sizing rule gives - the limit from PEAK as if that peak were expected; the evaluation decides whether it is. With `s` never below the current limit; `-` for `unmeasured` |
 | VPA | VPA's target (Goldilocks' source) - a second opinion with its own formula (`kubernetes/components/vertical-pod-autoscaler/README.md`); `-` where it has none (operator-owned pods) |
 | CPU P95/MAX | cores |

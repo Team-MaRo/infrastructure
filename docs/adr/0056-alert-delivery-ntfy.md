@@ -18,7 +18,7 @@ Through which channel do alerts arrive, and how is urgent told from the rest?
 
 - Alerts must not depend on the cluster they report on.
 - Self-hostable, open source; notifications go to ntfy, email or Matrix - not Telegram, Discord
-  or Slack (AGENTS.md, "Design principles").
+  or Slack ([AGENTS.md, "Design principles"](../../AGENTS.md#design-principles)).
 - A critical alert must stand out from a warning on the phone.
 
 ## Considered Options
@@ -93,10 +93,12 @@ Declined on 2026-11-24 ("no emails") as a second channel.
   escalates to critical after a set time, the delay going into the Alertmanager config when
   built. After that: ntfy self-hosted outside the cluster, Gatus with its own
   token ([`kubernetes/components/gatus/README.md`](../../kubernetes/components/gatus/README.md)).
-- [`kubernetes/components/kube-prometheus-stack/README.md`](../../kubernetes/components/kube-prometheus-stack/README.md),
-  "Alerts" - receivers, inhibit rules, the heartbeat.
-- [`kubernetes/components/gatus/README.md`](../../kubernetes/components/gatus/README.md),
-  "Before the first sync" - creating the topic and token.
+- [`kubernetes/components/kube-prometheus-stack/README.md`,
+  "Alerts"](../../kubernetes/components/kube-prometheus-stack/README.md#alerts) - receivers, inhibit
+  rules, the heartbeat.
+- [`kubernetes/components/gatus/README.md`,
+  "Before the first sync"](../../kubernetes/components/gatus/README.md#before-the-first-sync) -
+  creating the topic and token.
 - [ntfy](https://docs.ntfy.sh/), [publishing and templates](https://docs.ntfy.sh/publish/),
   [repository](https://github.com/binwiederhier/ntfy)
 - [Alertmanager configuration](https://prometheus.io/docs/alerting/latest/configuration/)

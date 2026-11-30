@@ -20,7 +20,7 @@ How are forms protected against bots, across all apps?
 - One service for many tools, Symfony apps included (admin, 2026-11-20: "a self hosted captcha
   container that i could use for multiple tools would be nice").
 - No hosted captcha ([0007](0007-self-sufficient-open-source.md)); no deeper coupling to
-  Cloudflare than DNS (AGENTS.md, "Design principles").
+  Cloudflare than DNS ([AGENTS.md, "Design principles"](../../AGENTS.md#design-principles)).
 - No personal data to a third party: a proof-of-work puzzle instead of tracking the visitor.
 
 ## Considered Options

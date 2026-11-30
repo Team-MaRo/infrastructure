@@ -42,8 +42,8 @@ daytime; `prod-04` stays until `prod-02` is a cx43.
   orderable again ([`kubernetes/components/hetzner-watch/README.md`](../../kubernetes/components/hetzner-watch/README.md)),
   but even then a resize can fail.
 - Bad, because a released server may not be creatable again - one reason for `prevent_destroy` on
-  the servers ([`tofu/hcloud/README.md`](../../tofu/hcloud/README.md), "Destroy protection is
-  two-layered").
+  the servers ([`tofu/hcloud/README.md`, "Destroy protection is
+  two-layered"](../../tofu/hcloud/README.md#destroy-protection-is-two-layered)).
 
 ## Pros and Cons of the Options
 
@@ -71,5 +71,6 @@ daytime; `prod-04` stays until `prod-02` is a cx43.
 
 - Hetzner cost-optimized servers: https://www.hetzner.com/cloud/cost-optimized
 - Hetzner regular-performance servers: https://www.hetzner.com/cloud/regular-performance
-- [`tofu/hcloud/README.md`](../../tofu/hcloud/README.md), "Resizing inside the placement group"
+- [`tofu/hcloud/README.md`, "Resizing inside the placement
+  group"](../../tofu/hcloud/README.md#resizing-inside-the-placement-group)
   - why a resize needs a free host of its own

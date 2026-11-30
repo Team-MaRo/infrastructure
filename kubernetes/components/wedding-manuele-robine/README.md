@@ -81,9 +81,9 @@ are.
   the default 20/100): the gallery requests every thumbnail at once, one API call each behind the
   guests' login, so Cloudflare caches none - a load is ~675 requests over ~20 s (php-fpm's five
   workers set the pace), up to 265 in one second; the default refused 559 per load on 2026-11-18
-  ([`../../charts/cloudflare-only/README.md`](../../charts/cloudflare-only/README.md), "Raising
-  the limit for one app"). Lazy-loading the thumbnails would let the limit come back down; not
-  done while frozen.
+  ([`../../charts/cloudflare-only/README.md`, "Raising
+  the limit for one app"](../../charts/cloudflare-only/README.md#raising-the-limit-for-one-app)).
+  Lazy-loading the thumbnails would let the limit come back down; not done while frozen.
 - Dropped from prod-old: the app's own MariaDB (now the shared one, backed up by the operator),
   phpMyAdmin (the shared one at `phpmyadmin.d3strukt0r.dev`) and tiredofit/db-backup.
 

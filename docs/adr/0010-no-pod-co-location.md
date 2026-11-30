@@ -65,7 +65,7 @@ are too small - and tying pods together is not what a cluster is for.
 
 ## More Information
 
-- AGENTS.md, "Design principles"
+- [AGENTS.md, "Design principles"](../../AGENTS.md#design-principles)
 - Kubernetes inter-pod affinity:
   https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity
 - Traffic distribution: https://kubernetes.io/docs/reference/networking/virtual-ips/#traffic-distribution,

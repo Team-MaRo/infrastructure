@@ -15,7 +15,7 @@ carries the finalizer `resources-finalizer.argocd.argoproj.io` - apps whose data
 (the operators, OpenBao, the databases, Loki, Prometheus) deliberately have none: deleting their
 file removes only the Application, and what it deployed keeps running untracked. Which app has
 it, and why, is "Pruning and the finalizer" in
-[`components/argocd/README.md`](components/argocd/README.md).
+[`components/argocd/README.md`](components/argocd/README.md#pruning-and-the-finalizer).
 
 ## Layout
 
@@ -444,14 +444,14 @@ manages itself as well as its siblings.
   its own directory that references the component, rather than copying the component.
 - **Adding a cluster** means a new `clusters/<name>/` with its own `root.yaml` and
   `argocd.yaml`, and `cluster_name` set for its inventory group. See "What a second cluster
-  would need" in [`AGENTS.md`](../AGENTS.md) for what else in Ansible and OpenTofu still
-  assumes a single cluster.
+  would need" in [`AGENTS.md`](../AGENTS.md#what-a-second-cluster-would-need) for what else in
+  Ansible and OpenTofu still assumes a single cluster.
 
 ## Bootstrap
 
 Argo CD cannot deploy itself the first time, so `ansible/argocd.yml` installs it once and
 applies `clusters/<cluster_name>/root.yaml` - see "Bootstrap" in
-[`components/argocd/README.md`](components/argocd/README.md) and
+[`components/argocd/README.md`](components/argocd/README.md#bootstrap) and
 [`ansible/roles/argocd/README.md`](../ansible/roles/argocd/README.md).
 
 ## kubectl
@@ -475,13 +475,14 @@ Every UI logs in through Zitadel with the role `infra-admin`; each README has th
 way in (a local admin and a port-forward).
 
 - **Argo CD** - `https://argocd.d3strukt0r.dev`, CLI `argocd login argocd.d3strukt0r.dev --sso --grpc-web`:
-  "Accessing the UI" in [`components/argocd/README.md`](components/argocd/README.md)
+  "Accessing the UI" in
+  [`components/argocd/README.md`](components/argocd/README.md#accessing-the-ui)
 - **Grafana, Prometheus, Alertmanager** - `https://grafana.d3strukt0r.dev`,
   `https://prometheus.d3strukt0r.dev` and `https://alertmanager.d3strukt0r.dev` (the last two
   behind the Zitadel gate): "Accessing the UIs" in
-  [`components/kube-prometheus-stack/README.md`](components/kube-prometheus-stack/README.md)
+  [`components/kube-prometheus-stack/README.md`](components/kube-prometheus-stack/README.md#accessing-the-uis)
 - **OpenBao** - `https://openbao.d3strukt0r.dev`, method OIDC: "Logging in" in
-  [`components/openbao/README.md`](components/openbao/README.md)
+  [`components/openbao/README.md`](components/openbao/README.md#logging-in)
 - **Traefik dashboard** - `https://traefik.d3strukt0r.dev`, behind the Zitadel gate:
   [`components/traefik/README.md`](components/traefik/README.md),
   [`components/oauth2-proxy/README.md`](components/oauth2-proxy/README.md)
@@ -530,7 +531,7 @@ limit 128Mi memory, no CPU limit); one that needs more sets its own: the request
 memory (working set minus active file cache) over a window of days, rounded up to 16 MiB, the
 limit the highest expected peak ÷ 0.8 (rounded up to 32 MiB), so it sits at 80 %, where the
 near-limit alert starts - "Default resources" in
-[`components/kyverno/README.md`](components/kyverno/README.md).
+[`components/kyverno/README.md`](components/kyverno/README.md#default-resources).
 
 ## When a node dies
 
@@ -538,8 +539,8 @@ Running workloads on the other nodes carry on; what stops depends on the compone
 `node.kubernetes.io/out-of-service` is the taint that declares a node gone:
 
 - Argo CD stops syncing until the node returns - "When a node dies" in
-  [`components/argocd/README.md`](components/argocd/README.md).
+  [`components/argocd/README.md`](components/argocd/README.md#when-a-node-dies).
 - The dead node keeps its volumes until the taint - [`components/hcloud-csi/README.md`](components/hcloud-csi/README.md).
 - A database failover can hang - "Failover hangs" in
-  [`components/mariadb/README.md`](components/mariadb/README.md) and
+  [`components/mariadb/README.md`](components/mariadb/README.md#failover-hangs) and
   [`components/postgres/README.md`](components/postgres/README.md).

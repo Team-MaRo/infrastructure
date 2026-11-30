@@ -75,4 +75,5 @@ the file it points at can ([`cloud-init/README.md`](../../cloud-init/README.md))
 
 - cloud-init include file format: https://docs.cloud-init.io/en/latest/explanation/format/include.html
 - Hetzner Cloud API, server creation (`user_data` only at creation): https://docs.hetzner.cloud/#servers-create-a-server
-- [`tofu/hcloud/README.md`](../../tofu/hcloud/README.md), "Attributes OpenTofu cannot see"
+- [`tofu/hcloud/README.md`, "Attributes OpenTofu cannot
+  see"](../../tofu/hcloud/README.md#attributes-opentofu-cannot-see)

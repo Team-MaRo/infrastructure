@@ -16,9 +16,9 @@ acts wrongly with nobody there.
 
 What has to be known about a tool before it is recommended or deployed?
 
-Written into AGENTS.md's design principles on 2026-10-01 ("Before recommending a tool, look for
-open bugs in the failure paths it would be trusted with"); the first throwaway proofs ran on
-2026-09-30 and 2026-10-02.
+Written into [AGENTS.md's design principles](../../AGENTS.md#design-principles) on 2026-10-01
+("Before recommending a tool, look for open bugs in the failure paths it would be trusted with");
+the first throwaway proofs ran on 2026-09-30 and 2026-10-02.
 
 ## Decision Drivers
 
@@ -43,14 +43,15 @@ app".
 - **Before recommending a tool**, read its open issues for the paths it would be trusted with -
   failover, restart, upgrade, the outage of what it depends on - and its maintenance state (last
   release, maintainers). What bears on its use here goes into its README ("Open bugs" in
-  [`kubernetes/components/spegel/README.md`](../../kubernetes/components/spegel/README.md),
+  [`kubernetes/components/spegel/README.md`](../../kubernetes/components/spegel/README.md#open-bugs),
   "Open bugs that bear on the numbers" in
-  [`kubernetes/components/vertical-pod-autoscaler/README.md`](../../kubernetes/components/vertical-pod-autoscaler/README.md)).
+  [`kubernetes/components/vertical-pod-autoscaler/README.md`](../../kubernetes/components/vertical-pod-autoscaler/README.md#open-bugs-that-bear-on-the-numbers)).
 - **Before relying on a feature**, prove it with a throwaway app on the cluster and remove the app
   afterwards: KubeElasti holding the first request of a sleeping app (2026-09-30), Keel rolling
   out a pushed image exactly once without fighting Argo CD (2026-10-02). Bigger rehearsals run in
   kind ([0063](0063-rehearsals-in-kind.md)).
-- A bug found that way is reported or fixed upstream (AGENTS.md, "Conventions").
+- A bug found that way is reported or fixed upstream ([AGENTS.md,
+  "Conventions"](../../AGENTS.md#conventions)).
 
 Examples of what the search turned up: for JuiceFS, mount-pod OOM bugs and I/O errors on
 failover (2026-10-31; it was later rejected); PatchMon stays off prod because its agent has no switch that turns off remote actions
@@ -84,7 +85,7 @@ evicted primary comes back unable to rejoin.
 
 ## More Information
 
-- AGENTS.md, "Design principles"
+- [AGENTS.md, "Design principles"](../../AGENTS.md#design-principles)
 - [`kubernetes/components/kubeelasti/README.md`](../../kubernetes/components/kubeelasti/README.md),
   [`kubernetes/components/keel/README.md`](../../kubernetes/components/keel/README.md) - the
   throwaway proofs

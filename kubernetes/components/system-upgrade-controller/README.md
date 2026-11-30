@@ -23,8 +23,8 @@ node catches up in the next window. The controller's memory is 96Mi / 160Mi (a p
 - **Window 02:30-03:30 Europe/Zurich, daily**, after the scheduled etcd snapshot at
   00:00 UTC, so each upgrade starts with a fresh snapshot in Object Storage, and before the
   OS updates at 03:30 (see "The night's maintenance order" in
-  [`AGENTS.md`](../../../AGENTS.md)). The channel is polled every 15 minutes; Jobs start only
-  inside the window but may run past it.
+  [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order)). The channel is polled every 15
+  minutes; Jobs start only inside the window but may run past it.
 - **Workers after servers.** The `agent` Plan's `prepare` step (`prepare server`) waits until
   the `server` Plan has finished, so a worker is never newer than the servers. Its channel and
   window are the server Plan's, and the two channels must be changed together.

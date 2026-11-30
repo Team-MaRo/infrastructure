@@ -106,8 +106,9 @@ why each one needs a reason and an end.
 ## More Information
 
 - How it is configured, and the exemption list: "Pod Security admission" in
-  [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md); per-pod user namespaces and
-  rootless k3s in "Two flags the install has to set up front" there.
+  [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md#pod-security-admission); per-pod
+  user namespaces and rootless k3s in ["Two flags the install has to set up
+  front"](../../ansible/roles/k3s/README.md#two-flags-the-install-has-to-set-up-front) there.
 - Kyverno's policies and their `failurePolicy`:
   [`kubernetes/components/kyverno/README.md`](../../kubernetes/components/kyverno/README.md).
 - Node hardening: [`cloud-init/README.md`](../../cloud-init/README.md),

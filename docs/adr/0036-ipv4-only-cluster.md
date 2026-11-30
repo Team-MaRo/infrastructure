@@ -36,13 +36,14 @@ Chosen option: "stay single-stack IPv4; accept IPv6 at Traefik on the host netwo
   a rebuild;
 - on Hetzner it would also move pod traffic onto the public interface: private networks are
   IPv4-only, and Flannel uses one interface for both families
-  ([`tofu/cloudflare/README.md`](../../tofu/cloudflare/README.md), "Web names point at the
-  cluster").
+  ([`tofu/cloudflare/README.md`, "Web names point at the
+  cluster"](../../tofu/cloudflare/README.md#web-names-point-at-the-cluster)).
 
 Traefik listens on the nodes' host network, IPv4 and IPv6, and talks to the pods over the IPv4 pod
 network ([0042](0042-ingress-on-host-network.md),
-[`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md), "Why
-the host network"). `prod.d3strukt0r.dev` has an A and an AAAA record per ingress node.
+[`kubernetes/components/traefik/README.md`, "Why
+the host network"](../../kubernetes/components/traefik/README.md#why-the-host-network)).
+`prod.d3strukt0r.dev` has an A and an AAAA record per ingress node.
 
 ### Consequences
 

@@ -43,8 +43,8 @@ micro-manage patch versions - they update automatically, one way or another.
 - An upgrade that carries risk is pushed on its own, so a failure points at one change.
 
 The mechanisms, in order of preference
-([`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md),
-"Chart versions"):
+([`kubernetes/components/argocd/README.md`,
+"Chart versions"](../../kubernetes/components/argocd/README.md#chart-versions)):
 
 - An upstream that publishes a Helm chart is deployed from it, with a range
   `targetRevision: "~X.Y.Z"`; Argo CD installs the newest chart in it without a commit.
@@ -97,7 +97,7 @@ is behind. An Application whose range resolves to nothing stays Unknown and aler
 
 ## More Information
 
-- AGENTS.md, "Kubernetes" - the summary of the rule
+- [AGENTS.md, "Kubernetes"](../../AGENTS.md#kubernetes) - the summary of the rule
 - Renovate is planned for what cannot float, not built on 2026-11-30.
 - Argo CD tracking strategies (semver ranges for charts):
   https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/

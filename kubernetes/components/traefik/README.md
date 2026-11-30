@@ -86,15 +86,16 @@ rebuild) the complete one.
   ranges (anyone else gets 403 - Traefik on the host network sees the connecting Cloudflare
   server as the client, so that check needs no header), then limits each visitor to 20 requests
   a second on average with bursts of 100, grouped by `CF-Connecting-IP` (429 above it, logged) -
-  by default; an app whose genuine use needs more raises its own copy (cloudflare-only README,
-  "Raising the limit for one app").
-  A scanner's 1249 requests in a minute (2026-10-07) had got the Traefik on prod-02 OOM-killed.
-  Both are per route, not on the entry point: names that are not proxied (the registry, later
-  Forgejo) share port 443, must stay reachable directly and carry no `CF-Connecting-IP` - on the
-  entry point their clients would all share one bucket. Behind the chain, `CF-Connecting-IP` can
-  only come from Cloudflare, which the rate limit, the sites' nginx and the xmlrpc allowlist
-  rely on. A route that names the middleware without its namespace's copy existing is switched
-  off (404) - it fails closed. The chain's last step is the upload scan ("Upload scan" below).
+  by default; an app whose genuine use needs more raises its own copy ([cloudflare-only README,
+  "Raising the limit for one
+  app"](../../charts/cloudflare-only/README.md#raising-the-limit-for-one-app)). A scanner's 1249
+  requests in a minute (2026-10-07) had got the Traefik on prod-02 OOM-killed. Both are per route,
+  not on the entry point: names that are not proxied (the registry, later Forgejo) share port 443,
+  must stay reachable directly and carry no `CF-Connecting-IP` - on the entry point their clients
+  would all share one bucket. Behind the chain, `CF-Connecting-IP` can only come from Cloudflare,
+  which the rate limit, the sites' nginx and the xmlrpc allowlist rely on. A route that names the
+  middleware without its namespace's copy existing is switched off (404) - it fails closed. The
+  chain's last step is the upload scan ("Upload scan" below).
 - **Every request is traced** (`tracing.otlp` in `helmchartconfig.yaml`, the default sample rate
   1.0): Traefik sends a span per request over OTLP gRPC to the Alloy on its node
   (`alloy.kube-system.svc:4317`, resolved through `ClusterFirstWithHostNet`), which forwards it

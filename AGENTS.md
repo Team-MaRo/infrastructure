@@ -256,12 +256,12 @@ per-checkout step, but needs extra privileges on Windows and allows no local add
   floating is unsafe - operator-managed database images (both instances must match), Traefik (its
   plugin runs in Yaegi, tested per version) - or no floating tag exists, with the reason next to
   it. The running chart version is in Argo CD, not git ("Chart versions" in
-  [`kubernetes/components/argocd/README.md`](kubernetes/components/argocd/README.md)).
-  **An app type with several instances gets a chart of our own** in
-  `kubernetes/charts/<name>/` (today `wordpress`): Argo CD renders it from git on `master` (no
-  tags, no chart registry) and each instance's Application reads its values from
-  `components/<app>/values.yaml`, so a chart change reaches every instance at once - render and
-  diff them all first ([`kubernetes/charts/wordpress/README.md`](kubernetes/charts/wordpress/README.md)).
+  [`kubernetes/components/argocd/README.md`](kubernetes/components/argocd/README.md#chart-versions)).
+  **An app type with several instances gets a chart of our own** in `kubernetes/charts/<name>/`
+  (today `wordpress`): Argo CD renders it from git on `master` (no tags, no chart registry) and each
+  instance's Application reads its values from `components/<app>/values.yaml`, so a chart change
+  reaches every instance at once - render and diff them all first
+  ([`kubernetes/charts/wordpress/README.md`](kubernetes/charts/wordpress/README.md)).
 - **The Application finalizer** `resources-finalizer.argocd.argoproj.io` decides whether
   deleting a file from `clusters/<name>/` deletes what the Application deployed; without it
   only the Application goes and its resources keep running, untracked.
@@ -284,7 +284,7 @@ per-checkout step, but needs extra privileges on Windows and allows no local add
     since Argo CD never deletes a namespace it created that way. Apps in `kube-system` get no
     `namespace.yaml`, or removing them would delete `kube-system`.
   - Details: "Pruning and the finalizer" in
-    [`kubernetes/components/argocd/README.md`](kubernetes/components/argocd/README.md).
+    [`kubernetes/components/argocd/README.md`](kubernetes/components/argocd/README.md#pruning-and-the-finalizer).
 - **Render a chart with our values before trusting a key** (`helm template` with the pinned
   version and `components/<app>/values.yaml`): chart docs and READMEs drift from what the
   templates actually read.
@@ -312,8 +312,8 @@ per-checkout step, but needs extra privileges on Windows and allows no local add
   visitor (an app whose genuine use needs more raises its own copy's limit,
   [`kubernetes/charts/cloudflare-only/README.md`](kubernetes/charts/cloudflare-only/README.md))
   and ends with the upload scan
-  ([`kubernetes/components/traefik/README.md`](kubernetes/components/traefik/README.md), "Upload
-  scan"); its app
+  ([`kubernetes/components/traefik/README.md`, "Upload
+  scan"](kubernetes/components/traefik/README.md#upload-scan)); its app
   brings the namespace's copy - a chart of ours as the subchart `kubernetes/charts/cloudflare-only`,
   a Kustomize directory by listing `kubernetes/charts/cloudflare-only/files` (Traefik takes
   middlewares only from the route's own namespace). DNS-only routes leave it out and carry the
@@ -374,10 +374,10 @@ per-checkout step, but needs extra privileges on Windows and allows no local add
 Every namespace runs under the **restricted** Pod Security Standard, enforced by the API
 server itself (Pod Security Admission) - not by Kyverno, which lets pods through unchecked while it
 is down, refuses policy changes until it is back and generates nothing until the first background
-scan after that ([`kubernetes/components/kyverno/README.md`](kubernetes/components/kyverno/README.md), "When
-Kyverno is down"). The built-in admission cannot be down while the API server is up. The
-k3s role configures it (`psa.yaml`, `k3s_psa_exempt_namespaces`) - see "Pod Security admission"
-in `ansible/roles/k3s/README.md`.
+scan after that ([`kubernetes/components/kyverno/README.md`, "When
+Kyverno is down"](kubernetes/components/kyverno/README.md#when-kyverno-is-down)). The built-in
+admission cannot be down while the API server is up. The k3s role configures it (`psa.yaml`,
+`k3s_psa_exempt_namespaces`) - see "Pod Security admission" in `ansible/roles/k3s/README.md`.
 
 - **Restricted means**, for every container: `runAsNonRoot`, `allowPrivilegeEscalation:
   false`, `capabilities.drop: [ALL]` (only `NET_BIND_SERVICE` may be added back),
@@ -418,8 +418,9 @@ k3s upgrades in
 [`kubernetes/components/system-upgrade-controller/README.md`](kubernetes/components/system-upgrade-controller/README.md),
 OS updates in [`ansible/roles/os_updates/README.md`](ansible/roles/os_updates/README.md),
 reboots in [`kubernetes/components/kured/README.md`](kubernetes/components/kured/README.md),
-WordPress restarts in [`kubernetes/charts/wordpress/README.md`](kubernetes/charts/wordpress/README.md)
-("Nightly updates"). A new scheduled job that touches nodes must fit between them.
+WordPress restarts in [`kubernetes/charts/wordpress/README.md`,
+"Nightly updates"](kubernetes/charts/wordpress/README.md#nightly-updates). A new scheduled job that
+touches nodes must fit between them.
 
 ## What a second cluster would need
 

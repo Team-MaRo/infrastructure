@@ -59,8 +59,8 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
   whoever is logged in; that user has every privilege on its own database and nothing else, and
   must connect with TLS. The objects live in the `mariadb` namespace with `cleanupPolicy: Skip`,
   so removing phpMyAdmin keeps the database and the user - the pattern every MariaDB app follows
-  ("Adding an app" in [`../mariadb/README.md`](../mariadb/README.md)). Its password reaches the
-  pod as a file (`PMA_CONTROLPASS_FILE`), not as an environment variable.
+  ("Adding an app" in [`../mariadb/README.md`](../mariadb/README.md#adding-an-app)). Its password
+  reaches the pod as a file (`PMA_CONTROLPASS_FILE`), not as an environment variable.
 - **The session secret is not stored.** The entrypoint generates a new `blowfish_secret` on
   every start, so a restart only logs everyone out of phpMyAdmin - no secret to keep.
 - **One replica, `Recreate`**: sessions are files in the pod. Memory: request 48Mi

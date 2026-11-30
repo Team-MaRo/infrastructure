@@ -1,6 +1,6 @@
 # Upload scan compared with PHP
 
-Back to [`../../../README.md`](../../../README.md) ("Upload scan").
+Back to [`../../../README.md`, "Upload scan"](../../../README.md#upload-scan).
 
 Checks the plugin against a real parser: Traefik with the plugin from this checkout, in front of
 PHP 8.3, asking a stand-in clamd that records the SHA-256 of every stream it gets. **Every

@@ -15,8 +15,9 @@ README of the directory it belongs to, under a heading "Decisions": a tool chose
 component, one component's topology, a single setting and why it differs from upstream
 ([0001](0001-one-fact-one-home.md)). A tool for a component that does not exist stays a
 `proposed` record until the component is built, then moves into its README. Working rules for
-people and agents (naming, GitHub Actions, upstream contributions) are in AGENTS.md,
-"Conventions". A README links the record that explains its decision instead of re-explaining it.
+people and agents (naming, GitHub Actions, upstream contributions) are in [AGENTS.md,
+"Conventions"](../../AGENTS.md#conventions). A README links the record that explains its decision
+instead of re-explaining it.
 
 ## Rules
 
@@ -215,16 +216,30 @@ Chosen option: "...", because ...
 
 **Decisions kept in READMEs** (moved out of this directory on 2026-11-30)
 
-- k3s's memory reservation and eviction: [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md), "Decisions"
-- k3s upgrades from the `stable` channel: [`kubernetes/components/system-upgrade-controller/README.md`](../../kubernetes/components/system-upgrade-controller/README.md), "Decisions"
-- The spread placement group: [`tofu/hcloud/README.md`](../../tofu/hcloud/README.md), "Decisions"
-- HTTP to HTTPS in Traefik: [`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md), "Decisions"
-- etcd snapshots to Object Storage: [`kubernetes/clusters/prod/etcd-snapshots/README.md`](../../kubernetes/clusters/prod/etcd-snapshots/README.md), "Decisions"
-- Gatus as status page and heartbeat watch: [`kubernetes/components/gatus/README.md`](../../kubernetes/components/gatus/README.md), "Decisions"
-- Pending OS updates and PatchMon: [`ansible/roles/node_metrics/README.md`](../../ansible/roles/node_metrics/README.md), "Decisions"
-- WordPress sites assembled at start: [`kubernetes/charts/wordpress/README.md`](../../kubernetes/charts/wordpress/README.md), "Decisions"
-- The frozen wedding app: [`kubernetes/components/wedding-manuele-robine/README.md`](../../kubernetes/components/wedding-manuele-robine/README.md), "Decisions"
-- Argo CD's installation (one per cluster, non-HA, self-managing): [`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md), "Decisions"
-- Credentials through each tool's own mechanism: [`tofu/README.md`](../../tofu/README.md), "Decisions"
-- Ansible's selection model: [`ansible/README.md`](../../ansible/README.md), "Decisions"
-- Naming, login button labels, GitHub Actions by major version, upstream contributions, AGENTS.md and skills: [`AGENTS.md`](../../AGENTS.md), "Conventions"
+- k3s's memory reservation and eviction: [`ansible/roles/k3s/README.md`,
+  "Decisions"](../../ansible/roles/k3s/README.md#decisions)
+- k3s upgrades from the `stable` channel:
+  [`kubernetes/components/system-upgrade-controller/README.md`,
+  "Decisions"](../../kubernetes/components/system-upgrade-controller/README.md#decisions)
+- The spread placement group: [`tofu/hcloud/README.md`,
+  "Decisions"](../../tofu/hcloud/README.md#decisions)
+- HTTP to HTTPS in Traefik: [`kubernetes/components/traefik/README.md`,
+  "Decisions"](../../kubernetes/components/traefik/README.md#decisions)
+- etcd snapshots to Object Storage: [`kubernetes/clusters/prod/etcd-snapshots/README.md`,
+  "Decisions"](../../kubernetes/clusters/prod/etcd-snapshots/README.md#decisions)
+- Gatus as status page and heartbeat watch: [`kubernetes/components/gatus/README.md`,
+  "Decisions"](../../kubernetes/components/gatus/README.md#decisions)
+- Pending OS updates and PatchMon: [`ansible/roles/node_metrics/README.md`,
+  "Decisions"](../../ansible/roles/node_metrics/README.md#decisions)
+- WordPress sites assembled at start: [`kubernetes/charts/wordpress/README.md`,
+  "Decisions"](../../kubernetes/charts/wordpress/README.md#decisions)
+- The frozen wedding app: [`kubernetes/components/wedding-manuele-robine/README.md`,
+  "Decisions"](../../kubernetes/components/wedding-manuele-robine/README.md#decisions)
+- Argo CD's installation (one per cluster, non-HA, self-managing):
+  [`kubernetes/components/argocd/README.md`,
+  "Decisions"](../../kubernetes/components/argocd/README.md#decisions)
+- Credentials through each tool's own mechanism: [`tofu/README.md`,
+  "Decisions"](../../tofu/README.md#decisions)
+- Ansible's selection model: [`ansible/README.md`, "Decisions"](../../ansible/README.md#decisions)
+- Naming, login button labels, GitHub Actions by major version, upstream contributions, AGENTS.md
+  and skills: [`AGENTS.md`, "Conventions"](../../AGENTS.md#conventions)

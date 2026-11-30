@@ -12,8 +12,8 @@ The apps send mail: the WordPress sites (orders, forms), Zitadel and Matomo, and
 wedding app and others. Since 2026-10-18 they send through mailomat, a hosted Swiss relay,
 because outgoing port 25 was blocked at first and no own sending setup existed. Its free plan has a small limit
 for all senders together and refuses more without warning
-([`kubernetes/components/mailomat-watch/README.md`](../../kubernetes/components/mailomat-watch/README.md),
-"Why").
+([`kubernetes/components/mailomat-watch/README.md`,
+"Why"](../../kubernetes/components/mailomat-watch/README.md#why)).
 
 What sends the apps' mail in the long run?
 

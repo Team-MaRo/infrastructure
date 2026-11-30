@@ -18,10 +18,10 @@ in `tofu/cloudflare`.
 
 - **German and English** with Polylang: English is WordPress' own language, German comes as
   `de_CH` packs. Which one is the default is set in Polylang's settings (in the database).
-- **Login through Zitadel**, the button first on `wp-login.php` (chart README "Login through
-  Zitadel"). The owner's account was never local: its first login through Zitadel created it, as
-  administrator from the project role, so it has no password at all. `admin` is the local
-  break-glass account, its password in 1Password
+- **Login through Zitadel**, the button first on `wp-login.php` ([chart README, "Login through
+  Zitadel"](../../charts/wordpress/README.md#login-through-zitadel)). The owner's account was never
+  local: its first login through Zitadel created it, as administrator from the project role, so it
+  has no password at all. `admin` is the local break-glass account, its password in 1Password
   [`D3strukt0r Portfolio CMS | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=razxvuhrdiur32yu7xsi7xtacm&h=my.1password.com),
   and WordPress' admin address `d3strukt0r-portfolio-admin@d3strukt0r.dev`.
 - **Content through Claude** (the chart's "Content through Claude"): the app
@@ -77,7 +77,8 @@ right after its first pod is Ready, never in the browser.
    ```
 
 3. **A restart**, so the init containers activate the plugins and load the language packs
-   (chart README "Plugins"; once the rollout race deactivates one, a second restart):
+   ([chart README, "Plugins"](../../charts/wordpress/README.md#plugins); once the rollout race
+   deactivates one, a second restart):
    `kubectl --context d3strukt0r-prod-admin -n d3strukt0r-portfolio rollout restart deployment web`.
 
 4. **The site's plugins activated**: the chart activates only its own (the login, MCP, S3

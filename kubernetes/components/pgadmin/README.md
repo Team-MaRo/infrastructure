@@ -14,7 +14,7 @@ line kept current by Keel, namespace `pgadmin`). How the cluster's manifests fit
   only for a token whose `groups` contain `infra-admin` (`OAUTH2_ADDITIONAL_CLAIMS`, the groups
   webhook's claim). Opening a server inside pgAdmin is a PostgreSQL login, with a role and its
   password - PostgreSQL knows nothing about Zitadel. For full access that is the role `admin`
-  ("The role `admin`" in [`../postgres/README.md`](../postgres/README.md)).
+  ("The role `admin`" in [`../postgres/README.md`](../postgres/README.md#the-role-admin)).
 - **No oauth2-proxy gate in front** (user decision): pgAdmin does the Zitadel check itself, so
   its login page faces the internet. pgAdmin publishes security fixes nearly every month,
   several of them for flaws reachable before a login - keeping the image current matters more

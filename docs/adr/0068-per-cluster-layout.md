@@ -46,13 +46,14 @@ on it.
   how**, shared by clusters. A cluster that needs something different gets a Kustomize overlay in
   its own directory, not a copy of the component.
 - **One Argo CD per cluster**, each syncing only its own directory
-  ([`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md),
-  "Decisions").
+  ([`kubernetes/components/argocd/README.md`,
+  "Decisions"](../../kubernetes/components/argocd/README.md#decisions)).
 - **Names are per cluster already**: servers, network, placement group, firewall, Hetzner label,
   Ansible group and kubeconfig all say `prod`, so a second cluster's nodes cannot leak into it.
 - **Single-cluster until a second cluster comes** (what a second cluster would need,
   AGENTS.md): a second inventory source and `group_vars` per cluster; copies or a restructuring of the playbooks that name
-  `prod-01` ([`ansible/README.md`](../../ansible/README.md), "The selection model"); per-cluster maps (or a local module) for
+  `prod-01` ([`ansible/README.md`, "The selection
+  model"](../../ansible/README.md#the-selection-model)); per-cluster maps (or a local module) for
   `tofu/hcloud`'s network, placement group and firewall, with a `moved` block per address.
 
 ### Consequences
@@ -86,8 +87,8 @@ on it.
 
 ## More Information
 
-- AGENTS.md, "What a second cluster would need"
-- [`kubernetes/README.md`](../../kubernetes/README.md), "Layout"
+- [AGENTS.md, "What a second cluster would need"](../../AGENTS.md#what-a-second-cluster-would-need)
+- [`kubernetes/README.md`, "Layout"](../../kubernetes/README.md#layout)
 - Argo CD cluster bootstrapping (app of apps):
   https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/
 - ApplicationSet generators:

@@ -35,8 +35,8 @@ Chosen option: "Flannel's `wireguard-native` backend", because it encrypts all p
 that leaves a node, without TLS per service. Every pair of nodes is joined by a WireGuard tunnel
 over the private interface; each node makes its own key pair and Flannel publishes the public keys
 as node annotations, so there is nothing to manage
-([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md), "Pod traffic between nodes
-is encrypted").
+([`ansible/roles/k3s/README.md`, "Pod traffic between nodes
+is encrypted"](../../ansible/roles/k3s/README.md#pod-traffic-between-nodes-is-encrypted)).
 
 The switch from `vxlan` was made on 2026-09-26 with a rolling `prod.yml` run and a rolling reboot.
 
