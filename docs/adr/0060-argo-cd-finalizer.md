@@ -52,7 +52,7 @@ Chosen option: "the finalizer only on apps whose data lives elsewhere or does no
 The lists of apps on each side are in
 [`kubernetes/components/argocd/README.md`,
 "Pruning and the
-finalizer"](../../kubernetes/components/argocd/README.md#pruning-and-the-finalizer), and AGENTS.md.
+finalizer"](../../kubernetes/components/argocd/README.md#pruning-and-the-finalizer).
 
 ### Consequences
 

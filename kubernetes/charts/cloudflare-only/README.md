@@ -3,9 +3,10 @@
 Back to [`kubernetes/README.md`](../../README.md).
 
 The Traefik Middleware `cloudflare-only` (`files/middleware.yaml`), a `chain` of three:
-`cloudflare-allowlist`, an `ipAllowList` of Cloudflare's IP ranges, `cloudflare-rate-limit`, 20
-requests a second per visitor by default (bursts of 100, grouped by `CF-Connecting-IP`; an app
-whose genuine use needs more raises its own, "Raising the limit for one app"), and `upload-scan`,
+`cloudflare-allowlist`, an `ipAllowList` of Cloudflare's IP ranges, `cloudflare-rate-limit`, a
+rate per visitor (grouped by `CF-Connecting-IP`, the default numbers in the same file; an app
+whose genuine use needs more raises its own, ["Raising the limit for one
+app"](#raising-the-limit-for-one-app)), and `upload-scan`,
 which hands every uploaded file to clamd and refuses what it does not call clean. Every route of a
 name that Cloudflare proxies puts it first, so only Cloudflare reaches those sites - anyone
 talking to a node directly gets 403 from Traefik -, a single visitor cannot flood one, and no app
@@ -54,9 +55,8 @@ so every app with a proxied route gets its own copy, all from the one file `file
   itself (it registers only `https`/`oci` repositories; a `file://` one is left to Helm); locally,
   `helm dependency build kubernetes/charts/<chart>` first.
 - **A Kustomize directory** lists `../../charts/cloudflare-only/files` under `resources:` (its
-  `kustomization.yaml` names the same file): traefik, argocd, gatus, matomo, pgadmin, phpmyadmin,
-  wedding-manuele-robine, and the Kustomize sources of zitadel, openbao, oauth2-proxy,
-  kube-prometheus-stack, goldilocks.
+  `kustomization.yaml` names the same file). Which do:
+  `grep -rl 'charts/cloudflare-only/files' kubernetes --include=kustomization.yaml`.
 - **The route** names it first: `traefik.ingress.kubernetes.io/router.middlewares:
   <namespace>_cloudflare-only@kubernetescrd[,<its others>]` on an Ingress (a chart's ingress
   annotations in its values), `middlewares: [{name: cloudflare-only}]` on an IngressRoute.

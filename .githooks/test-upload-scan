@@ -25,6 +25,8 @@ trap 'rm -rf "$staged"' EXIT
 git archive "$tree" -- "$traefik/helmchartconfig.yaml" "$traefik/kustomization.yaml" \
   "$middleware" "$traefik/plugins/upload-scan" | tar -x -C "$staged"
 go -C "$staged/$traefik/plugins/upload-scan" test ./...
-# Under the Go interpreter of Traefik 3.7 too, which is what runs the plugin in the cluster.
+# Under Go's interpreter (Yaegi) too, which is what runs the plugin in the cluster. The pin is the
+# Yaegi in the go.mod of the Traefik that runs: the tag override in
+# kubernetes/components/traefik/helmchartconfig.yaml, or k3s's bundled Traefik without one.
 cd "$staged/$traefik/plugins/upload-scan"
 go run github.com/traefik/yaegi/cmd/yaegi@v0.16.3 test .

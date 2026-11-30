@@ -26,10 +26,10 @@ The database is `wundexpertinplus` in the shared MariaDB, the uploads are in the
   `cms@wundexpertinplus.com`, receives no mail (the domain has no MX), like the contact form's
   recipient; a change to `cms@wundexpertinplus.ch` that was left waiting for its confirmation was
   cancelled on 2026-11-23.
-- **The theme prod-old had active** (Customify), at today's version from wordpress.org, language
+- **The theme prod-old had active** (Customify), at the latest release from wordpress.org, language
   `de_CH`; Polylang's languages (only German) are in the database.
 - **Plugins**: what the site uses - Polylang, Yoast SEO, WPForms Lite, WP Mail SMTP, Jetpack -
-  at today's versions (prod-old's were from 2024, Jetpack 13.7). prod-old's others were removed
+  at their latest releases (prod-old's were from 2024, Jetpack 13.7). prod-old's others were removed
   on 2026-11-23, each deactivated and its data deleted first ([chart README,
   "Plugins"](../../charts/wordpress/README.md#plugins)): Bulk Delete, Duplicator and WordPress
   Importer (tools; backups are MariaDB's and the bucket's), MonsterInsights (Google Analytics, which

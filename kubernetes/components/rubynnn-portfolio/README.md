@@ -49,7 +49,8 @@ The database is `rubynnn_portfolio` in the shared MariaDB, the uploads are in th
   ```
 - **A permissive Content-Security-Policy** like prod-old's, with the frames the site embeds
   (YouTube, Twitter) and Matomo's for its page overlay.
-- **The chart's pool** (image's five workers, 768Mi): its calculation is in `values.yaml`; the
+- **The chart's pool** (the image's five workers): its calculation is in
+  [`values.yaml`](values.yaml); the
   five have never all been busy. To recompute, see ["Sizing the pool" in the chart's
   README](../../charts/wordpress/README.md#sizing-the-pool).
 - **Watched by Gatus** ("Rubynnn Portfolio (old)" on the status page, `components/gatus`): the

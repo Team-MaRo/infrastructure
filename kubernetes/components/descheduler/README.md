@@ -11,9 +11,9 @@ replacements on the empty one.
 
 ## What it does
 
-- **A CronJob at 05:50 Zurich time** (`timeZone: Europe/Zurich`), 20 minutes after kured's
-  window (04:00-05:30, [`../kured/README.md`](../kured/README.md)) for a drain that started just
-  before 05:30, and still at night - see "The night's maintenance order" in
+- **A CronJob at 05:50 Zurich time** (`schedule` and `timeZone` in [`values.yaml`](values.yaml)),
+  20 minutes after the end of kured's window ([`../kured/README.md`](../kured/README.md)) for a
+  drain that started just before it, and still at night - see "The night's maintenance order" in
   [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order). It looks at the nodes once,
   evicts, and exits. Never during the day. (Until 2026-11-23 it ran at 06:30, and its moves took the
   single-replica sites offline in the morning, below.)
@@ -32,8 +32,9 @@ replacements on the empty one.
 
 ## What it never evicts
 
-- **`stateful-core` pods** (`priorityThreshold`): the shared MariaDB, PostgreSQL, OpenBao and
-  valkey-state ([`../priority-classes/README.md`](../priority-classes/README.md)). An evicted
+- **`stateful-core` pods** (`priorityThreshold`): the shared databases, OpenBao and the other
+  stateful services ([`../priority-classes/README.md`](../priority-classes/README.md) prints the
+  list). An evicted
   MariaDB primary forces an unclean failover and a rebuild ([`../mariadb/README.md`](../mariadb/README.md)).
 - **Pods with a volume** (`PodsWithPVC`): Prometheus, Loki and the databases stay, no volume
   re-attach. Pods with an emptyDir do move (`PodsWithLocalStorage` disabled) - nearly every pod
@@ -51,8 +52,9 @@ is why the run is in the night.
 
 ## Design
 
-- **No CPU limit; memory from the namespace's defaults** (Kyverno's LimitRange, 32Mi / 128Mi)
-  instead of the chart's 500m CPU limit and 256Mi. Its runs last 3-7 s, shorter than the 30 s
+- **No CPU limit; memory from the namespace's defaults** (Kyverno's LimitRange,
+  [`default-resources.yaml`](../kyverno/default-resources.yaml)) instead of the chart's CPU limit
+  and memory. Its runs last 3-7 s, shorter than the 30 s
   scrape, so they cannot be measured; never OOM-killed on the defaults over 14 days, so it stays on
   them until a kill says otherwise.
 - **`seccompProfile: RuntimeDefault`** in the pod's security context: the restricted Pod Security

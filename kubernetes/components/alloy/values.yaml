@@ -317,8 +317,8 @@ alloy:
 service:
   trafficDistribution: PreferSameNode
 
-# The chart's 50Mi request and no limit; kube-system has no LimitRange. Over 2026-11-13..18 (5
-# days, a longer window to come): real p95 14 MiB, the request; working set peak 31 MiB ÷ 0.8, the
+# The chart's 50Mi request and no limit; kube-system has no LimitRange. Over 2026-11-13..18:
+# real p95 14 MiB, the request; working set peak 31 MiB ÷ 0.8, the
 # limit.
 configReloader:
   resources:

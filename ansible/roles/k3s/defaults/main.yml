@@ -134,9 +134,9 @@ k3s_kubelet_config_overrides: {}
 # the leader of etcd, the controller manager and the scheduler). Near the limit Go collects more
 # often; above it Go caps the collector at about half the CPU and lets memory grow, so it never
 # kills k3s - but a live heap at the limit costs that CPU. 2304MiB from 2026-11-13 cut the peaks
-# to 2.5-2.6 GiB (from 2.8-3.1) while garbage collection took at most 4 % of k3s's CPU (0.6 % on
-# average), so 2048MiB since 2026-11-19. In Go's units (MiB). Agents run no API server or etcd
-# and get none.
+# to 2.5-2.6 GiB (from 2.8-3.1); 2048MiB since 2026-11-19, at which garbage collection took 23 %
+# of k3s's CPU on prod-01 on average and 43 % at most (measured 2026-11-23). In Go's units (MiB).
+# Agents run no API server or etcd and get none.
 k3s_gomemlimit: 2048MiB
 
 # containerd's registry settings, written to /etc/rancher/k3s/registries.yaml on every node; a

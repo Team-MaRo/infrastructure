@@ -63,8 +63,8 @@ are.
   folders. `config/php-fpm-metrics.conf` becomes `/etc/php/8.3/fpm/pool.d/zz-metrics.conf` - a
   status pool of its own (`pm.status_listen`), which answers while every worker is busy, a
   slow log (requests over 2 s write their PHP backtrace into the container log) and a memory
-  limit per request of 256M (the image's `php.ini` sets none, so one runaway request could fill
-  the container's 704Mi and kill every other request with it);
+  limit per request (the image's `php.ini` sets none, so one runaway request could fill
+  the container's limit and kill every other request with it);
   `pm.status_path` is already in the image's `www.conf`. `config/nginx-metrics.conf` is copied
   by the init container `nginx-config` into `/etc/nginx/conf.d/php-fpm-metrics.conf` (an
   emptyDir; the image's conf.d is otherwise empty) - not mounted, because the image's start
@@ -74,11 +74,12 @@ are.
   in the WordPress sites, see [`../../charts/wordpress/README.md`](../../charts/wordpress/README.md).
   **The pool path carries the image's PHP version (8.3)**: on a new PHP version the file is no
   longer read and `PhpFpmStatusDown` fires - then change the version in `api.yaml`.
-- **Memory**, over 2026-11-13..18, the request from real memory's p95: the API 256Mi / 704Mi
-  (real p95 245 MiB; working set peak 300 MiB - plus one request at `memory_limit` 256M, which
-  512Mi no longer held); the PWA 256Mi / 320Mi (244; peak 244 MiB).
-- **A higher per-visitor rate limit** (`kustomization.yaml`: 50 a second, bursts of 300, against
-  the default 20/100): the gallery requests every thumbnail at once, one API call each behind the
+- **Memory** by the cluster's rule
+  ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), each value and its
+  measurement in [`api.yaml`](api.yaml) and [`pwa.yaml`](pwa.yaml); the API's limit also leaves
+  room for one request at PHP's `memory_limit`.
+- **A higher per-visitor rate limit** (in [`kustomization.yaml`](kustomization.yaml), above the
+  default in [`middleware.yaml`](../../charts/cloudflare-only/files/middleware.yaml)): the gallery requests every thumbnail at once, one API call each behind the
   guests' login, so Cloudflare caches none - a load is ~675 requests over ~20 s (php-fpm's five
   workers set the pace), up to 265 in one second; the default refused 559 per load on 2026-11-18
   ([`../../charts/cloudflare-only/README.md`, "Raising

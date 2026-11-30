@@ -40,14 +40,18 @@ updated when the CA rotates, instead of a copy per app.
   longer start. So the Bundles stay in this Application and are never removed casually.
 - **Rotation**: CloudNativePG renews its CA (valid 90 days) 7 days before it expires, with the same
   key, so the old certificate keeps verifying meanwhile; mariadb-operator keeps old and new in its
-  bundle during a rotation. The copy follows within External Secrets' refresh (an hour),
+  bundle during a rotation. The copy follows within External Secrets' refresh
+  (`refreshInterval` in [`ca-copies.yaml`](ca-copies.yaml)),
   trust-manager at once, and a mounted ConfigMap reaches running pods within about a minute
   (not with `subPath`).
-- Chart v0.25.x meets the restricted Pod Security Standard as it is; the debian default-CA package
+- The chart (its range is the Application's `targetRevision`,
+  [`trust-manager.yaml`](../../clusters/prod/trust-manager.yaml)) meets the restricted Pod
+  Security Standard as it is; the debian default-CA package
   is off. Metrics through `service-monitor.yaml`. The webhook's certificate comes from a
   self-signed Issuer the chart creates.
-- **Memory 48Mi / 96Mi** (`resources`; real-memory p95 33 MiB; working set p95 48 MiB, peak
-  51 MiB over 2026-10-23..11-02), above the default request of 32Mi.
+- **Memory** above the LimitRange's default request, by the cluster's rule
+  ([`../kyverno/README.md`](../kyverno/README.md#default-resources)); the value and its
+  measurement are in [`values.yaml`](values.yaml).
 - **Watch**: `Bundle` (`trust.cert-manager.io/v1alpha1`) is the current API; a later release will
   replace it with `ClusterBundle` (renamed fields, migration by the controller) - read the release
   notes before an upgrade. trust-manager#1119 reports v0.25.0 still listing Secrets in

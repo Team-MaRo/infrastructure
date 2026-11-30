@@ -90,8 +90,10 @@ What it sets, and why (measured 2026-10-06):
   server that is changes with restarts. The limit is soft: near it Go collects more often, above
   it Go caps the collector at about half the CPU and lets memory grow, so it never kills k3s. A
   live heap at the limit would cost that CPU. 2304MiB (2026-11-13) cut k3s's peaks to 2.5-2.6
-  GiB from 2.8-3.1 while garbage collection took at most 4 % of k3s's CPU, 0.6 % on average - so
-  2048MiB since 2026-11-19. Agents run no API server or etcd and get none. `kubeReserved` is the
+  GiB from 2.8-3.1, and the limit was lowered to 2048MiB on 2026-11-19. That costs CPU on the
+  largest server: at 2048MiB garbage collection took 23 % of k3s's CPU on `prod-01` on average,
+  43 % at most (measured 2026-11-23; earlier figures of 4 % and 0.6 % came from the wrong
+  metric). Agents run no API server or etcd and get none. `kubeReserved` is the
   scheduler's view of the same memory, sized from this measurement.
 - **`imageMaximumGCAge: 72h`** deletes images no container has used for three days, however full
   the disk is. Without it only the kubelet's threshold cleans, above 85 % of the 37 GiB, and old
@@ -231,12 +233,24 @@ own tag (`raw.githubusercontent.com/k3s-io/k3s/<k3s_version>/install.sh`), not f
 ## Pod Security admission
 
 Every namespace runs under the restricted Pod Security Standard, enforced by the API server
-itself (what that means for a pod is "Pod Security" in
-[`AGENTS.md`](../../../AGENTS.md#pod-security)). `ansible/roles/k3s` writes
-`/etc/rancher/k3s/psa.yaml` (an `AdmissionConfiguration` with defaults `enforce`, `audit` and `warn`
-= `restricted`, version `latest`) and points the API server at it through
-`kube-apiserver-arg: admission-control-config-file=...` in `k3s_config` - the shape of k3s's own
-hardening guide. A change to the file restarts k3s one node at a time, like a drop-in change.
+itself (Pod Security Admission), not by Kyverno, which lets pods through unchecked while it is
+down, refuses policy changes until it is back and generates nothing until the first background
+scan after that ("When Kyverno is down" in
+[`kubernetes/components/kyverno/README.md`](../../../kubernetes/components/kyverno/README.md#when-kyverno-is-down)).
+The built-in admission cannot be down while the API server is up
+([ADR 0012](../../../docs/adr/0012-pod-security-restricted.md)).
+
+- **Restricted means**, for every container: `runAsNonRoot`, `allowPrivilegeEscalation: false`,
+  `capabilities.drop: [ALL]` (only `NET_BIND_SERVICE` may be added back), `seccompProfile:
+  RuntimeDefault`, and no host namespaces, host paths or privileged mode. A pod that misses one
+  is rejected at creation, with the reasons in the error. What that looks like in a manifest is
+  "What an app pod must look like" in
+  [`kubernetes/README.md`](../../../kubernetes/README.md#what-an-app-pod-must-look-like).
+
+`ansible/roles/k3s` writes `/etc/rancher/k3s/psa.yaml` (an `AdmissionConfiguration` with
+defaults `enforce`, `audit` and `warn` = `restricted`, version `latest`) and points the API
+server at it through `kube-apiserver-arg: admission-control-config-file=...` in `k3s_config` -
+the shape of k3s's own hardening guide. A change to the file restarts k3s one node at a time, like a drop-in change.
 
 - **Infrastructure namespaces are exempt** - `k3s_psa_exempt_namespaces` in the role's
   defaults. Some of it must run privileged: kured and the CSI driver in `kube-system`, the
@@ -246,6 +260,13 @@ hardening guide. A change to the file restarts k3s one node at a time, like a dr
 - **One app is exempt too, temporarily**: `wedding-manuele-robine`, whose images run as root
   (supervisord, nginx, php-fpm and cron on port 80). A TODO next to the entry: make the images
   rootless, then remove it. No other app goes on the list.
+- **The namespace label can override the default.** A namespace labelled
+  `pod-security.kubernetes.io/enforce: baseline` (or `privileged`) gets that instead, so whoever
+  may edit namespaces - only the admin, on 2026-11-30 - can loosen it. Prefer adding a namespace
+  to the exemption list over a label, so every exception stays in one reviewed place.
+- **The exemption list and Kyverno's default-resources exclusions are independent**: one is about
+  privileges, the other about default resources
+  ([`kubernetes/components/kyverno/README.md`](../../../kubernetes/components/kyverno/README.md#default-resources)).
 
 ## Authentication: Zitadel's ID tokens
 
@@ -324,8 +345,9 @@ Every node's containerd pulls through the cluster's own registry, zot at
 `registry.d3strukt0r.dev` ([`kubernetes/components/zot/README.md`](../../../kubernetes/components/zot/README.md)):
 `/etc/rancher/k3s/registries.yaml` from `k3s_registries`.
 
-- **The six allowed registries** (`docker.io`, `ghcr.io`, `quay.io`, `registry.k8s.io`,
-  `public.ecr.aws`, `us-docker.pkg.dev`) go through zot's mirror: a `rewrite` puts the name under zot's prefix, so
+- **The allowed registries other than zot itself** (each an entry in `k3s_registries`, the list
+  in Kyverno's [`allowed-registries.yaml`](../../../kubernetes/components/kyverno/allowed-registries.yaml))
+  go through zot's mirror: a `rewrite` puts the name under zot's prefix, so
   `docker.io/library/busybox` is fetched as `registry.d3strukt0r.dev/docker.io/library/busybox`.
   Manifests keep the original names, and Kyverno's allowed registries are unchanged.
 - **Order per pull**: the node's own Spegel, then zot, then the origin registry, which k3s always

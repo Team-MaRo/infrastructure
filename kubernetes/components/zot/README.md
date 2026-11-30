@@ -4,11 +4,13 @@ Back to [`kubernetes/README.md`](../../README.md).
 
 The container registry at `registry.d3strukt0r.dev` (`kubernetes/clusters/prod/zot.yaml`, the zot
 Helm chart pinned there with `values.yaml` and this directory's manifests, namespace `zot`). It
-can hold our own images - decided per image; for now they go to Docker Hub (user decision
-2026-11-19) - and mirrors the
-registries Kyverno allows (`docker.io`, `ghcr.io`, `quay.io`, `registry.k8s.io`,
-`public.ecr.aws`, `us-docker.pkg.dev`). Its web UI is at `https://registry.d3strukt0r.dev/`, login through Zitadel
-("Sign in with OpenID Connect", role `infra-admin`).
+can hold our own images - decided per image; otherwise they go to Docker Hub (user decision
+2026-11-19, [ADR 0022](../../../docs/adr/0022-images-on-docker-hub.md)) - and mirrors the
+registries Kyverno allows (the list in
+[`../kyverno/allowed-registries.yaml`](../kyverno/allowed-registries.yaml)). Either way the
+nodes pull Docker Hub through this mirror. A Docker Hub image on a free account is public:
+nothing secret goes into it. Its web UI is at `https://registry.d3strukt0r.dev/`, login through
+Zitadel ("Sign in with OpenID Connect", role `infra-admin`).
 
 ## Why zot
 
@@ -59,11 +61,12 @@ containers, PostgreSQL and Redis - too much for four small nodes (research 2026-
   and its root directory as emptyDirs (tested 2026-10-28).
 - **The mirror downloads to the pod first** (`extensions.sync.downloadDir`,
   `/var/lib/registry/sync`): with remote storage zot refuses to start without it - its first start
-  on the cluster failed on exactly that. Hence up to 5Gi of local storage instead of the
-  LimitRange's 1Gi.
-- **Memory 160Mi / 320Mi** (`resources`; real-memory p95 149 MiB; working set p95 150 MiB, peak
-  184 MiB over 2026-10-23..11-02);
-  layer uploads stream through to S3.
+  on the cluster failed on exactly that. Hence more local storage than the LimitRange's default
+  ([`default-resources.yaml`](../kyverno/default-resources.yaml)), set in
+  [`values.yaml`](values.yaml).
+- **Memory** (`resources` in [`values.yaml`](values.yaml), the figures and their derivation
+  beside it; [sizing rule](../kyverno/README.md#default-resources)): layer uploads stream through
+  to S3, so a push does not hold a layer in memory.
 - **Configuration in git**: `external-secrets.yaml` renders `config.json` from a template, with
   only zot's Valkey password and the htpasswd file from OpenBao; the S3 key reaches zot's driver
   as `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`. Reloader restarts zot when either changes.

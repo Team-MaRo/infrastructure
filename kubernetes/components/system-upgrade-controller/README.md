@@ -3,13 +3,15 @@
 Back to [`kubernetes/README.md`](../../README.md).
 
 k3s upgrades itself. `kubernetes/components/system-upgrade-controller/` deploys Rancher's
-system-upgrade-controller (pinned release manifests, v0.21.1, in `kustomization.yaml` - upstream publishes no chart) and two
+system-upgrade-controller (release manifests pinned in [`kustomization.yaml`](kustomization.yaml) -
+upstream publishes no chart) and two
 Plans in `plan.yaml`: `server` for the three servers and `agent` for the workers (nodes without
 the `control-plane` label). For each node it runs a privileged Job that replaces the k3s binary
 and restarts k3s. Ansible's `k3s_version` is therefore only the
 version a node is *installed* with; the Ansible install never upgrades (`creates:`), and a new
-node catches up in the next window. The controller's memory is 96Mi / 160Mi (a patch in
-`kustomization.yaml`; real-memory p95 90 MiB, peak 122 MiB over 2026-11-16..30).
+node catches up in the next window. The controller's memory is a patch in
+[`kustomization.yaml`](kustomization.yaml), the derivation beside it: the manifest sets none, and
+`system-upgrade` has no LimitRange ([sizing rule](../kyverno/README.md#default-resources)).
 
 ## How it upgrades
 
@@ -20,9 +22,9 @@ node catches up in the next window. The controller's memory is 96Mi / 160Mi (a p
   k3s-upgrade refuses to downgrade - the Job fails with `Current … is higher` and leaves the
   node cordoned. A minor now arrives by itself; the Hetzner CSI driver's support for it is
   checked when `stable` moves ("Moving to the next minor" below) - its CI lagged by one before.
-- **Window 02:30-03:30 Europe/Zurich, daily**, after the scheduled etcd snapshot at
-  00:00 UTC, so each upgrade starts with a fresh snapshot in Object Storage, and before the
-  OS updates at 03:30 (see "The night's maintenance order" in
+- **Window 02:30-03:30 Europe/Zurich, daily** (`window` in [`plan.yaml`](plan.yaml)), after the
+  scheduled etcd snapshot, so each upgrade starts with a fresh snapshot in Object Storage, and
+  before the OS updates (the other windows: "The night's maintenance order" in
   [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order)). The channel is polled every 15
   minutes; Jobs start only inside the window but may run past it.
 - **Workers after servers.** The `agent` Plan's `prepare` step (`prepare server`) waits until
@@ -83,3 +85,6 @@ supports it ([`../hcloud-csi/README.md`](../hcloud-csi/README.md)) and read its 
 hold it back until then, set both Plans' `channel` to the current minor
 (`https://update.k3s.io/v1-release/channels/v1.<current>`), then back to `stable` once it is
 checked - never to a channel that skips a minor.
+
+A k3s upgrade that changes the bundled Traefik means checking the Yaegi pin of the upload-scan
+plugin's tests and running them again ([`../traefik/README.md`](../traefik/README.md#the-image)).

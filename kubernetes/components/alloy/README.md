@@ -84,10 +84,10 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   root needs no capability to read them. Its read positions live on the node
   (`/var/lib/alloy`), so a restarted pod neither re-sends nor skips lines, and it mounts
   `/etc/machine-id`, by which the journal reader finds the node's own journal.
-- **Memory** (`values.yaml`; kube-system has no LimitRange), the request from real memory's
-  p95, the limit from the peak ÷ 0.8: Alloy 192Mi / 544Mi (real p95 178 MiB, peak 411 MiB over
-  2026-11-16..30), its config reloader 16Mi / 64Mi (14; peak
-  31 MiB over 2026-11-13..18) instead of the chart's 50Mi request without a limit.
+- **Memory** for Alloy and its config reloader ([`values.yaml`](values.yaml), the measurement
+  next to each; kube-system has no LimitRange), by the cluster's rule
+  ([`../kyverno/README.md`](../kyverno/README.md#default-resources)) - the reloader's instead of
+  the chart's request without a limit.
 - **Its chart's RBAC is not used.** Alloy's chart role reads every Secret and ConfigMap, so
   `rbac.create: false` and `clusterrole.yaml` grants only pods, namespaces and events.
 - **Events are collected once**: the Alloy instances form a cluster, and a

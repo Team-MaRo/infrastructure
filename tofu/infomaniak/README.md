@@ -72,13 +72,14 @@ it, so `tofu init` reports "Signature validation was skipped". Its hash is pinne
 signature-verified - and this is the provider the API token is handed to. That is the
 trade-off taken against doing the PUT from a plain script.
 
-## Two zones have no delegation check, on purpose
+## Owners' zones have no delegation check, on purpose
 
-The `ns_delegation` check in `tofu/infomaniak` covers exactly the nine domains registered at
-Infomaniak (`local.domains` is specifically that set). Two further zones live in the
-Cloudflare accounts - `wundexpertinplus.com` (registered at GoDaddy) and `arepazo.ch` (an
-unidentified `.ch` registrar) - but those domains are registered and managed by their
-owners, and this repo's admin has no access at their registrars. A check could only warn,
+The `ns_delegation` check in `tofu/infomaniak` covers exactly the domains registered at
+Infomaniak (`local.domains` is specifically that set). Further zones live in the Cloudflare
+accounts - `wundexpertinplus.com`, `wundexpertinplus.ch` and `wundexpertin-bl.ch` (registered
+at GoDaddy) and `arepazo.ch` (an unidentified `.ch` registrar), the list in
+[`../cloudflare/README.md`](../cloudflare/README.md) - but those domains are registered and
+managed by their owners, and this repo's admin has no access at their registrars. A check could only warn,
 never correct, so there deliberately is none: whether they point at Cloudflare is the
 owners' concern. If one moves away, its zone and records in `tofu/cloudflare` are what to
 clean up.

@@ -79,7 +79,9 @@ spec:
             # The append-only file (appenddirname under the working directory).
             - name: data
               mountPath: /data
-        # The figures for Prometheus (pod-monitor.yaml), logged in as the user exporter.
+        # The figures for Prometheus (pod-monitor.yaml), logged in as the user exporter. No
+        # resources: the namespace's defaults fit (real memory p95 22 MiB, peak 23 MiB over
+        # 2026-10-23..11-02).
         - name: exporter
           # Only latest floats (no v1 tag), so it also brings majors - acceptable for an exporter
           # that holds nothing.
