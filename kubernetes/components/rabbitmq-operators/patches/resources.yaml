@@ -1,11 +1,13 @@
 # Both operators, over 2026-11-16..30: real memory (working set minus active file cache) p95
 # 28 MiB (Cluster Operator) and 26 MiB (topology operator), the request; peak 39 and 30 MiB ÷ 0.8,
-# the limit.
+# the limit. Upstream's requests and limits (500Mi / 500Mi for the Cluster Operator, 128Mi / 512Mi
+# for the topology operator, CPU 200m and 300m) would have reserved most of the room a drained
+# prod-01 needs; the CPU request is the LimitRange's default
+# (kubernetes/components/kyverno/default-resources.yaml).
 - op: replace
   path: /spec/template/spec/containers/0/resources
   value:
     requests:
-      cpu: 50m
       memory: 32Mi
     limits:
       memory: 64Mi
