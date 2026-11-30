@@ -1,13 +1,18 @@
 # swap
 
+## Purpose
+
 Provisions a 2 GB swap file and the kernel tuning that makes swap safe on a Kubernetes
 node.
 
-## Written but unreferenced
+## Design
+
+### Written but unreferenced
 
 **Written and verified, but not applied.** No playbook lists it, so it does nothing. That is
-deliberate: nothing runs on these nodes yet, so there is no memory pressure to measure and
-any tuning value would be guesswork.
+deliberate: when it was written (2026-09-22) nothing ran on the nodes, so there was no memory
+pressure to measure and any tuning value would have been guesswork. Applying it is a decision
+to take from measured memory pressure, not from these values.
 
 To enable it, add it to the `roles:` list of the first two plays in `ansible/prod.yml`:
 
@@ -22,7 +27,7 @@ and then wonder about later. k3s was installed with `--kubelet-arg=fail-swap-on=
 kubelet will not object (see "Two flags the install has to set up front" in the
 [k3s role](../k3s/README.md#two-flags-the-install-has-to-set-up-front)).
 
-## The values, and what they do not claim
+### The values, and what they do not claim
 
 Values follow the *Recommended starting point* in the Kubernetes
 [swap deep-dive](https://kubernetes.io/blog/2025/08/19/tuning-linux-swap-for-kubernetes-a-deep-dive/),
@@ -71,7 +76,7 @@ If OOM kills still happen under real load, `min_free_kbytes` is the number to ra
 blog's own test used far more than its recommendation, and its recommendation contradicts
 its own test node size - so benchmark rather than trusting either.
 
-### On swappiness
+#### On swappiness
 
 Worth knowing before changing `swap_swappiness` from the default 60, because it is one of
 the most mythologised knobs in Linux.
@@ -93,7 +98,9 @@ refuses to scan anonymous pages at all until severe contention.
 The hardware here would justify something nearer 100. It stays at 60 because an unmeasured
 100 is no better founded than an unmeasured 1 - measure first.
 
-## Swap is not encrypted
+## Risks
+
+### Swap is not encrypted
 
 **Swap is deliberately not encrypted.** It would only protect paged-out memory against
 someone reading the disk offline, and on the same unencrypted root filesystem sit the etcd

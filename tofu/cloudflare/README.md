@@ -1,5 +1,7 @@
 # cloudflare
 
+## Purpose
+
 DNS for every zone lives in Cloudflare, across **two separate accounts** under two
 separate logins.
 
@@ -7,6 +9,15 @@ separate logins.
 |---|---|---|
 | personal | `brenda` / `wesley`.ns.cloudflare.com | the nine Infomaniak domains, plus `wundexpertinplus.com`, `wundexpertinplus.ch` and `wundexpertin-bl.ch` (registered at GoDaddy and managed by their owner) |
 | arepazo | `abdullah` / `fish`.ns.cloudflare.com | `arepazo.ch` (registered and managed by its owner) |
+
+It manages the zones, every DNS record, and six security and TLS zone settings
+(`ssl_automatic_mode`, `always_use_https`, `min_tls_version`, `automatic_https_rewrites`,
+`tls_1_3`, `security_level`). Page rules, WAF, Workers and the remaining ~54 zone settings
+stay in the dashboard.
+
+## Context
+
+Shared rules, credentials and the state backend are in [`../README.md`](../README.md).
 
 **`wundexpertinplus.ch` and `wundexpertin-bl.ch` redirect to `www.wundexpertinplus.com`** (since
 2026-11-23, `kubernetes/components/domain-redirects`). Like `wundexpertinplus.com`, both are the
@@ -21,11 +32,6 @@ REFUSED until both zones were added again by hand on 2026-11-23 and adopted here
 must never point at this account without a zone: if the owner gives a domain up, its zone goes
 only after the nameservers at the registry have moved away.
 
-It manages the zones, every DNS record, and six security and TLS zone settings
-(`ssl_automatic_mode`, `always_use_https`, `min_tls_version`, `automatic_https_rewrites`,
-`tls_1_3`, `security_level`). Page rules, WAF, Workers and the remaining ~54 zone settings
-stay in the dashboard.
-
 The WAF is the Free plan's managed ruleset, which Cloudflare deploys on every zone by default:
 Security → Security rules shows "Cloudflare Managed Response Firewall Default", action Execute,
 for all incoming requests (checked on d3st.dev, 2026-11-19). It includes the rules Cloudflare
@@ -33,6 +39,33 @@ added against PHP2Shell on 2026-10-21. **There are no IP access rules**: ten acc
 "Allow" rules for old hosting addresses and `127.0.0.1`, without notes, were deleted on
 2026-11-19 - an Allow rule lets its address past the WAF on every zone of the account. A new
 one belongs in this module (`cloudflare_access_rule`), not the dashboard.
+
+### Sending through mailomat
+
+[mailomat.swiss](https://mailomat.swiss) is the smarthost for mail sent from the cluster
+(Hetzner blocks outgoing 25 and 465; it is reached on 587). A sending domain receives mail
+elsewhere or may one day - `arepazo.ch` at Microsoft 365, `d3strukt0r.dev` and `robines.space`
+at addy, `wundexpertinplus.com` not yet - so mailomat gets a **subdomain per domain**, `mailomat.<domain>`,
+with three records, keeping the apex's MX free: SPF (`include:mailomat.cloud`) and MX
+(`mx.mailomat.cloud`) for bounces, which return to that subdomain, and the DKIM key under `mom1._domainkey.mailomat.<domain>`. Mail can still be sent as
+`@<domain>`: DMARC's relaxed alignment counts the subdomain's SPF and DKIM for the domain, so the
+**apex SPF records stay untouched**. That needs DKIM alignment left relaxed: `d3strukt0r.dev`'s
+and `robines.space`'s DMARC records had `adkim=s`, under which mailomat's signature
+(`d=mailomat.<domain>`) does not count and its mail passes on SPF alone - which breaks whenever a
+mail is forwarded; both are relaxed now (2026-10-06, 2026-10-18), and `wundexpertinplus.com`, which
+had no DMARC record, got the same relaxed `p=quarantine` (2026-11-24). `d3st.dev`
+and `d3st.org` keep `adkim=s`; only addy sends for them, signing as exactly those domains. No
+DMARC record asks for reports (`rua`) yet: they are to go to the planned mail server, which
+evaluates them, not into a mailbox.
+
+mailomat has no OpenTofu provider and its API manages no domains, so the account side is set by
+hand. Per domain, in mailomat's "Domains": the subdomain as domain, a public description of what
+is sent, DKIM selector empty (default `mom1`), key length 2048 bit, **tracking off** (it rewrites
+links and adds a pixel - personal data, no use here). mailomat then shows the three records to
+add here; a domain counts as verified once they resolve. SMTP credentials are created per use in
+mailomat and reach the cluster through OpenBao.
+
+## Design
 
 The SSL mode itself (`ssl`: flexible, full, strict) is **not** managed. Every zone uses
 Automatic SSL/TLS: Cloudflare scans the origin and picks the strictest mode that works, so
@@ -46,9 +79,7 @@ What the scanner has chosen is still visible, read-only, through the `ssl_modes`
 tofu output ssl_modes
 ```
 
-Shared rules, credentials and the state backend are in [`../README.md`](../README.md).
-
-## Two accounts, no default provider
+### Two accounts, no default provider
 
 There are **two Cloudflare accounts under two different logins**, which is why
 `providers.tf` declares `cloudflare.personal` and `cloudflare.arepazo` as aliases and
@@ -91,7 +122,7 @@ Things that will bite:
   tool. Also, `--resource-type cloudflare_zone` ignores `--zone` and dumps every zone
   the token can see, so its output needs deduplicating.
 
-## Web names point at the cluster
+### Web names point at the cluster
 
 Every web name points at the prod cluster; the old DigitalOcean server (`prod-old`) and its
 records are gone (2026-10-04).
@@ -118,7 +149,7 @@ records are gone (2026-10-04).
   replacing a node means updating that map**, until a Hetzner Load Balancer gives the
   cluster one address.
 
-## Names and what serves them
+### Names and what serves them
 
 Every web name in these zones, and what answers it (2026-10-18). Mail records (MX, SPF, DKIM,
 DMARC) are not listed; the private repository keeps its own names. **A new web record or a new
@@ -184,7 +215,7 @@ kubectl --context d3strukt0r-prod-admin get ingress -A -o json | jq -r '.items[]
 kubectl --context d3strukt0r-prod-admin get ingressroute -A -o json | jq -r '.items[] | .metadata.namespace + " " + ([.spec.routes[].match] | join(" | "))'
 ```
 
-## CAA: only Let's Encrypt
+### CAA: only Let's Encrypt
 
 Every zone has `0 issue "letsencrypt.org"` and `0 issuewild "letsencrypt.org"`
 (`records_caa.tf`), since every certificate issued for these names comes from Let's Encrypt
@@ -195,32 +226,7 @@ hides them from the dashboard and API, so they never appear as drift - after the
 was `comodoca.com`, `digicert.com`, `pki.goog` and `ssl.com`, `issue` and `issuewild` each.
 `dig CAA <zone> @1.1.1.1` shows the full set. A new certificate source using another CA needs that CA added here first.
 
-## Sending through mailomat
-
-[mailomat.swiss](https://mailomat.swiss) is the smarthost for mail sent from the cluster
-(Hetzner blocks outgoing 25 and 465; it is reached on 587). A sending domain receives mail
-elsewhere or may one day - `arepazo.ch` at Microsoft 365, `d3strukt0r.dev` and `robines.space`
-at addy, `wundexpertinplus.com` not yet - so mailomat gets a **subdomain per domain**, `mailomat.<domain>`,
-with three records, keeping the apex's MX free: SPF (`include:mailomat.cloud`) and MX
-(`mx.mailomat.cloud`) for bounces, which return to that subdomain, and the DKIM key under `mom1._domainkey.mailomat.<domain>`. Mail can still be sent as
-`@<domain>`: DMARC's relaxed alignment counts the subdomain's SPF and DKIM for the domain, so the
-**apex SPF records stay untouched**. That needs DKIM alignment left relaxed: `d3strukt0r.dev`'s
-and `robines.space`'s DMARC records had `adkim=s`, under which mailomat's signature
-(`d=mailomat.<domain>`) does not count and its mail passes on SPF alone - which breaks whenever a
-mail is forwarded; both are relaxed now (2026-10-06, 2026-10-18), and `wundexpertinplus.com`, which
-had no DMARC record, got the same relaxed `p=quarantine` (2026-11-24). `d3st.dev`
-and `d3st.org` keep `adkim=s`; only addy sends for them, signing as exactly those domains. No
-DMARC record asks for reports (`rua`) yet: they are to go to the planned mail server, which
-evaluates them, not into a mailbox.
-
-mailomat has no OpenTofu provider and its API manages no domains, so the account side is set by
-hand. Per domain, in mailomat's "Domains": the subdomain as domain, a public description of what
-is sent, DKIM selector empty (default `mom1`), key length 2048 bit, **tracking off** (it rewrites
-links and adds a pixel - personal data, no use here). mailomat then shows the three records to
-add here; a domain counts as verified once they resolve. SMTP credentials are created per use in
-mailomat and reach the cluster through OpenBao.
-
-## Records Cloudflare owns but OpenTofu now tracks
+### Records Cloudflare owns but OpenTofu now tracks
 
 Six AAAA records point at `100::` with `meta.origin_worker_id` set and
 `meta.read_only = true` - `d3strukt0r.dev` apex and www,
@@ -236,7 +242,24 @@ to keep the plan clean and were then deleted on purpose. cert-manager now create
 these records itself (see [`kubernetes/components/cert-manager/README.md`](../../kubernetes/components/cert-manager/README.md));
 OpenTofu must not track them.
 
-## Running it
+## Decisions
+
+- [0033](../../docs/adr/0033-own-dns-eventually.md) Authoritative DNS: Cloudflare while its proxy
+  is used, own DNS once it goes
+- [0036](../../docs/adr/0036-ipv4-only-cluster.md) IPv6 on a k3s cluster in a Hetzner private
+  network: single-stack IPv4, IPv6 accepted at Traefik
+- [0042](../../docs/adr/0042-ingress-on-host-network.md) Getting IPv4 and IPv6 traffic to
+  Traefik: host network on ingress nodes, DNS across them
+- [0043](../../docs/adr/0043-certificates-dns-01.md) TLS certificates including internal names and
+  wildcards: Let's Encrypt over DNS-01, CAA limited to it
+- [0044](../../docs/adr/0044-domains-registrar-and-dns.md) Domains and DNS as code across a
+  registrar without a readable API: registrar checked, zones in OpenTofu per account
+- [0080](../../docs/adr/0080-postal-for-app-mail.md) Apps' outgoing mail without a hosted relay's
+  limits: Postal, mailomat only as a bridge
+
+## Runbooks
+
+### Running it
 
 Two API tokens, one per account, from <https://dash.cloudflare.com/profile/api-tokens>.
 Each needs Zone/Zone **Read**, Zone/DNS **Edit**, Zone/Zone Settings **Edit**, and its
@@ -255,7 +278,7 @@ The provider's own `CLOUDFLARE_API_TOKEN` variable is intentionally unused - wit
 accounts, one implicit token would authenticate against whichever it happens to belong
 to.
 
-## Regenerating from Cloudflare
+### Regenerating from Cloudflare
 
 `scripts/generate.sh` dumps HCL and import blocks for every zone in both accounts into
 `generated/`, using [cf-terraforming](https://github.com/cloudflare/cf-terraforming)
