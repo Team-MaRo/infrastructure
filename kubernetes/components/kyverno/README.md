@@ -63,8 +63,14 @@ registries. `rbac-limitranges.yaml` lets Kyverno create LimitRanges.
   for. The peak is the kernel's own (`container_memory_max_usage_bytes`, cgroup memory.peak),
   which no 30 s scrape misses - short spikes between two samples were 10-30 % above the sampled
   working set (Argo CD's repo-server 777 against 569 MiB, OpenBao 238 against 195) - except
-  where that peak sits at the limit: there it is file cache filling the container (Prometheus,
-  Loki, Tempo, Postgres) and says nothing about the need, so the sampled working set stays. The
+  where that peak sits at the limit: there the need is unknown, at least that limit. It may be
+  file cache filling the container (Prometheus, Loki, Tempo, Postgres), or memory the kernel
+  cannot free in time - Matomo's archive `prepare`, which copies and unpacks files, peaked at
+  its 256Mi limit, was lowered to 64Mi from a sampled 47 MiB and was OOM-killed every hour
+  (2026-11-30). So a limit the peak reaches is never lowered; raising it is a judgement of its
+  own. A container caught by only one or two scrapes per run (a Job, an init step, a dump) is not
+  sized from samples at all: its kernel counter is read only while it runs, never at its end -
+  its limit is the last one that ran without a kill. The
   file cache gets less room under the limit: at the limit the kernel drops cache
   instead of killing the container (more disk reads), and only memory the program holds can end
   in an OOM kill. Grafana's dashboard "Memory sizing" and the skill `resources`

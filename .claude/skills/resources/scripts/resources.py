@@ -136,6 +136,9 @@ def main():
     kernel = by(f"max_over_time(workload_container:memory_max_usage:max_bytes{sel}[{w}])", *key)
     for k, v in by(f"max by (namespace, workload, container) (max_over_time(container_memory_max_usage_bytes{{container!=\"\"{',' + sel[1:-1] if sel else ''}}}[{w}]) * on (namespace, pod) group_left (workload) {owner})", *key).items():
         kernel[k] = max(v, kernel.get(k, 0))
+    # Samples per pod: a container caught only once or twice per pod (a Job, an init step) never
+    # shows its peak - its kernel counter is read only while it runs, never at its end.
+    samples = by(f"avg by (namespace, workload, container) (sum by (namespace, pod, container) (count_over_time(container_memory_working_set_bytes{{container!=\"\"{',' + sel[1:-1] if sel else ''}}}[{w}])) * on (namespace, pod) group_left (workload) {owner})", *key)
     vpa = by(f'kube_customresource_vpa_memory_recommendation{{bound="target"{"," + sel[1:-1] if sel else ""}}}', "namespace", "target_name", "container")
     cpu =f"max by (namespace, workload, container) (node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{sel} * on (namespace, pod) group_left (workload) {owner})"
     cpu_p95 = by(f"quantile_over_time(0.95, ({cpu})[{w}:{STEP}])", *key)
@@ -146,7 +149,8 @@ def main():
         on_node = {(m["namespace"], m["workload"]) for m, _ in query(
             f'namespace_workload_pod:kube_pod_owner:relabel * on (namespace, pod) group_left (node) kube_pod_info{{node="{node_scope}"}}')}
 
-    severity = {"oom-killed": 0, "over-limit-risk": 1, "under-requested": 2, "over-requested": 3, "ok": 4}
+    severity = {"oom-killed": 0, "unmeasured": 1, "over-limit-risk": 2, "under-requested": 3,
+                "over-requested": 4, "ok": 5}
     crows = []
     for k in sorted(set(real_p95) | set(ws_max)):
         ns, wl, ctr = k
@@ -158,19 +162,25 @@ def main():
         rule_req = up(rp, 16 * MIB)
         r, lim = c_req.get(k), c_lim.get(k)
         # The peak the limit is built on: the kernel's, which no scrape interval misses - unless
-        # it reaches a limit (within 3 %), where it is file cache filling the container and says
-        # nothing about its need; then the sampled working set (marked "s"). The lowest limit of
-        # the window counts: after a raise, the old pods' peak sits at the old limit, and judged
-        # against the new one it would ask for yet more at every pass.
+        # it reaches a limit (within 3 %). There the need is unknown, at least that limit: file
+        # cache filling the container looks the same as memory the kernel cannot free in time
+        # (Matomo's archive prepare, OOM-killed at 64Mi after a sampled 47 MiB). So the sampled
+        # working set is shown (marked "s") but the limit is never suggested below the current
+        # one. The lowest limit of the window counts: after a raise, the old pods' peak sits at
+        # the old limit, and judged against the new one it would ask for yet more at every pass.
         kp = kernel.get(k)
         low = min(v for v in (lim, lim_min.get(k)) if v) if (lim or lim_min.get(k)) else None
         if kp and not (low and kp >= 0.97 * low):
             peak, source = max(kp, wm), "k"
+            rule_lim = up(peak / 0.8, 32 * MIB)
         else:
             peak, source = wm, "s"
-        rule_lim = up(peak / 0.8, 32 * MIB)
+            rule_lim = max(up(peak / 0.8, 32 * MIB), lim or 0)
+        unmeasured = samples.get(k, 0) < 3
         if oom.get(k):
             flag = "oom-killed"
+        elif unmeasured:
+            flag = "unmeasured"
         elif lim and peak > 0.8 * lim:
             flag = "over-limit-risk"
         elif r and rule_req > r:
@@ -181,7 +191,7 @@ def main():
             flag = "ok"
         crows.append((severity[flag], -peak, [
             f"{ns}/{wl}", ctr, mib(r), mib(lim), mib(rp), mib(wp), mib(wm), f"{mib(peak)} {source}",
-            f"{mib(rule_req)}/{mib(rule_lim)}", mib(vpa.get(k)),
+            f"{mib(rule_req)}/-" if unmeasured else f"{mib(rule_req)}/{mib(rule_lim)}", mib(vpa.get(k)),
             f"{cpu_p95.get(k, 0):.3f}/{cpu_max.get(k, 0):.2f}",
             f"{restarts.get(k, 0):.0f}", flag,
         ]))
