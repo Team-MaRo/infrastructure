@@ -1,5 +1,7 @@
 # phpMyAdmin
 
+## Purpose
+
 The web UI for the shared MariaDB at `https://phpmyadmin.d3strukt0r.dev`
 (`kubernetes/clusters/prod/phpmyadmin.yaml`, plain manifests in this directory, the image's 5.x
 line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests fit together is in
@@ -73,7 +75,24 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
   `PMA_CONTROLPASS_FILE` into the environment at start
   ([`../reloader/README.md`](../reloader/README.md)).
 
-## Before the first sync
+## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each tool's
+  own update mechanism instead of hand-bumped pins
+- [0023](../../../docs/adr/0023-php-not-on-alpine.md) PHP image base: Debian (glibc) instead of
+  Alpine (musl)
+- [0024](../../../docs/adr/0024-own-charts-official-images.md) Charts and images: own chart for
+  repeated apps, the project's official images over rebundles
+- [0050](../../../docs/adr/0050-database-tls-trust-manager.md) Verifying shared services'
+  certificates: full verification, CAs distributed by trust-manager
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+- [0062](../../../docs/adr/0062-login-gate-oauth2-proxy.md) UIs without their own Zitadel login: an
+  oauth2-proxy gate
+
+## Runbooks
+
+### Before the first sync
 
 The control user's password must be in OpenBao (logging in as in
 [OpenBao](../openbao/README.md)):
@@ -97,7 +116,7 @@ On the first login phpMyAdmin notices that the tables of its configuration stora
 and offers to create them ("Find out why" in the footer, then "Create"); the control user may do
 that in its own database.
 
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n phpmyadmin get pods,externalsecrets,certificates
@@ -109,7 +128,7 @@ kubectl --context d3strukt0r-prod-admin -n phpmyadmin logs deploy/phpmyadmin -c 
 In phpMyAdmin's SQL tab, `SHOW SESSION STATUS LIKE 'Ssl_cipher'` shows the cipher of the TLS
 connection.
 
-## Upgrading
+### Upgrading
 
 Every 5.x release and new base image arrives by itself through Keel (`5-fpm`). **If a feature
 suddenly answers 403 after a new release** (nginx's log shows the path), the release brought a new
@@ -118,7 +137,7 @@ a deliberate change of the tag in `deployment.yaml`, in the init container and i
 after reading its release notes and checking the entry points. phpMyAdmin releases are rare
 (5.2.3 in 2025-10); the security announcements are at https://www.phpmyadmin.net/security/.
 
-## Break-glass: without the gate
+### Break-glass: without the gate
 
 When Zitadel or oauth2-proxy is down, the Ingress refuses everything (fail closed). A
 port-forward to phpMyAdmin does not help: `PMA_ABSOLUTE_URI` points its links at the public

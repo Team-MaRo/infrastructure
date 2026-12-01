@@ -1,5 +1,7 @@
 # pgAdmin
 
+## Purpose
+
 The web UI for the shared PostgreSQL at `https://pgadmin.d3strukt0r.dev`
 (`kubernetes/clusters/prod/pgadmin.yaml`, plain manifests in this directory, the image's 9.x
 line kept current by Keel, namespace `pgadmin`). How the cluster's manifests fit together is in
@@ -15,19 +17,9 @@ line kept current by Keel, namespace `pgadmin`). How the cluster's manifests fit
   webhook's claim). Opening a server inside pgAdmin is a PostgreSQL login, with a role and its
   password - PostgreSQL knows nothing about Zitadel. For full access that is the role `admin`
   ("The role `admin`" in [`../postgres/README.md`](../postgres/README.md#the-role-admin)).
-- **No oauth2-proxy gate in front** (user decision): pgAdmin does the Zitadel check itself, so
-  its login page faces the internet. pgAdmin publishes security fixes nearly every month,
-  several of them for flaws reachable before a login - keeping the image current matters more
-  here than for the other UIs (see "Upgrading").
 - **A public Zitadel client** (`tofu/zitadel/apps_pgadmin.tf`): authorization code with PKCE and
   no secret, like Grafana's; the client ID, not secret, is in `config_system.py`. Logging out of
   pgAdmin ends the Zitadel session too (`OAUTH2_LOGOUT_URL`).
-- **pgAdmin saves no database passwords** (`ALLOW_SAVE_PASSWORD = False`, user decision). A role's
-  password lives in PostgreSQL (as a hash) and in 1Password; pgAdmin asks for it when a server
-  is opened and keeps it for that session only. Saving would mean a second, encrypted copy in
-  pgAdmin's database, unlocked with a master password per pgAdmin user (with a Zitadel login
-  pgAdmin has no password of the user to derive the key from) - so the master password is off
-  too (`MASTER_PASSWORD_REQUIRED = False`).
 - **The configuration database is in the shared PostgreSQL**, `pgadmin` with the role `pgadmin`
   (`database.yaml`, the pattern every PostgreSQL app follows), reached with `verify-full` against
   CloudNativePG's CA (ConfigMap `postgres-ca` from trust-manager). The CA is mounted where libpq looks by default,
@@ -65,7 +57,32 @@ line kept current by Keel, namespace `pgadmin`). How the cluster's manifests fit
   `*_FILE` secrets at start ([`../reloader/README.md`](../reloader/README.md)). The ConfigMap's
   name is hashed, so a change to it rolls the pod anyway.
 
-## Before the first sync
+## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each tool's
+  own update mechanism instead of hand-bumped pins
+- [0014](../../../docs/adr/0014-zitadel-single-sign-on.md) One login for every tool: Zitadel instead
+  of Keycloak, Authentik or Authelia
+- [0050](../../../docs/adr/0050-database-tls-trust-manager.md) Verifying shared services'
+  certificates: full verification, CAs distributed by trust-manager
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+- [0062](../../../docs/adr/0062-login-gate-oauth2-proxy.md) UIs without their own Zitadel login: an
+  oauth2-proxy gate
+- **No oauth2-proxy gate in front** (user decision): pgAdmin does the Zitadel check itself, so
+  its login page faces the internet. pgAdmin publishes security fixes nearly every month,
+  several of them for flaws reachable before a login - keeping the image current matters more
+  here than for the other UIs (see "Upgrading" under "Runbooks").
+- **pgAdmin saves no database passwords** (`ALLOW_SAVE_PASSWORD = False`, user decision). A role's
+  password lives in PostgreSQL (as a hash) and in 1Password; pgAdmin asks for it when a server
+  is opened and keeps it for that session only. Saving would mean a second, encrypted copy in
+  pgAdmin's database, unlocked with a master password per pgAdmin user (with a Zitadel login
+  pgAdmin has no password of the user to derive the key from) - so the master password is off
+  too (`MASTER_PASSWORD_REQUIRED = False`).
+
+## Runbooks
+
+### Before the first sync
 
 Three values in 1Password and OpenBao (logging in as in [OpenBao](../openbao/README.md)):
 
@@ -99,7 +116,7 @@ Then `tofu/zitadel` (the app) and `tofu/cloudflare` (the record `pgadmin.d3struk
 The first login: "Login with OpenID Connect", open "PostgreSQL" under "prod" and enter the password of
 `admin` from 1Password.
 
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n pgadmin get pods,externalsecrets,certificates
@@ -109,7 +126,7 @@ kubectl --context d3strukt0r-prod-admin -n postgres get databaseroles.postgresql
 In pgAdmin's query tool, `SELECT ssl, version, cipher FROM pg_stat_ssl WHERE pid = pg_backend_pid();`
 shows the connection's TLS.
 
-## Upgrading
+### Upgrading
 
 Every 9.x release arrives by itself: the image is `dpage/pgadmin4:9`, and Keel rolls it out when a
 new image appears under that tag (`../keel/README.md`, since 2026-11-16; before, it was pinned by
@@ -120,7 +137,7 @@ changes to the container, OAuth2 or server mode), pin the last good version in `
 (`dpage/pgadmin4:9.N`, the Keel annotations left as they are - they follow that tag then) until a
 fixed release, then back to `9`. 10.0 is a deliberate change of the tag after reading its notes.
 
-## Break-glass: without pgAdmin
+### Break-glass: without pgAdmin
 
 When Zitadel or pgAdmin is down, `psql` inside the PostgreSQL pod works without either; the
 runbooks in [`../postgres/README.md`](../postgres/README.md) use it.

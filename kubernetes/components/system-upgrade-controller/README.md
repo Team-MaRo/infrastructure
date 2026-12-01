@@ -1,6 +1,6 @@
 # system-upgrade-controller
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 k3s upgrades itself. `kubernetes/components/system-upgrade-controller/` deploys Rancher's
 system-upgrade-controller (release manifests pinned in [`kustomization.yaml`](kustomization.yaml) -
@@ -9,19 +9,23 @@ Plans in `plan.yaml`: `server` for the three servers and `agent` for the workers
 the `control-plane` label). For each node it runs a privileged Job that replaces the k3s binary
 and restarts k3s. Ansible's `k3s_version` is therefore only the
 version a node is *installed* with; the Ansible install never upgrades (`creates:`), and a new
-node catches up in the next window. The controller's memory is a patch in
-[`kustomization.yaml`](kustomization.yaml), the derivation beside it: the manifest sets none, and
-`system-upgrade` has no LimitRange ([sizing rule](../kyverno/README.md#default-resources)).
+node catches up in the next window.
 
-## How it upgrades
+## Design
 
-- **Channel `stable`** (since 2026-11-11): patch releases, and the next minor once k3s
-  promotes it - weeks after its release (1.37.0 came out 2026-09-14 and reached `stable` with
-  1.37.2 on 2026-11-04), one minor at a time, as Kubernetes' skew policy wants. Until then the
-  Plans followed `v1.37`: `stable` was still 1.36 when the cluster was installed at 1.37.0, and
-  k3s-upgrade refuses to downgrade - the Job fails with `Current … is higher` and leaves the
-  node cordoned. A minor now arrives by itself; the Hetzner CSI driver's support for it is
-  checked when `stable` moves ("Moving to the next minor" below) - its CI lagged by one before.
+The controller's memory is a patch in [`kustomization.yaml`](kustomization.yaml), the derivation
+beside it: the manifest sets none, and `system-upgrade` has no LimitRange
+([sizing rule](../kyverno/README.md#default-resources)).
+
+### How it upgrades
+
+- **Channel `stable`** (since 2026-11-11): patch releases, and the next minor once k3s promotes it -
+  weeks after its release (1.37.0 came out 2026-09-14 and reached `stable` with 1.37.2 on
+  2026-11-04), one minor at a time, as Kubernetes' skew policy wants. Until then the Plans followed
+  `v1.37`: `stable` was still 1.36 when the cluster was installed at 1.37.0, and k3s-upgrade refuses
+  to downgrade - the Job fails with `Current … is higher` and leaves the node cordoned. Since
+  2026-11-11 a minor arrives by itself; the Hetzner CSI driver's support for it is checked when
+  `stable` moves ("Moving to the next minor" under "Runbooks") - its CI lagged by one before.
 - **Window 02:30-03:30 Europe/Zurich, daily** (`window` in [`plan.yaml`](plan.yaml)), after the
   scheduled etcd snapshot, so each upgrade starts with a fresh snapshot in Object Storage, and
   before the OS updates (the other windows: "The night's maintenance order" in
@@ -33,8 +37,7 @@ node catches up in the next window. The controller's memory is a patch in
 - **One node at a time, cordoned but not drained.** Restarting k3s leaves running pods alone
   (the containerd shims survive), so a drain would only move volumes around. The API is
   briefly unavailable on each node; etcd keeps quorum with two of three.
-- **A failed Job leaves its node cordoned.** Look at the Job's log in `system-upgrade`, fix
-  the cause, then `kubectl uncordon <node>`.
+- **A failed Job leaves its node cordoned** ("Watching it" under "Runbooks").
 - **On a worker, one failed pod per upgrade is normal.** The first pod replaces the binary and
   restarts k3s-agent, which runs the kubelet that runs the pod - its end is never reported, so
   it shows `Unknown`, exit code 255. The Job's retry finds `Binary already been replaced`, exits
@@ -44,6 +47,13 @@ node catches up in the next window. The controller's memory is a patch in
   Plan is harmless.
 
 ## Decisions
+
+- [0008](../../../docs/adr/0008-as-little-manual-care-as-possible.md) One part-time admin:
+  self-healing by design over manual runbooks
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each tool's
+  own update mechanism instead of hand-bumped pins
+- [0059](../../../docs/adr/0059-night-maintenance-order.md) Automation that restarts nodes: fixed
+  night windows that never overlap
 
 **k3s upgrades itself through system-upgrade-controller, from the `stable` channel** (controller
 since 2026-09-25, `stable` since 2026-11-11). No upgrade by hand, also not for a minor; one minor
@@ -59,7 +69,9 @@ a minor arrives at night by itself, so the CSI driver's support for it has to be
 - **Upgrades through Ansible, run by hand** (researched 2026-11-30): the admin decides each
   upgrade, but a manual run per release; the role installs only (`creates:`), by design.
 
-## Watching it
+## Runbooks
+
+### Watching it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n system-upgrade get plan -o wide          # the version each Plan aims for
@@ -70,7 +82,7 @@ kubectl --context d3strukt0r-prod-admin get nodes                               
 A node left `SchedulingDisabled` after a failed Job: read the Job's log, fix the cause, then
 `kubectl uncordon <node>`.
 
-## Moving to the next minor
+### Moving to the next minor
 
 It happens by itself, in the night after `stable` moves to it. Which version `stable` is on,
 and which the Plans see:

@@ -1,5 +1,7 @@
 # Zitadel
 
+## Purpose
+
 The identity provider (`kubernetes/clusters/prod/zitadel.yaml`, chart `zitadel` pinned, values
 and extra objects in this directory, namespace `zitadel`): the one login (OIDC/SAML) for the
 cluster's UIs, kubectl and later the apps, at **`https://auth.d3strukt0r.dev`** (its own
@@ -8,17 +10,16 @@ Cloudflare record, a CNAME to `prod`). How the cluster's manifests fit together 
 lifetimes, domains, the project `Infrastructure` with its role and apps, and the `groups`
 claim's action - is `tofu/zitadel`, see [`tofu/zitadel/README.md`](../../../tofu/zitadel/README.md).
 
-Chosen over Keycloak for its footprint (user decision, 2026-09-29): a Go server that stores
-everything in the shared PostgreSQL (database `zitadel`). It runs as one replica of Zitadel and
-one of its separate v4 login page (Next.js, path `/ui/v2/login`) until prod-03's resize; while it
-is down, the UIs stay reachable by port-forward. Memory by the cluster's rule
+## Design
+
+It runs as one replica of Zitadel and one of its separate v4 login page (Next.js, path
+`/ui/v2/login`) until prod-03's resize; while it is down, the UIs stay reachable by
+port-forward. Memory by the cluster's rule
 ([`../kyverno/README.md`](../kyverno/README.md#default-resources)): Zitadel and the login page
 set theirs in [`values.yaml`](values.yaml), the measurement next to each; the groups and
 registration webhooks stay on the namespace's defaults
 ([`groups-webhook.yaml`](groups-webhook.yaml),
 [`registration-webhook.yaml`](registration-webhook.yaml)).
-
-## Design
 
 - **The images are pinned above the chart's version** (`image.tag` and `login.image.tag` in
   `values.yaml`, v4.20.4 since 2026-11-18): no chart up to 10.5.0 ships more than v4.19.2, and
@@ -101,17 +102,8 @@ registration webhooks stay on the namespace's defaults
     the instance's SMTP, from the shared mailomat quota.
   - **A tighter rate limit** on `/ui/v2/login/register` (`registration-rate-limit.yaml`: its own
     Ingress with 10 requests a minute per visitor, bursts of 20), since Zitadel has no captcha.
-  - **The token is as strong as a shop admin's password**: `ORG_USER_MANAGER` may give any
-    role the project grant offers, `arepazo:administrator` included, and a token has no scope
-    of its own (accepted 2026-10-21: it sits only where whoever reads it already holds
-    Zitadel's masterkey and the shop's database - 1Password, OpenBao, the Secret here). No
-    expiry, since an expired token would silently stop the roles. **If it may have leaked**:
-    console → Organization `Arepazo` → Users → Service Users → `registration` → Personal
-    Access Tokens, delete it (ID in 1Password's `token-id` field), make a new one and put it in
-    with [`tofu/zitadel` README, "Adding a WordPress
-    site"](../../../tofu/zitadel/README.md#adding-a-wordpress-site), step 5 (with `op item edit`
-    instead of `op item create`); the webhook reads it at the next call. Then check Arepazo's role
-    assignments for roles nobody gave.
+  - The `registration` token's strength is under "Risks"; if it may have leaked, "Revoking the
+    registration token" under "Runbooks".
 - The license is AGPL-3.0; running it unmodified puts no obligation on the apps that log in
   through it.
 - **Traces** (`Instrumentation.Trace.Exporter` in `configmapConfig`): every request, as OTLP gRPC
@@ -134,7 +126,57 @@ registration webhooks stay on the namespace's defaults
   ([`../reloader/README.md`](../reloader/README.md)). Deliberately not for the masterkey, which
   must never change, or the first admin's password, read once by the setup job.
 
-## Before the first sync
+## Runtime
+
+### After a database switchover
+
+Every switchover of the shared PostgreSQL (a minor upgrade, a reboot of the primary's node, a
+failover) leaves its Service without a ready primary for a few seconds. Connection attempts
+Zitadel opens in that moment get no answer, and the kernel retries the same unanswered attempt
+for about two minutes even after the new primary is up; while they fill Zitadel's pool
+(10 connections), every query and so every login fails - the login page answers 503.
+Measured 2026-11-16 with a socket watcher in the pod: after the 18.7 upgrade logins were down
+from 19:01 until a restart at 19:15, after a planned switchover at 19:12 for 1 min 50 s, with the
+attempts stuck in `SYN-SENT` while a new connection from the same pod went through at once.
+
+`PGCONNECT_TIMEOUT=5` (`values.yaml`, read by Zitadel's pgx driver) ends such an attempt after five
+seconds, and the retry reaches the new primary - tested with a planned switchover the same
+evening (19:19): the attempts hung for 10 seconds, `/debug/ready` failed once and the login page
+not at all. Also with the primary pod deleted (20:06), where the old pod comes back with a new
+address as in an upgrade or a reboot: Zitadel's open connections were closed by the shutdown,
+its new attempts hung for 5 seconds, and it worked again 7 seconds after the failover - the login
+page never failed. Zitadel's `MaxConnLifetime`/`MaxConnIdleTime` do
+not help (they never touch a connection being opened), and `Options` passes only server
+parameters. Gatus checks `/debug/ready`, which fails while the database is unreachable, and
+alerts by ntfy after three minutes.
+
+## Decisions
+
+- [0014](../../../docs/adr/0014-zitadel-single-sign-on.md) One login for every tool: Zitadel instead
+  of Keycloak, Authentik or Authelia
+- [0050](../../../docs/adr/0050-database-tls-trust-manager.md) Verifying shared services'
+  certificates: full verification, CAs distributed by trust-manager
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+- [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider is
+  down: Zitadel daily, a local break-glass login per system
+- [0069](../../../docs/adr/0069-wordpress-logins-via-sso.md) Linking identity-provider users to app
+  accounts: by user ID, never by email
+
+Chosen over Keycloak for its footprint (user decision, 2026-09-29): a Go server that stores
+everything in the shared PostgreSQL (database `zitadel`).
+
+## Risks
+
+- **The `registration` token is as strong as a shop admin's password**: `ORG_USER_MANAGER` may give
+  any role the project grant offers, `arepazo:administrator` included, and a token has no scope of
+  its own (accepted 2026-10-21: it sits only where whoever reads it already holds Zitadel's
+  masterkey and the shop's database - 1Password, OpenBao, the Secret here). No expiry, since an
+  expired token would silently stop the roles.
+
+## Runbooks
+
+### Before the first sync
 
 Its secrets go into OpenBao (port-forward and `BAO_TOKEN` as in [OpenBao](../openbao/README.md));
 the database password is set up as in "Adding an app" in
@@ -186,7 +228,7 @@ the property to `new,old` (Reloader restarts the login), and after a day to `new
 it outright only ends the login page's remembered sessions and logins in progress - the apps' own
 sessions stay.
 
-## After the first start
+### After the first start
 
 The first start creates the organisation `D3strukt0r` with the admin `auth-admin@d3strukt0r.dev`
 (the password from [`Zitadel | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=hwednr7k3ycfvmdgtbcylq5nwi&h=my.1password.com), kept as the login) at
@@ -217,27 +259,7 @@ Still by hand:
 2. Cloudflare dashboard → `d3strukt0r.dev` → Network → **gRPC on**: `tofu/zitadel`'s provider
    speaks gRPC, which Cloudflare refuses otherwise.
 
-## After a database switchover
-
-Every switchover of the shared PostgreSQL (a minor upgrade, a reboot of the primary's node, a
-failover) leaves its Service without a ready primary for a few seconds. Connection attempts
-Zitadel opens in that moment get no answer, and the kernel retries the same unanswered attempt
-for about two minutes even after the new primary is up; while they fill Zitadel's pool
-(10 connections), every query and so every login fails - the login page answers 503.
-Measured 2026-11-16 with a socket watcher in the pod: after the 18.7 upgrade logins were down
-from 19:01 until a restart at 19:15, after a planned switchover at 19:12 for 1 min 50 s, with the
-attempts stuck in `SYN-SENT` while a new connection from the same pod went through at once.
-
-`PGCONNECT_TIMEOUT=5` (`values.yaml`, read by Zitadel's pgx driver) ends such an attempt after five
-seconds, and the retry reaches the new primary - tested with a planned switchover the same
-evening (19:19): the attempts hung for 10 seconds, `/debug/ready` failed once and the login page
-not at all. Also with the primary pod deleted (20:06), where the old pod comes back with a new
-address as in an upgrade or a reboot: Zitadel's open connections were closed by the shutdown,
-its new attempts hung for 5 seconds, and it worked again 7 seconds after the failover - the login
-page never failed. Zitadel's `MaxConnLifetime`/`MaxConnIdleTime` do
-not help (they never touch a connection being opened), and `Options` passes only server
-parameters. Gatus checks `/debug/ready`, which fails while the database is unreachable, and
-alerts by ntfy after three minutes.
+### Restarting after a database switchover
 
 If logins still fail after a switchover, restart Zitadel and its login page:
 
@@ -245,7 +267,7 @@ If logins still fail after a switchover, restart Zitadel and its login page:
 kubectl --context d3strukt0r-prod-admin -n zitadel rollout restart deploy/zitadel deploy/zitadel-login
 ```
 
-## Users
+### Users
 
 A new user gets a generated first password and the e-mail marked verified (there is no mail
 server yet), and sets up the authenticator app at the first login. **If that first login loops**
@@ -275,6 +297,18 @@ Seen first with an Arepazo customer trying Argo CD (2026-10-21) - refused as int
 after entering a password is usually just a wrong password: Zitadel's log says
 `Password is invalid (COMMAND-3M0fs)` for it.
 
+### Checking it
+
 ```shell
 kubectl --context d3strukt0r-prod-admin -n zitadel get pods,jobs,certificates,externalsecrets
 ```
+
+### Revoking the registration token
+
+**If the `registration` token may have leaked**:
+console → Organization `Arepazo` → Users → Service Users → `registration` → Personal
+Access Tokens, delete it (ID in 1Password's `token-id` field), make a new one and put it in
+with [`tofu/zitadel` README, "Adding a WordPress
+site"](../../../tofu/zitadel/README.md#adding-a-wordpress-site), step 5 (with `op item edit`
+instead of `op item create`); the webhook reads it at the next call. Then check Arepazo's role
+assignments for roles nobody gave.

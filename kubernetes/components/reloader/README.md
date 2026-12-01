@@ -1,11 +1,15 @@
 # Reloader
 
+## Purpose
+
 Restarts a workload when a Secret or ConfigMap it reads only at start changes
 (`kubernetes/clusters/prod/reloader.yaml`, the stakater/reloader chart pinned there, values in
 this directory, namespace `reloader`). How the cluster's manifests fit together is in
 [`kubernetes/README.md`](../../README.md).
 
-## Why
+## Context
+
+### Why
 
 External Secrets updates a Secret **in place**, under the same name, when its value changes in
 OpenBao (it checks every hour). Nothing about the workload changes, so Kubernetes restarts
@@ -24,11 +28,6 @@ themselves (Gatus' config, Alertmanager's ntfy secret, Alloy, Argo CD's webhook 
   `configmap.reloader.stakater.com/reload: <name>` on the Deployment, StatefulSet or DaemonSet
   (its own metadata, not the pod template's). Never `reloader.stakater.com/auto`: it would also
   react to Secrets that must not cause a restart, like Zitadel's masterkey.
-- **Only listed namespaces** (`watchGlobally: false`, `namespaces` in `values.yaml`, user
-  decision): the chart creates a Role in each, and no ClusterRole that could read every Secret
-  in the cluster (OpenBao's, the databases', kube-system's). Every listed namespace must exist,
-  or the sync fails - so the Application retries a failed sync (`retry.limit: 10`, about 17
-  minutes), and a new app's namespace can go in with the app in one commit.
 - **The annotations strategy** (`reloadStrategy: annotations`): a restart sets
   `reloader.stakater.com/last-reloaded-from` on the pod template. The default strategy adds an
   environment variable instead, which Argo CD's self-heal would revert - restarting the app
@@ -59,7 +58,7 @@ themselves (Gatus' config, Alertmanager's ntfy secret, Alloy, Argo CD's webhook 
   PodMonitor. Memory in `reloader.deployment.resources` in [`values.yaml`](values.yaml), its
   measurement in the comment beside it.
 
-## Which workloads opt in
+### Which workloads opt in
 
 | Workload | Watches | Read at start because |
 |---|---|---|
@@ -88,14 +87,26 @@ manage their pods and restart them in their own order - never annotate them), Zi
 masterkey and first-admin password, Traefik (its upload-scan plugin's source restarts it through
 a hash annotation; Reloader would need to read Secrets in `kube-system`).
 
-## Opting an app in
+## Decisions
+
+- [0008](../../../docs/adr/0008-as-little-manual-care-as-possible.md) One part-time admin:
+  self-healing by design over manual runbooks
+- **Only listed namespaces** (`watchGlobally: false`, `namespaces` in `values.yaml`, user
+  decision): the chart creates a Role in each, and no ClusterRole that could read every Secret
+  in the cluster (OpenBao's, the databases', kube-system's). Every listed namespace must exist,
+  or the sync fails - so the Application retries a failed sync (`retry.limit: 10`, about 17
+  minutes), and a new app's namespace can go in with the app in one commit.
+
+## Runbooks
+
+### Opting an app in
 
 1. Its namespace in `reloader.namespaces` in `values.yaml`.
 2. The annotation on its workload, naming the Secret or ConfigMap it reads at start - in its
    manifest, or through the chart value that annotates the workload (`deploymentAnnotations`,
    `annotations`, ... - check where it lands with `helm template`).
 
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n reloader logs deploy/reloader

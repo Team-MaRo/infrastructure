@@ -1,5 +1,7 @@
 # wordpress
 
+## Purpose
+
 A WordPress site from the stock images: its database in the shared MariaDB, its uploads in a
 private bucket, nothing on a volume. Every WordPress site on the cluster is this chart with its
 own values; what is particular to a site (its history, its plugins, its measurements) is in
@@ -11,125 +13,6 @@ The chart is never packaged or published: Argo CD renders it straight from git o
 source that reads the same repository at another revision than the chart ("cannot reference a
 different revision of the same repository", tried 2026-10-19), so a pinned chart would need the
 values written into each Application. A staged rollout needs the chart in a registry instead.
-
-## What runs
-
-One pod (`templates/deployment.yaml`) and two CronJobs (`templates/cronjob.yaml`,
-`templates/cronjob-plugin-updates.yaml`), in a namespace named after the site:
-
-| Container | Image | Does |
-|---|---|---|
-| init `core` | `wordpress:7-php8.5-fpm` | writes the CA bundle, copies WordPress core and writes `wp-config.php` into `html`, a directory it creates itself in the emptyDir - the image's `tar` exits 2 when it cannot set the target's permissions, as in the root-owned volume; the other containers mount `html` as a `subPath` |
-| init `plugins` | `wordpress:cli-2-php8.5` | installs the plugins and themes of the values, S3-Uploads, Query Monitor and the chart's must-use plugins and `db.php`; once the database holds the site, `wp core update-db`, the language packs, and Query Monitor deactivated ("Measuring a request") |
-| `php-fpm` | `wordpress:7-php8.5-fpm` | runs WordPress |
-| `varnish` (with `pageCache`) | `varnish:9.1` | the page cache on 6081, in front of nginx (`files/default.vcl`, "Page cache") |
-| `nginx` | `nginxinc/nginx-unprivileged:mainline` (nginx's own recommendation: every fix, not only critical ones) | serves it on 8081 (`files/default.conf`), and php-fpm's pool figures on 9253 for Prometheus |
-| `uploads-proxy` | `ghcr.io/nginx/nginx-s3-gateway/nginx-oss-s3-gateway:unprivileged-oss` | serves `/wp-content/uploads/` from the private bucket |
-| CronJob `wp-cron` | `curlimages/curl` | calls `http://web/wp-cron.php` every five minutes |
-| CronJob `plugin-updates` | `docker.io/alpine/kubectl:1.37.2` | at 05:55 restarts the pod when a plugin or theme has a newer release its range allows ("Nightly updates") |
-
-Beside them: the Service and Ingress `web` (cert-manager creates the Certificate `web-tls` from
-its annotation; the Service also carries nginx's metrics port 9253 for `plugin-updates`), the
-ExternalSecrets `web` and `uploads-proxy`, the PodMonitor `php-fpm`, the ServiceAccount, Role and
-RoleBinding `plugin-updates` (restarting the Deployment `web`, nothing else), and in the namespace `mariadb` the site's
-`Database`, `User`, `Grant` and the ExternalSecret `<site>-db` (`templates/database.yaml`). The
-site's database is dumped every night with all the others ([`components/mariadb` README,
-"Dumping and importing one
-database"](../../components/mariadb/README.md#dumping-and-importing-one-database)).
-
-**The database's collation is WordPress' own, `utf8mb4_unicode_520_ci`** (since 2026-11-23;
-before, `utf8mb4_unicode_ci` from prod-old). WordPress creates its tables with
-`$wpdb->get_charset_collate()`, which picks that collation here; a plugin table that names none
-falls to the database default, which now gives the same (Jetpack's WAF block log does that,
-Automattic/jetpack#55365). Every site's tables were converted to it the same day - the old core
-tables of the sites from prod-old were still three-byte `utf8mb3`, and Yoast creates
-`yoast_expiring_store` in `utf8mb3` (its migration library falls back to `utf8`,
-Yoast/wordpress-seo#23825). Converting a table later: `ALTER TABLE … CONVERT TO CHARACTER SET
-utf8mb4 COLLATE utf8mb4_unicode_520_ci` on the primary, after a fresh dump and a check that no
-unique index collides under the new collation.
-
-## Names from the release
-
-The Application's name is the release name and the namespace; these follow from it, so the
-values never repeat them (the secrets do not - see "Secrets"):
-
-| What | Name |
-|---|---|
-| Database and its user | the name with `_` for `-` (`robines_portfolio`) |
-| Bucket | `d3strukt0r-prod-<site>` (`tofu/objectstorage`) |
-| Valkey user | the site's name, in its database `objectCache.database` |
-| PHP's configuration | `zz-<site>.ini`, `zz-<site>.conf` |
-
-## Values
-
-Only what differs between sites; `values.yaml` holds the defaults and says what each one does.
-
-| Value | Default | What |
-|---|---|---|
-| `hosts` | (required) | the site's names; the first is WordPress's address (`WP_HOME`, the probes' and WP-Cron's `Host`), the others redirect to it |
-| `plugins`, `themes` | `[]` | wordpress.org slugs, `<slug>` or `<slug> <version or range>` (`5`, `5.12`, `~5.12.3`, `^5.12.3`; "Design") |
-| `languages` | `[]` | language packs for core, plugins and themes |
-| `secrets` | `[]` | every secret of the WordPress containers: blocks of `key` and `env` ("Secrets") |
-| `uploadsProxy.secrets` | `[]` | the uploads proxy's key, the same way |
-| `oidc.clientId` | empty | the site's app in Zitadel, which turns on the login through Zitadel; empty: off |
-| `oidc.registerOrganisation` | empty | the Zitadel organisation people register into ("Registration in Zitadel"); empty: no registration |
-| `mcp.clientId` | empty | the site's Claude app in Zitadel, which makes the site an MCP server for Claude ("Content through Claude"); needs `oidc`; empty: off |
-| `pageCache.enabled`, `.size`, `.resources` | `false`, `48M`, in [`values.yaml`](values.yaml) | Varnish in front of nginx ("Page cache"), its memory for pages and its container's |
-| `pageCache.staticSizeMiB` | `512` | Varnish's storage for static files, a file on the pod's disk ("Page cache") |
-| `pageCache.dropBasicAuth` | `false` | drop a basic-auth header before WordPress; only for a site behind Traefik's basic auth |
-| `matomo.siteId` | `0` | the site's ID in the cluster's Matomo, which turns on its tracking ("Web analytics"); 0: off |
-| `smtp.host`, `smtp.port`, `smtp.encryption` | `smtp.mailomat.cloud`, `587`, `tls` | the SMTP server the site's mail leaves through, login from `SMTP_USERNAME`/`SMTP_PASSWORD` in `secrets`; a site on its own mail server names it here (`encryption`: `tls` = STARTTLS, `ssl`, or `""`) |
-| `mailomatWatch.domain` | `""` | the site's mailomat sending domain (`mailomat.<domain>`): brings its API token to mailomat-watch ("Mail through mailomat"). Required while `smtp.host` is mailomat's and `secrets` provides `SMTP_PASSWORD` - the chart then refuses to render without it, so no site sending through mailomat goes unwatched; a site on its own server leaves it empty |
-| `objectCache.database` | `0` | the site's database in valkey-cache, which turns on the object cache; 0: off |
-| `reloader` | `true` | the Reloader annotation; needs the namespace in Reloader's list |
-| `phpFpm.pool` | `{}` | `pm.*` settings, e.g. `max_children: 6`; empty: the image's five workers |
-| `phpIni` | `{}` | PHP settings of the site, after `files/php.ini` so they win (e.g. `opcache.interned_strings_buffer: 64`) |
-| `phpFpm.resources` | in [`values.yaml`](values.yaml), with its derivation | the php-fpm container's memory, sized for the image's five workers ("Sizing the pool") |
-| `wpCli.memoryLimit` | empty | PHP's `memory_limit` for wp-cli in the init container (`WP_CLI_PHP_ARGS`) |
-| `wpCli.resources` | a limit, in [`values.yaml`](values.yaml) | the init container `plugins`' memory; the limit holds php.ini's `memory_limit` plus the PHP process, since a large plugin update killed here keeps the new pod from starting - a site sets only its measured request |
-| `nginx.contentSecurityPolicy` | empty | the CSP header; empty: none |
-| `nginx.xmlrpcAllow` | WordPress.com's ranges | who may reach `xmlrpc.php` (Jetpack); empty: nobody |
-| `nginx.deniedUploadPaths` | `[]` | directories under uploads nginx refuses (regular expressions) |
-| `ingress.cloudflareOnly` | `true` | the Middleware `cloudflare-only` first on the site's router: only Cloudflare reaches it, and uploads are scanned; the Middleware comes from the subchart `cloudflare-only` (`Chart.yaml`, [`../cloudflare-only/README.md`](../cloudflare-only/README.md)); `false` only for names Cloudflare does not proxy |
-| `cloudflare-only.rateLimit` | `{}` | the site's own per-visitor rate limit (`average`, `burst`), for a site whose genuine use the default (in `../cloudflare-only/files/middleware.yaml`) refuses; empty: the default ([`../cloudflare-only/README.md`, "Raising the limit for one app"](../cloudflare-only/README.md#raising-the-limit-for-one-app)) |
-| `ingress.middlewares` | `[]` | Traefik middlewares on the site's router |
-
-## Secrets
-
-A site's values list every secret it reads, so the values show where each environment variable
-comes from - the chart derives none of them. One block per entry in the secret store, with the
-1Password item it comes from in a comment above it:
-
-```yaml
-secrets:
-  # 1Password "MariaDB | Prod | <site>"
-  #   https://start.1password.com/open/i?...
-  - key: mariadb-apps/<site>          # the entry (secret/mariadb-apps/<site> in OpenBao)
-    env:
-      WORDPRESS_DB_PASSWORD: password # environment variable: field
-```
-
-`key` and `property` are External Secrets' own words (`remoteRef`), the same for any store. A
-variable from an entry of its own is a block of one; several fields of one entry share a block.
-The blocks become the Secret `web`, which the containers `core`, `plugins` and `php-fpm` read as
-environment variables; `uploadsProxy.secrets` becomes the Secret `uploads-proxy` the same way.
-A new variable is one line in the site's values, no chart change.
-
-The chart itself relies on these names:
-
-| Variable | Read by |
-|---|---|
-| `WORDPRESS_DB_PASSWORD`, `WORDPRESS_AUTH_KEY` … `WORDPRESS_NONCE_SALT` | the WordPress image's `wp-config.php` |
-| `WORDPRESS_DB_PASSWORD` | also the MariaDB user's password (`templates/database.yaml`) - required |
-| `S3_KEY`, `S3_SECRET` | S3-Uploads (`getenv` in `WORDPRESS_CONFIG_EXTRA`) |
-| `SMTP_USERNAME`, `SMTP_PASSWORD` | WP Mail SMTP (`getenv` in `WORDPRESS_CONFIG_EXTRA`) |
-| `OIDC_CLIENT_SECRET` | the login through Zitadel - required with `oidc.clientId` |
-| `VALKEY_PASSWORD` | the object cache, and the Valkey user's password (`templates/valkey-user.yaml`) - required with `objectCache.database` |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (`uploadsProxy.secrets`) | the uploads proxy |
-
-The MariaDB and Valkey users take their password from whichever block names that variable, so
-both sides always read the same value. A block without `key` or `env`, or a missing required
-variable, stops the rendering with a message naming it.
 
 ## Design
 
@@ -213,16 +96,6 @@ variable, stops the rendering with a message naming it.
   checking anything. The CA file is a bundle of the image's public CAs and the shared MariaDB's CA
   (ConfigMap `mariadb-ca` from trust-manager, through the namespace label), written by the init
   container `core`. A rotated MariaDB CA reaches the pod with its next start.
-- **WP-Cron from a CronJob.** WordPress would run its scheduled tasks on visitors' page loads by
-  calling its own public address; `DISABLE_WP_CRON` turns that off and the CronJob calls
-  `wp-cron.php` through the Service every five minutes - on time, independent of visitors, past
-  any basic auth on the Ingress, and a failing run shows as a failed Job. While the pod is missing
-  (a node drained for a reboot, the new pod still assembling WordPress) curl retries every 30 s
-  for up to 5 minutes instead of failing; a kured reboot failed a run that way (2026-10-18). An
-  outage that keeps php-fpm busy for longer still fails the run (Object Storage, 2026-10-26) -
-  the alert is right then, and a longer retry would only hide the outage. A
-  finished Job deletes itself a day later (`ttlSecondsAfterFinished`), so KubeJobFailed fires once
-  and clears itself; the run's output stays in Loki: `{namespace="<site>", container="wp-cron"}`.
 - **nginx** (`files/default.conf`) takes its rules in an order where they take effect (nginx uses
   the first matching regex location, so the denies come before the PHP rule): no PHP under
   `wp-content`/`wp-includes` except TinyMCE's loader, no `wp-config*`, readme or licence,
@@ -243,7 +116,7 @@ variable, stops the rendering with a message naming it.
   while it was blocked for all (Site Health, 2026-10-22). A site behind basic auth needs the path
   exempted there too. The list may change: compare it with Jetpack's
   when its connection test (Site Health) fails again. The address nginx checks is Cloudflare's
-  `CF-Connecting-IP`, with the caveat of the next bullet.
+  `CF-Connecting-IP`, with the caveat of "WordPress sees the visitor's address" below.
 - **Jetpack belongs to a person's linked account, never to the break-glass `admin`** (user rule,
   2026-11-24): the site's WordPress.com connection is made by the owner's account linked to
   Zitadel, with the owner's WordPress.com account; a customer's site by the customer's own
@@ -269,13 +142,6 @@ variable, stops the rendering with a message naming it.
 - **32k for the headers of a PHP response** (`fastcgi_buffer_size`; default 4k): logging out
   through Zitadel redirects with the whole ID token in the URL and deletes a cookie per plugin,
   which on arepazo ended in a 502 (`upstream sent too big header`).
-- **Patient probes.** Startup and readiness go through WordPress (`/robots.txt`), but wait 10 s
-  and run every 30 s (readiness): under load PHP sometimes needs more than the 1 s default, and
-  three slow answers in a row take the pod out of its Service - then wp-cron and visitors get no
-  answer (2026-10-05).
-- **Liveness asks nginx alone** (`/healthz`, answered by nginx with 204, at Kubernetes' default
-  timing). Restarting nginx cannot help a slow PHP: through WordPress, a liveness probe restarted
-  nginx 19 times while PHP was slow (2026-10-11) and turned a slow shop into a dead one.
 - **A slow log.** A request running longer than 2 s writes its PHP backtrace into php-fpm's log
   (`request_slowlog_timeout`, `files/php-fpm.conf`), so a slow spell shows what WordPress waits
   on: `{namespace="<site>", container="php-fpm"} |= "slow"` in Grafana's Explore.
@@ -288,11 +154,6 @@ variable, stops the rendering with a message naming it.
   2 s. nginx fixes the query, so the per-request detail with request URLs (`?full`) never leaves
   the pod. Not hipages/php-fpm_exporter: last release 2022, and it hangs when php-fpm does not
   answer (its issue #253). Alerts and the dashboard "php-fpm" are kube-prometheus-stack's.
-- **A drain before stopping.** Every container of the pod waits 10 s (`preStop` `sleep`) before
-  it stops: all of them get the stop signal at once, while Traefik still routes to the pod for a
-  moment (measured: 8 s after the signal). php-fpm then lets running requests finish for up to
-  20 s (`process_control_timeout`; the default 0 drops them), within a 40 s grace period. Without
-  both, a rollout answered a few requests with 502.
 - **Restricted Pod Security**: the pod runs as 33 (`www-data`), the two nginx images as their own
   user 101, the curl job as 100.
 - **Mail through mailomat**: WP Mail SMTP's `WPMS_*` constants in `WORDPRESS_CONFIG_EXTRA` send
@@ -330,7 +191,126 @@ variable, stops the rendering with a message naming it.
 - **The ConfigMap keeps its name** (`web-config`); the pod template carries its checksum, so a
   changed file still rolls the pod.
 
-## Login through Zitadel
+### What runs
+
+One pod (`templates/deployment.yaml`) and two CronJobs (`templates/cronjob.yaml`,
+`templates/cronjob-plugin-updates.yaml`), in a namespace named after the site:
+
+| Container | Image | Does |
+|---|---|---|
+| init `core` | `wordpress:7-php8.5-fpm` | writes the CA bundle, copies WordPress core and writes `wp-config.php` into `html`, a directory it creates itself in the emptyDir - the image's `tar` exits 2 when it cannot set the target's permissions, as in the root-owned volume; the other containers mount `html` as a `subPath` |
+| init `plugins` | `wordpress:cli-2-php8.5` | installs the plugins and themes of the values, S3-Uploads, Query Monitor and the chart's must-use plugins and `db.php`; once the database holds the site, `wp core update-db`, the language packs, and Query Monitor deactivated ("Measuring a request") |
+| `php-fpm` | `wordpress:7-php8.5-fpm` | runs WordPress |
+| `varnish` (with `pageCache`) | `varnish:9.1` | the page cache on 6081, in front of nginx (`files/default.vcl`, "Page cache") |
+| `nginx` | `nginxinc/nginx-unprivileged:mainline` (nginx's own recommendation: every fix, not only critical ones) | serves it on 8081 (`files/default.conf`), and php-fpm's pool figures on 9253 for Prometheus |
+| `uploads-proxy` | `ghcr.io/nginx/nginx-s3-gateway/nginx-oss-s3-gateway:unprivileged-oss` | serves `/wp-content/uploads/` from the private bucket |
+| CronJob `wp-cron` | `curlimages/curl` | calls `http://web/wp-cron.php` every five minutes |
+| CronJob `plugin-updates` | `docker.io/alpine/kubectl:1.37.2` | at 05:55 restarts the pod when a plugin or theme has a newer release its range allows ("Nightly updates") |
+
+Beside them: the Service and Ingress `web` (cert-manager creates the Certificate `web-tls` from
+its annotation; the Service also carries nginx's metrics port 9253 for `plugin-updates`), the
+ExternalSecrets `web` and `uploads-proxy`, the PodMonitor `php-fpm`, the ServiceAccount, Role and
+RoleBinding `plugin-updates` (restarting the Deployment `web`, nothing else), and in the namespace `mariadb` the site's
+`Database`, `User`, `Grant` and the ExternalSecret `<site>-db` (`templates/database.yaml`). The
+site's database is dumped every night with all the others ([`components/mariadb` README,
+"Dumping and importing one
+database"](../../components/mariadb/README.md#dumping-and-importing-one-database)).
+
+**The database's collation is WordPress' own, `utf8mb4_unicode_520_ci`** (since 2026-11-23;
+before, `utf8mb4_unicode_ci` from prod-old). WordPress creates its tables with
+`$wpdb->get_charset_collate()`, which picks that collation here; a plugin table that names none
+falls to the database default, which now gives the same (Jetpack's WAF block log does that,
+Automattic/jetpack#55365). Every site's tables were converted to it the same day - the old core
+tables of the sites from prod-old were still three-byte `utf8mb3`, and Yoast creates
+`yoast_expiring_store` in `utf8mb3` (its migration library falls back to `utf8`,
+Yoast/wordpress-seo#23825). Converting a table later: `ALTER TABLE … CONVERT TO CHARACTER SET
+utf8mb4 COLLATE utf8mb4_unicode_520_ci` on the primary, after a fresh dump and a check that no
+unique index collides under the new collation.
+
+### Names from the release
+
+The Application's name is the release name and the namespace; these follow from it, so the
+values never repeat them (the secrets do not - see "Secrets"):
+
+| What | Name |
+|---|---|
+| Database and its user | the name with `_` for `-` (`robines_portfolio`) |
+| Bucket | `d3strukt0r-prod-<site>` (`tofu/objectstorage`) |
+| Valkey user | the site's name, in its database `objectCache.database` |
+| PHP's configuration | `zz-<site>.ini`, `zz-<site>.conf` |
+
+### Values
+
+Only what differs between sites; `values.yaml` holds the defaults and says what each one does.
+
+| Value | Default | What |
+|---|---|---|
+| `hosts` | (required) | the site's names; the first is WordPress's address (`WP_HOME`, the probes' and WP-Cron's `Host`), the others redirect to it |
+| `plugins`, `themes` | `[]` | wordpress.org slugs, `<slug>` or `<slug> <version or range>` (`5`, `5.12`, `~5.12.3`, `^5.12.3`; "Design") |
+| `languages` | `[]` | language packs for core, plugins and themes |
+| `secrets` | `[]` | every secret of the WordPress containers: blocks of `key` and `env` ("Secrets") |
+| `uploadsProxy.secrets` | `[]` | the uploads proxy's key, the same way |
+| `oidc.clientId` | empty | the site's app in Zitadel, which turns on the login through Zitadel; empty: off |
+| `oidc.registerOrganisation` | empty | the Zitadel organisation people register into ("Registration in Zitadel"); empty: no registration |
+| `mcp.clientId` | empty | the site's Claude app in Zitadel, which makes the site an MCP server for Claude ("Content through Claude"); needs `oidc`; empty: off |
+| `pageCache.enabled`, `.size`, `.resources` | `false`, `48M`, in [`values.yaml`](values.yaml) | Varnish in front of nginx ("Page cache"), its memory for pages and its container's |
+| `pageCache.staticSizeMiB` | `512` | Varnish's storage for static files, a file on the pod's disk ("Page cache") |
+| `pageCache.dropBasicAuth` | `false` | drop a basic-auth header before WordPress; only for a site behind Traefik's basic auth |
+| `matomo.siteId` | `0` | the site's ID in the cluster's Matomo, which turns on its tracking ("Web analytics"); 0: off |
+| `smtp.host`, `smtp.port`, `smtp.encryption` | `smtp.mailomat.cloud`, `587`, `tls` | the SMTP server the site's mail leaves through, login from `SMTP_USERNAME`/`SMTP_PASSWORD` in `secrets`; a site on its own mail server names it here (`encryption`: `tls` = STARTTLS, `ssl`, or `""`) |
+| `mailomatWatch.domain` | `""` | the site's mailomat sending domain (`mailomat.<domain>`): brings its API token to mailomat-watch ("Mail through mailomat"). Required while `smtp.host` is mailomat's and `secrets` provides `SMTP_PASSWORD` - the chart then refuses to render without it, so no site sending through mailomat goes unwatched; a site on its own server leaves it empty |
+| `objectCache.database` | `0` | the site's database in valkey-cache, which turns on the object cache; 0: off |
+| `reloader` | `true` | the Reloader annotation; needs the namespace in Reloader's list |
+| `phpFpm.pool` | `{}` | `pm.*` settings, e.g. `max_children: 6`; empty: the image's five workers |
+| `phpIni` | `{}` | PHP settings of the site, after `files/php.ini` so they win (e.g. `opcache.interned_strings_buffer: 64`) |
+| `phpFpm.resources` | in [`values.yaml`](values.yaml), with its derivation | the php-fpm container's memory, sized for the image's five workers ("Sizing the pool") |
+| `wpCli.memoryLimit` | empty | PHP's `memory_limit` for wp-cli in the init container (`WP_CLI_PHP_ARGS`) |
+| `wpCli.resources` | a limit, in [`values.yaml`](values.yaml) | the init container `plugins`' memory; the limit holds php.ini's `memory_limit` plus the PHP process, since a large plugin update killed here keeps the new pod from starting - a site sets only its measured request |
+| `nginx.contentSecurityPolicy` | empty | the CSP header; empty: none |
+| `nginx.xmlrpcAllow` | WordPress.com's ranges | who may reach `xmlrpc.php` (Jetpack); empty: nobody |
+| `nginx.deniedUploadPaths` | `[]` | directories under uploads nginx refuses (regular expressions) |
+| `ingress.cloudflareOnly` | `true` | the Middleware `cloudflare-only` first on the site's router: only Cloudflare reaches it, and uploads are scanned; the Middleware comes from the subchart `cloudflare-only` (`Chart.yaml`, [`../cloudflare-only/README.md`](../cloudflare-only/README.md)); `false` only for names Cloudflare does not proxy |
+| `cloudflare-only.rateLimit` | `{}` | the site's own per-visitor rate limit (`average`, `burst`), for a site whose genuine use the default (in `../cloudflare-only/files/middleware.yaml`) refuses; empty: the default ([`../cloudflare-only/README.md`, "Raising the limit for one app"](../cloudflare-only/README.md#raising-the-limit-for-one-app)) |
+| `ingress.middlewares` | `[]` | Traefik middlewares on the site's router |
+
+### Secrets
+
+A site's values list every secret it reads, so the values show where each environment variable
+comes from - the chart derives none of them. One block per entry in the secret store, with the
+1Password item it comes from in a comment above it:
+
+```yaml
+secrets:
+  # 1Password "MariaDB | Prod | <site>"
+  #   https://start.1password.com/open/i?...
+  - key: mariadb-apps/<site>          # the entry (secret/mariadb-apps/<site> in OpenBao)
+    env:
+      WORDPRESS_DB_PASSWORD: password # environment variable: field
+```
+
+`key` and `property` are External Secrets' own words (`remoteRef`), the same for any store. A
+variable from an entry of its own is a block of one; several fields of one entry share a block.
+The blocks become the Secret `web`, which the containers `core`, `plugins` and `php-fpm` read as
+environment variables; `uploadsProxy.secrets` becomes the Secret `uploads-proxy` the same way.
+A new variable is one line in the site's values, no chart change.
+
+The chart itself relies on these names:
+
+| Variable | Read by |
+|---|---|
+| `WORDPRESS_DB_PASSWORD`, `WORDPRESS_AUTH_KEY` … `WORDPRESS_NONCE_SALT` | the WordPress image's `wp-config.php` |
+| `WORDPRESS_DB_PASSWORD` | also the MariaDB user's password (`templates/database.yaml`) - required |
+| `S3_KEY`, `S3_SECRET` | S3-Uploads (`getenv` in `WORDPRESS_CONFIG_EXTRA`) |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | WP Mail SMTP (`getenv` in `WORDPRESS_CONFIG_EXTRA`) |
+| `OIDC_CLIENT_SECRET` | the login through Zitadel - required with `oidc.clientId` |
+| `VALKEY_PASSWORD` | the object cache, and the Valkey user's password (`templates/valkey-user.yaml`) - required with `objectCache.database` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (`uploadsProxy.secrets`) | the uploads proxy |
+
+The MariaDB and Valkey users take their password from whichever block names that variable, so
+both sides always read the same value. A block without `key` or `env`, or a missing required
+variable, stops the rendering with a message naming it.
+
+### Login through Zitadel
 
 With `oidc.clientId` set, wp-login.php offers a button to log in through Zitadel beside the
 normal form. The site's project and app are in `tofu/zitadel` (`project_<site>.tf`; [README,
@@ -369,7 +349,7 @@ with a role for the site.
   (`OIDC_LINK_EXISTING_USERS` off): an organisation's admin can give a user any address and mark
   it verified, and email linking would hand that user someone else's account. A new person gets
   a new WordPress user; if their address is already taken by an account, WordPress refuses to
-  create it - that account is linked once by hand (below).
+  create it - that account is linked once by hand ("Linking an existing account" under "Runbooks").
 - **PKCE**, which the plugin lacks, also in `files/oidc.php`: a verifier stored with the login's
   state, its hash as the challenge, the verifier with the code. The app is confidential too
   (client secret, `OIDC_CLIENT_SECRET`).
@@ -412,7 +392,10 @@ with a role for the site.
   no translation upstream, so the mu-plugin translates it. A new text gets its entry in every
   file; a new language is one file and its ConfigMap key (`templates/configmap.yaml`).
 
-### Registration in Zitadel
+Switching a site to it and linking existing accounts: "Switching a site to the login through
+Zitadel" and "Linking an existing account" under "Runbooks".
+
+#### Registration in Zitadel
 
 A shop whose customers create their own accounts sets `oidc.registerOrganisation` to the ID of
 the Zitadel organisation they register into (which allows registration; [`tofu/zitadel` README,
@@ -424,59 +407,7 @@ named organisation log in under it, so the login button names none and staff of 
 still get in. The new person's role is given by Zitadel at registration, not by WordPress; their
 first login creates the account.
 
-### Switching a site to the login through Zitadel
-
-1. **Zitadel**: the site's project, roles and app, and its secret in 1Password and OpenBao
-   ([`tofu/zitadel` README, "Adding a WordPress
-   site"](../../../tofu/zitadel/README.md#adding-a-wordpress-site)).
-2. **The existing WordPress users**, with their roles and addresses:
-
-   ```shell
-   kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; foreach (get_users() as $u) printf("%s <%s> %s, %d posts\n", $u->user_login, $u->user_email, implode(",", $u->roles), count_user_posts($u->ID));'
-   ```
-3. **A decision for each**:
-   - **The break-glass administrator** stays local, logging in with the form. Its address must
-     belong to no Zitadel user, and its password is in 1Password.
-   - **Someone who keeps working on the site** gets a Zitadel user (in the right organisation)
-     and a grant with their role, and their account is linked (below) - otherwise their first
-     login through Zitadel finds no account with their ID, and WordPress refuses to create a
-     second one with their address.
-   - **An account nobody uses any more** is deleted in wp-admin, its content handed to someone.
-4. **The site's values**: `oidc.clientId` and the `secrets` block for `OIDC_CLIENT_SECRET`; push.
-   During that one rollout the old pod, which has no OpenID Connect plugin yet, may serve a
-   wp-admin page after the new pod's init container activated it; WordPress then deactivates it in
-   the shared database ("wurde aufgrund eines Fehlers deaktiviert: Diese Plugindatei existiert
-   nicht", wundexpertinplus 2026-11-23). One `rollout restart` once only new pods run activates it
-   again.
-5. **The links** (below), once the new pod runs.
-6. **Each linked person logs in through the button once**, and the break-glass administrator
-   with the form.
-
-### Linking an existing account
-
-The plugin recognises people only by their Zitadel user ID (`sub`), which it keeps on the
-WordPress account. An account from before Zitadel has none; linking writes it there once, so
-that person's logins through Zitadel land in their existing account - with its content,
-settings and history, and the role from Zitadel. The ID is in the console (Users → the user →
-User ID).
-
-```shell
-SITE=<site> LOGIN=<wordpress login> ZITADEL_ID=<zitadel user id>
-kubectl --context d3strukt0r-prod-admin -n "$SITE" exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", $argv[1]); if (!$u) exit(1); var_dump(update_user_option($u->ID, "openid-connect-generic-subject-identity", $argv[2], true));' "$LOGIN" "$ZITADEL_ID"
-```
-
-A number (the new row, first link) or `bool(true)` (changed) means linked; `bool(false)` means
-the value was already there. Then replace its old password with a random one nobody knows (the
-plugin does the same for new accounts) - it can no longer be used anyway, and so it is not left
-in a password manager either:
-
-```shell
-kubectl --context d3strukt0r-prod-admin -n "$SITE" exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", $argv[1]); wp_set_password(wp_generate_password(32, true, true), $u->ID); echo "ok\n";' "$LOGIN"
-```
-
-Someone without an account from before needs nothing: their first login creates one.
-
-## Content through Claude
+### Content through Claude
 
 With `mcp.clientId`, people edit the site by chatting with Claude - claude.ai, Claude Desktop or
 Claude Code - each as their own WordPress user, with that user's rights: a customer can write
@@ -512,17 +443,7 @@ nothing, an editor only what an editor may. Who may is decided in Zitadel alone.
   person's rights too. So **when someone leaves, delete their Application Passwords** as well
   (wp-admin → Users → the user → Application Passwords): deactivating them in Zitadel does not
   end those. On 2026-10-21 no site had any.
-- **Connecting** - the URL is `https://<host>/wp-json/mcp/mcp-adapter-default-server` and the
-  OAuth client ID the site's Claude app's (`tofu output -raw <site>_claude_client_id`, no
-  secret): claude.ai/Claude Desktop: Settings → Connectors → Add custom connector, the client ID
-  under "Use your own OAuth client" (a Team plan's members cannot add one - its owner does, or a
-  Pro/Max account). Claude Code:
-  `claude mcp add --transport http --scope user --client-id <id> --callback-port 33418 <site>
-  <url>` (`--scope user`: in every project; the default `local` sets it up for the current
-  directory only), then `/mcp` to log in (the app allows exactly that callback). Each site's
-  README has its finished command and connector values. Claude Code is tested on every site
-  (the first three 2026-10-22, wundexpertinplus 2026-11-23, d3strukt0r-portfolio 2026-11-24); claude.ai and Claude Desktop are not yet - no account at hand that may add a
-  custom connector - so a first connection there may still meet a surprise.
+- **Connecting**: "Connecting Claude to a site" under "Runbooks".
 - **What Claude may do** is fixed in `files/mcp.php`, not in the plugin's settings page
   (`pre_option_*`, so a click in wp-admin changes nothing): read and write content - posts,
   pages, media, categories and tags, portfolio items, translations, Yoast fields, products -
@@ -534,10 +455,8 @@ nothing, an editor only what an editor may. Who may is decided in Zitadel alone.
   every plugin's filter - a plugin added later included (2026-10-22: 21 such abilities on
   arepazo before this). WooCommerce's own product abilities are listed (list, create, edit -
   creating exists only there); deleting products and its order abilities are not.
-- **Prompt injection**: Claude reads what others wrote (posts, imported text) and acts with the
-  person's rights. In Claude, leave writing tools on "ask before use", never "always allow".
 
-## Page cache
+### Page cache
 
 With `pageCache.enabled`, Varnish (`varnish:9.1`, Varnish Software's build of Vinyl Cache) sits in
 the pod in front of nginx: the Service sends every request to it on 6081, and it hands what is
@@ -606,14 +525,9 @@ serves only what is personal. Rules in `files/default.vcl`:
   inside, regex purge. nginx's `/healthz` answers 204, which the backend probe must expect - it
   counts only 200 otherwise and marks nginx sick.
 
-Seeing it work: the answer carries `X-Cache: HIT` or `MISS` and `Age` -
-`curl -s -D - -o /dev/null https://<host>/ | grep -i -E 'x-cache|age'` twice. Emptying it by hand,
-the whole site:
-`kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c varnish -- varnishadm "ban req.url ~ ."`;
-its figures:
-`kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c varnish -- varnishstat -1 -f MAIN.cache_hit -f MAIN.cache_miss -f MAIN.n_object`.
+Seeing it work and emptying it by hand: "Seeing and emptying the page cache" under "Runbooks".
 
-## Web analytics
+### Web analytics
 
 A site with `matomo.siteId` is counted in the cluster's Matomo (components/matomo), by the
 mu-plugin `files/matomo.php`, written for this chart rather than a plugin from wordpress.org:
@@ -657,7 +571,81 @@ connector is paid, and none of them reads the WP Consent API (2026-10-23).
   it Matomo takes the visitor's address from the request instead of the shop's
   ([`components/matomo` README, "Adding a site"](../../components/matomo/README.md#adding-a-site)).
 
-## Vulnerability check
+### WooCommerce
+
+On a site whose plugins include `woocommerce`, the chart adds what only a shop needs:
+
+- **Its logs go to the container log** (`files/woocommerce-logs.php`): every entry WooCommerce
+  logs, fatal errors included, as `woocommerce <level> [<source>] <message>` in php-fpm's log, so in
+  Loki. By default WooCommerce writes files under the uploads, which S3-Uploads puts in the bucket -
+  a write to S3 per entry, and its log viewer and 30-day pruning cannot list `s3://`, so the files
+  were never shown nor deleted. `WC_LOG_DIR` points into the pod (`/tmp/wc-logs/`) for the few
+  files WooCommerce still creates there. WooCommerce → Status → Protokolle therefore stays empty;
+  its threshold setting ("Schwellenwert für Schweregrad") still decides which levels are logged.
+  To read them:
+  `kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c php-fpm | grep 'woocommerce '`,
+  or in Grafana `{namespace="<site>", container="php-fpm"} |= "woocommerce "`.
+- **Geolocation without the bucket and without outside services**
+  (`files/woocommerce-geolocation.php`): WooCommerce looks for a visitor's country (for taxes and shipping before an address is known)
+  in a proxy's country header, then in its MaxMind integration - whose database it keeps under the
+  uploads, so in the bucket: a request to S3 and a read of the file on every lookup, 0.3-0.6 s per
+  request without the header (measured 2026-11-05 against the pod with and without the header) -
+  then at ipinfo.io or api.country.is, handing the visitor's address to a third party. The chart
+  answers first: Cloudflare's `CF-IPCountry` (not `XX`, unknown, or `T1`, Tor), else DB-IP's free
+  country database ("IP to Country Lite", CC BY 4.0) in the pod at `/var/lib/geoip/`, else no
+  country. Requests from inside the cluster (probes, `wp-cron`) and names not proxied through
+  Cloudflare carry no header and use the database. The CronJob `geoip`
+  (`templates/cronjob-geoip.yaml`) fetches it on the 3rd of each month into the site's bucket under
+  `geoip/` (outside `uploads/`, so the uploads proxy never serves it), and every start copies it into
+  the pod; if the bucket has none yet, the start fetches this or last month's straight from DB-IP,
+  and without either the site starts and goes by the header alone. WooCommerce's MaxMind
+  integration is removed, so it no longer downloads its own database into the bucket nor asks for
+  a licence key. DB-IP asks for "IP Geolocation by DB-IP" wherever the data is shown publicly;
+  WooCommerce only uses it internally. To fill the bucket now:
+  `kubectl --context d3strukt0r-prod-admin -n <site> create job --from=cronjob/geoip geoip-manual`.
+
+### Sizing the pool
+
+`pm.max_children = (limit - opcache and master - headroom) / memory per worker`, the opcache being
+`opcache.memory_consumption` in `files/php.ini`, with one worker fewer when a single heavy request
+(up to `memory_limit`, `files/php.ini`) must fit beside the others. The memory per worker is its
+own (`RssAnon` in `/proc/<pid>/status`, or `phpfpm_memory_peak` in Prometheus), not the RSS `ps`
+shows, which counts the opcache - shared once - in every worker. A worker restarts after
+`pm.max_requests` requests (`files/php-fpm.conf`) against plugins' memory leaks. Raise the
+container's limit (`phpFpm.resources`) before the count. Each site's values show its calculation;
+a site that raises `opcache.memory_consumption` in `phpIni` counts its own value instead of the
+chart's. To measure:
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- sh -c 'grep RssAnon /proc/[0-9]*/status'
+```
+
+## Runtime
+
+- **WP-Cron from a CronJob.** WordPress would run its scheduled tasks on visitors' page loads by
+  calling its own public address; `DISABLE_WP_CRON` turns that off and the CronJob calls
+  `wp-cron.php` through the Service every five minutes - on time, independent of visitors, past
+  any basic auth on the Ingress, and a failing run shows as a failed Job. While the pod is missing
+  (a node drained for a reboot, the new pod still assembling WordPress) curl retries every 30 s
+  for up to 5 minutes instead of failing; a kured reboot failed a run that way (2026-10-18). An
+  outage that keeps php-fpm busy for longer still fails the run (Object Storage, 2026-10-26) -
+  the alert is right then, and a longer retry would only hide the outage. A
+  finished Job deletes itself a day later (`ttlSecondsAfterFinished`), so KubeJobFailed fires once
+  and clears itself; the run's output stays in Loki: `{namespace="<site>", container="wp-cron"}`.
+- **Patient probes.** Startup and readiness go through WordPress (`/robots.txt`), but wait 10 s
+  and run every 30 s (readiness): under load PHP sometimes needs more than the 1 s default, and
+  three slow answers in a row take the pod out of its Service - then wp-cron and visitors get no
+  answer (2026-10-05).
+- **Liveness asks nginx alone** (`/healthz`, answered by nginx with 204, at Kubernetes' default
+  timing). Restarting nginx cannot help a slow PHP: through WordPress, a liveness probe restarted
+  nginx 19 times while PHP was slow (2026-10-11) and turned a slow shop into a dead one.
+- **A drain before stopping.** Every container of the pod waits 10 s (`preStop` `sleep`) before
+  it stops: all of them get the stop signal at once, while Traefik still routes to the pod for a
+  moment (measured: 8 s after the signal). php-fpm then lets running requests finish for up to
+  20 s (`process_control_timeout`; the default 0 drops them), within a 40 s grace period. Without
+  both, a rollout answered a few requests with 502.
+
+### Vulnerability check
 
 Every site checks WordPress, its plugins and its themes once a day for known vulnerabilities
 and for plugins wordpress.org has closed; Prometheus alerts like on anything else (rules in
@@ -700,17 +688,9 @@ and for plugins wordpress.org has closed; Prometheus alerts like on anything els
   Tested 2026-10-22 against WPVulnerability's answers: the Timber 1.23.1 that ran until that day
   would have raised CVE-2024-45411 (CVSS 8.6, fixed in 1.23.3).
 
-**On an alert**: update the item (a newer release arrives at the next start, the next night at
-the latest; one limited by a range only if the range allows it, otherwise the range is raised), replace it or remove it from the site's values; the alert clears after the next
-check. A false positive or an accepted risk gets an Alertmanager silence on its `id`. To check at
-once instead of waiting for the next day, and to read the result:
+On an alert: "Handling a vulnerability alert" under "Runbooks".
 
-```shell
-kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- php -r '$_SERVER["HTTP_HOST"] = "localhost"; require "/var/www/html/wp-load.php"; vulnerability_check_run();'
-kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress
-```
-
-## Nightly updates
+### Nightly updates
 
 A plugin or theme reaches the site only when the pod starts, so a fixed release used to wait for
 the next restart (arepazo ran PDF Invoices 6.0.0, CVSS 7.2, for days after 6.0.1). Now every night
@@ -752,66 +732,42 @@ range in the values allows - any release, not only security fixes (decided 2026-
   when the watch cannot do that and kubectl falls back to listing. Another Deployment is refused.
   The image is pinned (`docker.io/alpine/kubectl:1.37.2`, no minor tag to float on); kubectl stays
   within one minor of the cluster, so it moves with k3s like `components/mariadb`'s jobs.
-- **How to see it**: what triggered a run and the rollout are in the Job's log, kept a day, and in
-  Loki: `{namespace="<site>", container="plugin-updates"}`; what is still to install:
-  `kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress | grep update_available`.
-  To run it now instead of at night:
-  `kubectl --context d3strukt0r-prod-admin -n <site> create job --from=cronjob/plugin-updates plugin-updates-manual`.
-- **How to stop it**: pin the version in the site's values (`<slug> 6.0.0`, "Plugins"), or a range
-  that leaves out what should wait (`~6.0.0` for patches only); the check then reports nothing for
-  it. There is no switch per site; suspending the CronJob with `kubectl patch` would be undone by
-  Argo CD's self-heal.
-
-## WooCommerce
-
-On a site whose plugins include `woocommerce`, the chart adds what only a shop needs:
-
-- **Its logs go to the container log** (`files/woocommerce-logs.php`): every entry WooCommerce
-  logs, fatal errors included, as `woocommerce <level> [<source>] <message>` in php-fpm's log, so in
-  Loki. By default WooCommerce writes files under the uploads, which S3-Uploads puts in the bucket -
-  a write to S3 per entry, and its log viewer and 30-day pruning cannot list `s3://`, so the files
-  were never shown nor deleted. `WC_LOG_DIR` points into the pod (`/tmp/wc-logs/`) for the few
-  files WooCommerce still creates there. WooCommerce → Status → Protokolle therefore stays empty;
-  its threshold setting ("Schwellenwert für Schweregrad") still decides which levels are logged.
-  To read them:
-  `kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c php-fpm | grep 'woocommerce '`,
-  or in Grafana `{namespace="<site>", container="php-fpm"} |= "woocommerce "`.
-- **Geolocation without the bucket and without outside services**
-  (`files/woocommerce-geolocation.php`): WooCommerce looks for a visitor's country (for taxes and shipping before an address is known)
-  in a proxy's country header, then in its MaxMind integration - whose database it keeps under the
-  uploads, so in the bucket: a request to S3 and a read of the file on every lookup, 0.3-0.6 s per
-  request without the header (measured 2026-11-05 against the pod with and without the header) -
-  then at ipinfo.io or api.country.is, handing the visitor's address to a third party. The chart
-  answers first: Cloudflare's `CF-IPCountry` (not `XX`, unknown, or `T1`, Tor), else DB-IP's free
-  country database ("IP to Country Lite", CC BY 4.0) in the pod at `/var/lib/geoip/`, else no
-  country. Requests from inside the cluster (probes, `wp-cron`) and names not proxied through
-  Cloudflare carry no header and use the database. The CronJob `geoip`
-  (`templates/cronjob-geoip.yaml`) fetches it on the 3rd of each month into the site's bucket under
-  `geoip/` (outside `uploads/`, so the uploads proxy never serves it), and every start copies it into
-  the pod; if the bucket has none yet, the start fetches this or last month's straight from DB-IP,
-  and without either the site starts and goes by the header alone. WooCommerce's MaxMind
-  integration is removed, so it no longer downloads its own database into the bucket nor asks for
-  a licence key. DB-IP asks for "IP Geolocation by DB-IP" wherever the data is shown publicly;
-  WooCommerce only uses it internally. To fill the bucket now:
-  `kubectl --context d3strukt0r-prod-admin -n <site> create job --from=cronjob/geoip geoip-manual`.
-
-## Sizing the pool
-
-`pm.max_children = (limit - opcache and master - headroom) / memory per worker`, the opcache being
-`opcache.memory_consumption` in `files/php.ini`, with one worker fewer when a single heavy request
-(up to `memory_limit`, `files/php.ini`) must fit beside the others. The memory per worker is its
-own (`RssAnon` in `/proc/<pid>/status`, or `phpfpm_memory_peak` in Prometheus), not the RSS `ps`
-shows, which counts the opcache - shared once - in every worker. A worker restarts after
-`pm.max_requests` requests (`files/php-fpm.conf`) against plugins' memory leaks. Raise the
-container's limit (`phpFpm.resources`) before the count. Each site's values show its calculation;
-a site that raises `opcache.memory_consumption` in `phpIni` counts its own value instead of the
-chart's. To measure:
-
-```shell
-kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- sh -c 'grep RssAnon /proc/[0-9]*/status'
-```
+- **How to see it, how to stop it**: "Seeing and stopping the nightly restarts" under "Runbooks".
 
 ## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each tool's
+  own update mechanism instead of hand-bumped pins
+- [0014](../../../docs/adr/0014-zitadel-single-sign-on.md) One login for every tool: Zitadel instead
+  of Keycloak, Authentik or Authelia
+- [0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md) Protecting proxied sites that
+  are not all ours: one fail-closed Traefik chain (Cloudflare only, rate limit, upload scan)
+- [0016](../../../docs/adr/0016-central-shared-databases.md) Backing services on a small cluster:
+  shared, tenant-capable instances instead of one per app
+- [0020](../../../docs/adr/0020-valkey-cache-and-state.md) Cache and fast state: two shared Valkey
+  instances instead of Redis or one instance
+- [0023](../../../docs/adr/0023-php-not-on-alpine.md) PHP image base: Debian (glibc) instead of
+  Alpine (musl)
+- [0024](../../../docs/adr/0024-own-charts-official-images.md) Charts and images: own chart for
+  repeated apps, the project's official images over rebundles
+- [0047](../../../docs/adr/0047-object-storage-buckets.md) S3 keys valid for every bucket: one
+  bucket per purpose, each key confined by bucket policy
+- [0050](../../../docs/adr/0050-database-tls-trust-manager.md) Verifying shared services'
+  certificates: full verification, CAs distributed by trust-manager
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+- [0059](../../../docs/adr/0059-night-maintenance-order.md) Automation that restarts nodes: fixed
+  night windows that never overlap
+- [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider is
+  down: Zitadel daily, a local break-glass login per system
+- [0069](../../../docs/adr/0069-wordpress-logins-via-sso.md) Linking identity-provider users to app
+  accounts: by user ID, never by email
+- [0070](../../../docs/adr/0070-matomo-replaces-google-analytics.md) Counting visitors without
+  Google: one Matomo instance for every site
+- [0071](../../../docs/adr/0071-claude-edits-sites-over-mcp.md) An AI agent editing the WordPress
+  sites: Claude over MCP, logged in through Single Sign-On
+- [0080](../../../docs/adr/0080-postal-for-app-mail.md) Apps' outgoing mail without a hosted relay's
+  limits: Postal, mailomat only as a bridge
 
 **Sites are assembled from stock images at every start** (decided when the sites moved,
 2026-10-04). No volume per site and nothing on a node's disk, no image of our own to build and
@@ -839,6 +795,11 @@ for every PHP variant upstream publishes (decided 2026-11-05). Stage 2: an image
 core, plugins, language packs and theme at pinned versions through Composer and WPackagist,
 updated by Renovate, rolled out by Keel (decided 2026-10-19). The chart keeps "assembled at
 start" until each site switches by one value.
+
+## Risks
+
+- **Prompt injection**: Claude reads what others wrote (posts, imported text) and acts with the
+  person's rights. In Claude, leave writing tools on "ask before use", never "always allow".
 
 ## Runbooks
 
@@ -921,6 +882,105 @@ running pods stay. A renamed or removed value changes in the same commit as ever
 - **The pod hangs in an init container**: its log says which download failed
   (`kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c plugins`).
 
+### Switching a site to the login through Zitadel
+
+1. **Zitadel**: the site's project, roles and app, and its secret in 1Password and OpenBao
+   ([`tofu/zitadel` README, "Adding a WordPress
+   site"](../../../tofu/zitadel/README.md#adding-a-wordpress-site)).
+2. **The existing WordPress users**, with their roles and addresses:
+
+   ```shell
+   kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; foreach (get_users() as $u) printf("%s <%s> %s, %d posts\n", $u->user_login, $u->user_email, implode(",", $u->roles), count_user_posts($u->ID));'
+   ```
+3. **A decision for each**:
+   - **The break-glass administrator** stays local, logging in with the form. Its address must
+     belong to no Zitadel user, and its password is in 1Password.
+   - **Someone who keeps working on the site** gets a Zitadel user (in the right organisation)
+     and a grant with their role, and their account is linked (below) - otherwise their first
+     login through Zitadel finds no account with their ID, and WordPress refuses to create a
+     second one with their address.
+   - **An account nobody uses any more** is deleted in wp-admin, its content handed to someone.
+4. **The site's values**: `oidc.clientId` and the `secrets` block for `OIDC_CLIENT_SECRET`; push.
+   During that one rollout the old pod, which has no OpenID Connect plugin yet, may serve a
+   wp-admin page after the new pod's init container activated it; WordPress then deactivates it in
+   the shared database ("wurde aufgrund eines Fehlers deaktiviert: Diese Plugindatei existiert
+   nicht", wundexpertinplus 2026-11-23). One `rollout restart` once only new pods run activates it
+   again.
+5. **The links** (below), once the new pod runs.
+6. **Each linked person logs in through the button once**, and the break-glass administrator
+   with the form.
+
+### Linking an existing account
+
+The plugin recognises people only by their Zitadel user ID (`sub`), which it keeps on the
+WordPress account. An account from before Zitadel has none; linking writes it there once, so
+that person's logins through Zitadel land in their existing account - with its content,
+settings and history, and the role from Zitadel. The ID is in the console (Users → the user →
+User ID).
+
+```shell
+SITE=<site> LOGIN=<wordpress login> ZITADEL_ID=<zitadel user id>
+kubectl --context d3strukt0r-prod-admin -n "$SITE" exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", $argv[1]); if (!$u) exit(1); var_dump(update_user_option($u->ID, "openid-connect-generic-subject-identity", $argv[2], true));' "$LOGIN" "$ZITADEL_ID"
+```
+
+A number (the new row, first link) or `bool(true)` (changed) means linked; `bool(false)` means
+the value was already there. Then replace its old password with a random one nobody knows (the
+plugin does the same for new accounts) - it can no longer be used anyway, and so it is not left
+in a password manager either:
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n "$SITE" exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", $argv[1]); wp_set_password(wp_generate_password(32, true, true), $u->ID); echo "ok\n";' "$LOGIN"
+```
+
+Someone without an account from before needs nothing: their first login creates one.
+
+### Connecting Claude to a site
+
+The URL is `https://<host>/wp-json/mcp/mcp-adapter-default-server` and the OAuth client ID the
+site's Claude app's (`tofu output -raw <site>_claude_client_id`, no secret): claude.ai/Claude
+Desktop: Settings → Connectors → Add custom connector, the client ID under "Use your own OAuth
+client" (a Team plan's members cannot add one - its owner does, or a Pro/Max account). Claude Code:
+`claude mcp add --transport http --scope user --client-id <id> --callback-port 33418 <site> <url>`
+(`--scope user`: in every project; the default `local` sets it up for the current directory only),
+then `/mcp` to log in (the app allows exactly that callback). Each site's README has its finished
+command and connector values. Claude Code is tested on every site (the first three 2026-10-22,
+wundexpertinplus 2026-11-23, d3strukt0r-portfolio 2026-11-24); claude.ai and Claude Desktop are not
+yet - no account at hand that may add a custom connector - so a first connection there may still
+meet a surprise.
+
+### Seeing and emptying the page cache
+
+Seeing it work: the answer carries `X-Cache: HIT` or `MISS` and `Age` -
+`curl -s -D - -o /dev/null https://<host>/ | grep -i -E 'x-cache|age'` twice. Emptying it by hand,
+the whole site:
+`kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c varnish -- varnishadm "ban req.url ~ ."`;
+its figures:
+`kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c varnish -- varnishstat -1 -f MAIN.cache_hit -f MAIN.cache_miss -f MAIN.n_object`.
+
+### Handling a vulnerability alert
+
+**On an alert**: update the item (a newer release arrives at the next start, the next night at
+the latest; one limited by a range only if the range allows it, otherwise the range is raised), replace it or remove it from the site's values; the alert clears after the next
+check. A false positive or an accepted risk gets an Alertmanager silence on its `id`. To check at
+once instead of waiting for the next day, and to read the result:
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- php -r '$_SERVER["HTTP_HOST"] = "localhost"; require "/var/www/html/wp-load.php"; vulnerability_check_run();'
+kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress
+```
+
+### Seeing and stopping the nightly restarts
+
+- **How to see it**: what triggered a run and the rollout are in the Job's log, kept a day, and in
+  Loki: `{namespace="<site>", container="plugin-updates"}`; what is still to install:
+  `kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress | grep update_available`.
+  To run it now instead of at night:
+  `kubectl --context d3strukt0r-prod-admin -n <site> create job --from=cronjob/plugin-updates plugin-updates-manual`.
+- **How to stop it**: pin the version in the site's values (`<slug> 6.0.0`, "Plugins"), or a range
+  that leaves out what should wait (`~6.0.0` for patches only); the check then reports nothing for
+  it. There is no switch per site; suspending the CronJob with `kubectl patch` would be undone by
+  Argo CD's self-heal.
+
 ### Measuring a request
 
 Query Monitor (`query-monitor`) is installed on every site and is inactive unless someone is
@@ -978,7 +1038,7 @@ kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c uploads-pro
 - Only the check is red, the site's uploads load: `uploads/healthcheck.txt` is gone from the
   bucket - `tofu apply` in `tofu/objectstorage` puts it back.
 
-## Checking it
+### Checking it
 
 ```shell
 helm template <site> kubernetes/charts/wordpress -n <site> -f kubernetes/components/<site>/values.yaml

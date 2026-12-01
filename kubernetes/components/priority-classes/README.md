@@ -1,11 +1,13 @@
 # Priority classes
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 The cluster's PriorityClasses (Application `priority-classes`, no finalizer). A pod names one in
 `priorityClassName`; pods without one have priority 0.
 
-## `stateful-core`
+## Design
+
+### `stateful-core`
 
 For the pods holding data everything else depends on - the shared databases, OpenBao, the shared
 state and the AMQP broker. The components that use it, from the manifests themselves:
@@ -30,7 +32,14 @@ Its value ([`stateful-core.yaml`](stateful-core.yaml)) is far below k3s's own
 - **Adding a workload**: only for state the rest of the cluster cannot do without. Everything
   in this class competes only with itself, so a crowded class protects nobody.
 
-## Checking it
+## Decisions
+
+- [0041](../../../docs/adr/0041-priority-class-stateful-core.md) Protecting shared data services
+  under memory pressure: a priority class without preemption
+
+## Runbooks
+
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin get priorityclass

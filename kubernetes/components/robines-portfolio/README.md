@@ -1,10 +1,14 @@
 # robines-portfolio
 
+## Purpose
+
 The old WordPress portfolio, public at `https://old.robines.space`
 (`kubernetes/clusters/prod/robines-portfolio.yaml`, namespace `robines-portfolio`). `robines.space`
 and `www.robines.space` are a Cloudflare Worker - the live site - and have nothing to do with
 this. Moved from prod-old, where it ran under Docker Compose with the whole web root on a bind
 mount and plugins installed through wp-admin.
+
+## Context
 
 It is the WordPress chart ([`../../charts/wordpress/README.md`](../../charts/wordpress/README.md):
 what runs, the design, the runbooks) with the values in `values.yaml`.
@@ -12,7 +16,9 @@ what runs, the design, the runbooks) with the values in `values.yaml`.
 The database is `robines_portfolio` in the shared MariaDB, the uploads are in the bucket
 `d3strukt0r-prod-robines-portfolio` (`tofu/objectstorage`).
 
-## What is particular to it
+## Design
+
+### What is particular to it
 
 - **Its own address, `old.robines.space`.** The URLs in the content were rewritten from
   `robines.space` at the move.
@@ -87,7 +93,7 @@ The database is `robines_portfolio` in the shared MariaDB, the uploads are in th
 - **Not migrated**: prod-old's Duplicator package (`wp-content/backups-dup-lite`, 222 MB, from
   2025-10-14) and the `robines-portfolio.d3strukt0r.dev` name.
 
-## Secrets
+### Secrets
 
 | OpenBao | Fields | From |
 |---|---|---|
@@ -103,7 +109,22 @@ A changed value in OpenBao reaches the pod through External Secrets (within five
 with `kubectl --context d3strukt0r-prod-admin -n robines-portfolio annotate externalsecret --all force-sync=$(date +%s) --overwrite`),
 and Reloader then restarts it (`components/reloader`).
 
-## Checking it
+## Decisions
+
+- [0024](../../../docs/adr/0024-own-charts-official-images.md) Charts and images: own chart for
+  repeated apps, the project's official images over rebundles
+- [0069](../../../docs/adr/0069-wordpress-logins-via-sso.md) Linking identity-provider users to
+  app accounts: by user ID, never by email
+- [0070](../../../docs/adr/0070-matomo-replaces-google-analytics.md) Counting visitors without
+  Google: one Matomo instance for every site
+- [0071](../../../docs/adr/0071-claude-edits-sites-over-mcp.md) An AI agent editing the WordPress
+  sites: Claude over MCP, logged in through Single Sign-On
+- [0080](../../../docs/adr/0080-postal-for-app-mail.md) Apps' outgoing mail without a hosted
+  relay's limits: Postal, mailomat only as a bridge
+
+## Runbooks
+
+### Checking it
 
 ```shell
 helm template robines-portfolio kubernetes/charts/wordpress -n robines-portfolio -f kubernetes/components/robines-portfolio/values.yaml
