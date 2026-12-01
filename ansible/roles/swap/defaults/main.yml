@@ -28,7 +28,8 @@ swap_swappiness: 60
 # hardcoded, because the same role serves a 4 GB cx23, an 8 GB cx33 and whatever the home
 # servers turn out to be. Derived from what the kernel reports, which is well under the
 # nominal size, so do not expect a round number: the cx23 reports 3826 MB and the cx33
-# 7757 MB, giving 117534 kB (~115 MiB) and 238295 kB (~233 MiB).
+# 7757 MB, giving 117534 kB (~115 MiB) and 238295 kB (~233 MiB); prod-01 (cx43 since
+# 2026-11-05) about 15620 MB, giving about 479800 kB (~469 MiB) - computed, not read on the node.
 swap_min_free_kbytes: "{{ (ansible_facts.memtotal_mb * 1024 * 0.03) | int }}"
 
 # The one value that genuinely changes behaviour: it widens the gap between the low and

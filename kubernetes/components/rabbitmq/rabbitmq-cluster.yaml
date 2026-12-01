@@ -9,6 +9,7 @@ spec:
   replicas: 1
   # An exact tag: the operator owns the StatefulSet, so Keel must not change its image, and the
   # operator's own default lags (v2.23.3 starts 4.3.4). Raising it is the upgrade (README).
+  # Community support for 4.4 runs to 2027-07-31.
   image: docker.io/library/rabbitmq:4.4.1-management
   # Measured 2026-11-19 in a local kind cluster: working set 206-216 MiB, cgroup peak 445 MiB
   # with file cache - the request rounded up from the working set, the limit that peak ÷ 0.8.

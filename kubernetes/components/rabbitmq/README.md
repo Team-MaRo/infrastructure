@@ -9,10 +9,10 @@ in [`../rabbitmq-operators/`](../rabbitmq-operators/README.md).
 
 ## Design
 
-- **One node** (`rabbitmq-cluster.yaml`), RabbitMQ **4.4.1** - community support for 4.4 runs to
-  2027-07-31. An exact tag: the operator owns the StatefulSet, so Keel must not change its image,
-  and the operator's own default lags. Classic queues: quorum queues add nothing on one node.
-- **A 10 GiB Hetzner Volume** (`hcloud-volumes`, `Retain`), PriorityClass `stateful-core`. No
+- **One node** (`rabbitmq-cluster.yaml`), on an exact tag (its version and support end beside it):
+  the operator owns the StatefulSet, so Keel must not change its image, and the operator's own
+  default lags. Classic queues: quorum queues add nothing on one node.
+- **A Hetzner Volume** (`hcloud-volumes`, `Retain`), PriorityClass `stateful-core`. No
   backups: messages are work in transit, and the definitions (vhosts, users, permissions) live in
   Git as the apps' topology objects - a lost volume costs the messages waiting at that moment.
 - **Memory and its two alarms** (`resources` and `additionalConfig` in
@@ -92,11 +92,11 @@ hold messages - are left out):
 
 | Alert | When |
 |---|---|
-| `RabbitMQDown` | not scraped for 5 min |
-| `RabbitMQAlarm` | the memory or disk alarm blocks publishers for 5 min |
-| `RabbitMQQueueWithoutConsumer` | messages ready and no consumer for 15 min |
-| `RabbitMQQueueBacklog` | never empty within an hour and fuller than an hour ago |
-| `RabbitMQMessagesUnacked` | unacknowledged messages for an hour - a hung worker |
+| `RabbitMQDown` | not scraped |
+| `RabbitMQAlarm` | the memory or disk alarm blocks publishers |
+| `RabbitMQQueueWithoutConsumer` | messages ready and no consumer |
+| `RabbitMQQueueBacklog` | a queue that does not empty and keeps growing |
+| `RabbitMQMessagesUnacked` | unacknowledged messages that stay - a hung worker |
 
 The container's memory is kube-prometheus-stack's `ContainerMemoryNearLimit`.
 
@@ -114,10 +114,6 @@ The container's memory is kube-prometheus-stack's `ContainerMemoryNearLimit`.
   certificates: full verification, CAs distributed by trust-manager
 - [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
   services live: in the app's own component
-
-The shared RabbitMQ was decided 2026-10-06 over Messenger's Redis or Doctrine transports and over
-LavinMQ (lighter, but no operator, and its image runs as root); built 2026-11-19, before its first
-consumer, so it runs and is measured first.
 
 ## Runbooks
 

@@ -17,13 +17,10 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
   own; an ACME issuer cannot certify `.svc` names), so the chart's cert-controller Deployment
   is not rendered. The chart has no Helm hook Jobs.
 - **The operator and its webhook each run twice, on different nodes** (`ha`, `webhook.ha`,
-  required anti-affinity, PDBs). The operator performs the failover, so a single replica on
-  the primary's node would die with it and the failover would wait about five minutes for
-  Kubernetes to move it; with two, the standby takes over once the leader's 15-second lease
-  runs out. Every change to a MariaDB passes the webhook with `failurePolicy: Fail`, the
-  failover's own included: in the first failover test (2026-09-28, the primary's node powered
-  off) the single webhook pod died with the node, the failover could not write, and it hung
-  until the node was declared gone with the out-of-service taint.
+  required anti-affinity, PDBs; [0053](../../../docs/adr/0053-operators-run-twice.md)). Every
+  change to a MariaDB passes the webhook with `failurePolicy: Fail`, the failover's own included:
+  in the first failover test (2026-09-28) it hung until the node was declared gone with the
+  out-of-service taint.
 - **Restricted Pod Security needs explicit securityContexts** - the chart sets none. The
   images the operator deploys are written fully qualified in `config.*` (docker.io, quay.io),
   so the registry check does not depend on short-name resolution.
@@ -43,11 +40,6 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
 - [0053](../../../docs/adr/0053-operators-run-twice.md) Failover blocked by a dead operator pod:
   two replicas of failover operators and webhooks
 
-- **Why not Galera** (Percona XtraDB Cluster, MariaDB Galera): Galera decides by majority vote,
-  so 2 members lose the vote when one crashes and the survivor stops accepting writes. That
-  needs 3 volumes, or a data-less arbitrator (garbd), which no maintained operator supports.
-  Replication instead lets the operator, through the Kubernetes API, pick the new primary.
-
 ## Risks
 
 - **The known weak spot, accepted:** on a hard node loss the failover can hang until the node
@@ -65,10 +57,12 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
 ### The operator is stuck
 
 The alert `ControllerReconcileStuck` with `namespace: mariadb-operator` means the leader has been
-working on one item for over 15 minutes. Until it finishes, nothing changed in a MariaDB reaches
-its pods and the operator performs no failover. `kubectl get mariadb` still shows `Running`;
-the sign is a change from git that stays in the MariaDB object but never reaches the
-StatefulSet. The log stays empty at `INFO`, and a pass that hangs reports no error.
+working on one item for too long (the threshold in
+[`kube-prometheus-stack/rules.yaml`](../kube-prometheus-stack/rules.yaml)). Until it finishes,
+nothing changed in a MariaDB reaches its pods and the operator performs no failover. `kubectl get
+mariadb` still shows `Running`; the sign is a change from git that stays in the MariaDB object but
+never reaches the StatefulSet. The log stays empty at `INFO`, and a pass that hangs reports no
+error.
 
 Restart the operator - its two pods only; the MariaDB pods keep running, and the new leader
 runs a fresh pass that applies whatever was waiting:

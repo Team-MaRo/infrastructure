@@ -33,6 +33,7 @@ that no app ever receives an uploaded file that was not scanned?
 - One Traefik middleware chain in front of every proxied route: Cloudflare's IP ranges only, a
   rate limit per visitor, the upload scan (our own Traefik plugin handing each body to clamd);
   refuse when not clean
+- Filtering at the Hetzner firewall
 - Scanning in each app (a PHP-level or WordPress-plugin scan)
 - The same scan, but fail open (pass the upload when clamd cannot answer)
 - Cloudflare's own upload scanning (researched 2026-11-30 for this record)
@@ -49,7 +50,9 @@ scan in it (2026-11-08); refusing what clamd does not call clean (2026-11-10).
   say so with a label. Each app's namespace gets its own copy of the one file.
 - **The rate limit counts per visitor and per route** (`CF-Connecting-IP`), not on Traefik's entry
   point: DNS-only routes share that port without the header, so there all their clients would
-  count as one visitor. An app whose genuine use needs more raises its own copy's limit.
+  count as one visitor. An app whose genuine use needs more raises its own copy's limit. The
+  entry-point limit had come after a scanner's burst OOM-killed a Traefik
+  ([Traefik README](../../kubernetes/components/traefik/README.md#how-it-is-set-up)).
 - **The scan comes last** in the chain, so a client that is not Cloudflare or is over its rate
   costs no buffering. It reads every request body, cuts multipart bodies wherever any parser
   would, refuses ambiguous multipart outright, and refuses what clamd flags or cannot answer.
@@ -81,6 +84,12 @@ scan in it (2026-11-08); refusing what clamd does not call clean (2026-11-10).
 
 - Good, because one place, one setting for all; switching to report mode is one line.
 - Bad, because Traefik buffers bodies, which its memory limit has to allow for.
+
+### Filtering at the Hetzner firewall
+
+- Good, because packets from outside Cloudflare would never reach a node.
+- Bad, because it cannot tell proxied from DNS-only names: it sees ports, not hostnames, and the
+  registry shares 443 with the proxied sites.
 
 ### Scanning in each app
 

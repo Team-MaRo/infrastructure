@@ -24,8 +24,7 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   the gitignored tfvars - with `-target=vault_mount.secret` first, since the OIDC login reads its
   client secret from the mount the module creates. Secret **values** never go
   through OpenTofu - they would land in state - but in with `bao kv put`. The ESO policy reads
-  all of `secret/`, so every namespace referencing the ClusterSecretStore reaches every value:
-  fine for a single-admin cluster, to be narrowed per namespace once others deploy. Audit
+  all of `secret/` ([ADR 0013](../../docs/adr/0013-secrets-in-openbao.md)). Audit
   devices, if wanted, belong in the server config, not the API.
 - **Admins log in through Zitadel** (`tofu/openbao/oidc.tf`, app in
   `tofu/zitadel/apps_openbao.tf`): auth method `oidc` at `auth/oidc`, role `default` (the

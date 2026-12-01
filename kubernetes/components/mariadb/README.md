@@ -5,11 +5,13 @@
 The app database (`kubernetes/clusters/prod/mariadb.yaml`, manifests in this directory, namespace
 `mariadb`): `MariaDB` `mariadb`, image pinned to the 12.3 long-term support line (supported until
 2029-06; the 13.x rolling releases are skipped, the next long-term line is a deliberate upgrade),
-2 replicas on 10 GB each, one per node, run by the
+a primary and a replica on a volume each, one per node (`replicas` and `storage` in
+[`mariadb.yaml`](mariadb.yaml)), run by the
 mariadb-operator ([`../mariadb-operator/README.md`](../mariadb-operator/README.md)). Apps connect to
 the Service **`mariadb-primary`** (`mariadb-primary.mariadb.svc:3306`), which follows the primary
 through a failover (`mariadb-secondary` reads from the replica). It is backed up every night and its
-binary logs are archived every ten minutes, so it can be restored to any moment in the last 30 days.
+binary logs are archived every ten minutes ([`flush-binlogs.yaml`](flush-binlogs.yaml)), so it can
+be restored to any moment the backups still cover ([`backups.yaml`](backups.yaml)).
 Its pods carry the PriorityClass `stateful-core`, so they are evicted last when a node runs short of
 memory ([`../priority-classes/README.md`](../priority-classes/README.md)). The server's and the
 agent's memory follow the cluster's rule
@@ -31,7 +33,7 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   - `readinessProbe.failureThreshold: 10` - with the default 3 the replica turns unready
     before the failover starts, leaving no candidate. The value comes from the issue thread;
     the failover tests measure what it needs here.
-  - `MariaDBNoReadyPrimary` (critical, 5 min) - no ready endpoint behind `mariadb-primary`,
+  - `MariaDBNoReadyPrimary` (critical) - no ready endpoint behind `mariadb-primary`,
     i.e. a failover that hangs; the runbook is "Failover hangs" below.
 - **A planned reboot never evicts the primary.** An evicted primary fails over, but the operator
   cannot demote a primary that is not ready; when it returns it asks the new primary for its own
@@ -74,19 +76,21 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
 ### Backups and restore
 
 - **Backups** (`backups.yaml`), to `d3strukt0r-prod-mariadb-backups`:
-  - `PhysicalBackup` `mariadb-daily` at 23:30 UTC from the replica, kept 30 days. Staged on
+  - `PhysicalBackup` `mariadb-daily` every night from the replica (schedule and retention in
+    `backups.yaml`). Staged on
     the node's disk before the upload, so it sets an ephemeral-storage limit of its own.
   - **A `.sql.gz` of every database every night** (since 2026-11-18, `database-dumps.yaml`): the
-    CronJob `database-dumps` at 22:30 UTC dumps each database the server has (but its own) from
+    CronJob `database-dumps` dumps each database the server has (but its own) from
     the replica, verified TLS, as the read-only user `dumps`, and uploads
     `logical/<database>.<UTC time>.sql.gz` with its SHA-1 next to it (`.sql.gz.sha1`, `sha1sum`
-    format, of the compressed file); files older than 30 days are deleted there. Content
+    format, of the compressed file); old files are deleted there (the age in
+    `database-dumps.yaml`). Content
     only - no `CREATE DATABASE` or `USE` -, so a dump imports into whatever database it is
     pointed at ("Dumping and importing one database"); the physical backups stay the way back for
-    the whole server. Not the operator's logical `Backup`: it always dumps with `--databases`,
-    which writes `CREATE DATABASE` and `USE` into the file. A new app's database is dumped from
-    its first night on. `DatabaseDumpsMissing` fires when no run has succeeded for a day (a failed
-    one is also `KubeJobFailed`).
+    the whole server. Not the operator's logical `Backup`
+    ([0018](../../../docs/adr/0018-backups-versioned-crosswise.md)). A new app's database is dumped
+    from its first night on. `DatabaseDumpsMissing` fires when no run has succeeded lately (a
+    failed one is also `KubeJobFailed`).
   - `PointInTimeRecovery` `pitr-2026-11-03` (the one `mariadb.yaml` names; a new dated one after
     every replica recovery, see below): the agent next to the primary archives **closed**
     binary logs every ten minutes (hardcoded, counted from the agent's start, not the clock). The operator
@@ -98,9 +102,11 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
     failed with "Unknown server host": the cluster's only CoreDNS pod was being moved and DNS
     was down from 04:48 to about 04:52 - it runs twice since
     ([`coredns`](../coredns/README.md)). A failed Job deletes itself a day later
-    (`ttlSecondsAfterFinished`), so `KubeJobFailed` clears on its own. The bucket expires archived logs after 35 days; the server itself deletes its local
-    copies after 7 (`binlog_expire_logs_seconds`, default 0 = never, which would fill the
-    volume).
+    (`ttlSecondsAfterFinished`), so `KubeJobFailed` clears on its own. The bucket expires
+    archived logs by its lifecycle rule
+    ([`tofu/objectstorage/mariadb-backups.tf`](../../../tofu/objectstorage/mariadb-backups.tf));
+    the server itself deletes its local copies by `binlog_expire_logs_seconds` in `mariadb.yaml`
+    (default 0 = never, which would fill the volume).
   - `syncBinlog: 1`: every commit's binary log event goes to disk before the commit returns.
     With the server's default 0, the failover test's hard power-off (2026-09-28) lost the end of
     the binary log, and crash recovery rolled back a commit the client had already been told
@@ -114,18 +120,17 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
     compares the `PrimarySwitched` condition's time with the backup's `lastScheduleTime`; its Role may only
     read that MariaDB and patch that PhysicalBackup. Image `docker.io/alpine/kubectl`, pinned
     like the others - kubectl alone has no shell for the comparison.
-  - Alerts: `MariaDBBinlogArchivingFailing` (`BinlogsArchived` not True for 30 minutes, counted
-    per MariaDB, so a kube-state-metrics rollout does not restart them),
-    `MariaDBPointInTimeRecoveryBehind` (the archive the MariaDB names can only restore up to more
-    than two hours ago, or has no `LAST RECOVERABLE TIME` - also when the agent believes it
-    archived; one series per object, so the overlapping pods of a kube-state-metrics rollout
-    cannot stop it from evaluating), `MariaDBReplicaRecovered` (while a replica recovery runs and for a day after it,
+  - Alerts (the durations in `rules.yaml`): `MariaDBBinlogArchivingFailing` (`BinlogsArchived` not
+    True, counted per MariaDB, so a kube-state-metrics rollout does not restart them),
+    `MariaDBPointInTimeRecoveryBehind` (the archive the MariaDB names can only restore up to too
+    long ago, or has no `LAST RECOVERABLE TIME` - also when the agent believes it archived; one
+    series per object, so the overlapping pods of a kube-state-metrics rollout cannot stop it from
+    evaluating), `MariaDBReplicaRecovered` (while a replica recovery runs and for a while after it,
     keyed on `ReplicaRecovered=False`, which only a recovery sets - the time of `True` also moves
     when the operator merely re-sets the condition; the cue for the runbooks "A replica recovery
-    hangs" and "After a replica recovery") and
-    `MariaDBBackupFailed` (`mariadb-daily`'s last run did not complete, or none has for 26
-    hours - also a failed after-switchover backup, which the CronJob does not retry), from
-    kube-state-metrics' custom resource metrics (see
+    hangs" and "After a replica recovery") and `MariaDBBackupFailed` (`mariadb-daily`'s last run did
+    not complete, or none has for too long - also a failed after-switchover backup, which the
+    CronJob does not retry), from kube-state-metrics' custom resource metrics (see
     [`../kube-prometheus-stack/README.md`](../kube-prometheus-stack/README.md)). A failed Job's
     `Complete=False` makes the `status="True"` series vanish, so an age check alone would miss
     exactly a failure.
@@ -190,8 +195,8 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   - `net.ipv4.tcp_retries2` would (a dead connection gone in ~12 s at 5), but it is not on
     Kubernetes' safe sysctl list: it needs `--allowed-unsafe-sysctls` on every kubelet and the
     `mariadb` namespace out of the restricted Pod Security Standard - too much for this.
-  - Turning semi-sync off would avoid it, but then a failover can lose the last transactions;
-    semi-sync stays (user decision: a replica must always hold every acknowledged commit).
+  - Turning semi-sync off would avoid it; it stays
+    ([0048](../../../docs/adr/0048-mariadb-semi-sync.md)).
   - Reproduction, for re-testing a MariaDB upgrade: on the replica's node,
     `iptables -t raw -I PREROUTING 1 -s <pod ip> -j DROP` and the same with `-d` (the `raw`
     table, since k3s's kube-router accepts established traffic before the filter chains), write
@@ -343,7 +348,7 @@ primary=$(kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb
 gunzip -c <file>.sql.gz | kubectl --context d3strukt0r-prod-admin -n mariadb exec -i "$primary" -c mariadb -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" <database>'
 ```
 
-phpMyAdmin imports a `.sql.gz` too, up to 100 MB (`components/phpmyadmin`).
+phpMyAdmin imports a `.sql.gz` too, up to its upload limit (`components/phpmyadmin`).
 
 **A dump run by hand**, e.g. before a risky change (it uploads like the nightly one):
 
@@ -356,7 +361,8 @@ database-dumps-manual`); a dump that fails shows why in its containers' logs (`d
 
 ### Queries pile up
 
-`MariaDBQueriesPilingUp` fires when more than 20 queries run at once for a minute (usually 2-5).
+`MariaDBQueriesPilingUp` fires when more queries than its threshold in `rules.yaml` run at once
+(usually 2-5).
 That is what happened on **2026-10-06 at 08:52**: the primary (`mariadb-1`) stopped answering,
 running queries climbed to 47, the operator's readiness check timed out after 90 s and it
 switched over to `mariadb-0` (read-locking the old primary for three minutes meanwhile - the
@@ -574,7 +580,7 @@ deleted, so the restore goes through git:
    - `backups.yaml`: that new object, a copy of the current one named `pitr-<date>` with prefix
      `pitr-<date>`. The restored servers get the same server ids as the old ones, and their
      binary logs must not mix with the old history, which stays readable (for older restore
-     points) until the bucket expires it after 35 days.
+     points) until the bucket's lifecycle rule expires it.
 
    Push. Argo CD may fail to apply `bootstrapFrom` to the broken instance; that is expected.
 3. Delete the broken MariaDB and its PVCs (`storage-mariadb-0`/`-1`) plus their PVs and Hetzner

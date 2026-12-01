@@ -69,10 +69,8 @@ line kept current by Keel, namespace `pgadmin`). How the cluster's manifests fit
   services live: in the app's own component
 - [0062](../../../docs/adr/0062-login-gate-oauth2-proxy.md) UIs without their own Zitadel login: an
   oauth2-proxy gate
-- **No oauth2-proxy gate in front** (user decision): pgAdmin does the Zitadel check itself, so
-  its login page faces the internet. pgAdmin publishes security fixes nearly every month,
-  several of them for flaws reachable before a login - keeping the image current matters more
-  here than for the other UIs (see "Upgrading" under "Runbooks").
+- **No oauth2-proxy gate in front** ([0062](../../../docs/adr/0062-login-gate-oauth2-proxy.md),
+  with the reason); keeping up with pgAdmin's security fixes is "Upgrading" under "Runbooks".
 - **pgAdmin saves no database passwords** (`ALLOW_SAVE_PASSWORD = False`, user decision). A role's
   password lives in PostgreSQL (as a hash) and in 1Password; pgAdmin asks for it when a server
   is opened and keeps it for that session only. Saving would mean a second, encrypted copy in

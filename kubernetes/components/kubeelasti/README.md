@@ -9,13 +9,13 @@ namespace `kubeelasti`). How the cluster's manifests fit together is in
 
 ## Design
 
-- **How it works**: an `ElastiService` per app names its Service, its Deployment, a Prometheus
-  query and a `cooldownPeriod`. When the query stays below its threshold that long, the operator
-  scales the Deployment to 0 and adds an EndpointSlice that points the app's Service at its
-  resolver. The public Service itself is never changed; a private copy (`elasti-<svc>-pvt-*`)
-  reaches the pods. The first request makes the resolver scale the app back up, and it holds the
-  request until a pod is Ready (up to `reqTimeout`, 120 s here, then 408); once the app is awake
-  the resolver steps out of the path.
+- **How it works**: an `ElastiService` per app names its Service, its Deployment, a Prometheus query
+  and a `cooldownPeriod`. When the query stays below its threshold that long, the operator scales
+  the Deployment to 0 and adds an EndpointSlice that points the app's Service at its resolver. The
+  public Service itself is never changed; a private copy (`elasti-<svc>-pvt-*`) reaches the pods.
+  The first request makes the resolver scale the app back up, and it holds the request until a pod
+  is Ready (up to `reqTimeout` in `values.yaml`, then 408); once the app is awake the resolver steps
+  out of the path.
 - **Proven 2026-09-30** with a throwaway whoami app: asleep after 275 s idle, the first request
   through Traefik held and answered with the app's JSON after 3.1 s, the next one in 0.13 s;
   Argo CD stayed Synced throughout. Restricted Pod Security as the chart ships it; the chart's
@@ -51,18 +51,13 @@ namespace `kubeelasti`). How the cluster's manifests fit together is in
 - [0064](../../../docs/adr/0064-adopting-a-tool.md) Trusting a tool with unattended failure paths:
   read its open bugs, then prove it in a throwaway app
 
-Chosen over Sablier because Sablier on Kubernetes can only answer the first request with an
-HTML waiting page, which breaks API clients; KubeElasti **holds** the request until the app is
-ready and answers with the real response (user decision, 2026-09-30). KEDA's HTTP add-on (beta,
-a proxy permanently in front of every app, ~200-350 MiB) and Knative (far heavier) were rejected
-too.
-
 ## Risks
 
-- **Known weak spots, accepted**: pre-1.0, one vendor (CNCF Sandbox since 2026-01), no commit for
-  weeks at the time of adoption. In 0.1.30, deleting an ElastiService while its app sleeps leaves
-  the app at zero (fixed in 0.1.31-rc2): wake an app before removing its ElastiService alone.
-  HTTP only (no TCP or TLS passthrough); only a Service's first port is proxied while asleep.
+- **Known weak spots**: the project's state at adoption is in
+  [0039](../../../docs/adr/0039-kubeelasti-scale-to-zero.md). In 0.1.30, deleting an
+  ElastiService while its app sleeps leaves the app at zero (fixed in 0.1.31-rc2): wake an app
+  before removing its ElastiService alone. HTTP only (no TCP or TLS passthrough); only a
+  Service's first port is proxied while asleep.
 
 ## Runbooks
 

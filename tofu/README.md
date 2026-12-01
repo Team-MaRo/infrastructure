@@ -14,8 +14,7 @@ Storage bucket `d3strukt0r-tfstate` (nbg1), via the S3 backend with native locki
 | [`infomaniak`](infomaniak/README.md) | `infomaniak/terraform.tfstate` | registrar delegation and DNSSEC checks |
 | [`cloudflare`](cloudflare/README.md) | `cloudflare/terraform.tfstate` | both Cloudflare accounts |
 
-Keeping them separate means none can break another's plan, and each needs only its own
-credentials. What each module manages, why it is built the way it is and how to run it is in
+What each module manages, why it is built the way it is and how to run it is in
 its own README; this one covers only what they share.
 
 ## Design
@@ -120,8 +119,9 @@ Versioning and Object Lock are both enabled on the bucket, but
 `get-object-lock-configuration` returns no `Rule`, so there is **no default retention**
 - and the S3 backend never sends per-object retention headers. Every apply adds a version
 and every plan leaves its lock file behind as a version plus a delete marker; a lifecycle
-rule (`objectstorage/tfstate.tf`) removes versions 90 days after they are replaced,
-then the orphaned markers. So an old state can be restored for 90 days, not longer. Old
+rule ([`objectstorage/tfstate.tf`](objectstorage/tfstate.tf)) removes versions `noncurrent_days`
+after they are replaced, then the orphaned markers. So an old state can be restored only within
+that window. Old
 versions can also be pruned early with `aws s3api delete-object --version-id`; nothing is
 locked.
 

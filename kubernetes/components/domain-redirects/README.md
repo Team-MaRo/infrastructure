@@ -11,7 +11,7 @@ itself, so there are no pods.
 on the cluster is redirected in that app's own component, as a Middleware and an Ingress
 (`components/weleda-webcenter-text-export/redirect.yaml`). Only redirects to targets **outside**
 the cluster live here. When a target here moves onto the cluster, its redirects move into its
-component. Redirects are temporary (302): browsers keep a permanent one forever.
+component. Redirects are temporary (302).
 
 | From | To |
 |---|---|
@@ -24,8 +24,8 @@ them"](../../../tofu/cloudflare/README.md#names-and-what-serves-them)).
 
 ## Design
 
-- **Temporary (302)**, not permanent: browsers keep a 301 forever, and `d3st.dev` may serve
-  something of its own later (`middleware-redirect.yaml`).
+- **Temporary (302)** (`middleware-redirect.yaml`,
+  [0045](../../../docs/adr/0045-redirects-live-with-their-app.md)).
 - **A route per entry point** (`ingress-route.yaml`): an IngressRoute's `tls` covers all its entry
   points, so plain HTTP needs its own. Both are needed while a zone's SSL mode is `flexible`, where
   Cloudflare sends even HTTPS visitors to the origin over HTTP.

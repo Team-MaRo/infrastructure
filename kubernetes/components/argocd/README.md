@@ -19,11 +19,11 @@ self-heal.
 
 ### Pushing to `master` is deploying
 
-**Pushing to `master` is deploying**, pruning included. Argo CD watches this directory and
-applies what it finds, pruning anything removed. There is no separate release step, which makes
-branch protection on the repository a security control rather than a formality. The files must
-also be pushed *before* the first bootstrap, because `root` syncs from GitHub, not from the
-working copy.
+**Pushing to `master` is deploying**, pruning included. Argo CD watches
+`kubernetes/clusters/<name>/` and applies what it finds, pruning anything removed. There is no
+separate release step, which makes branch protection on the repository a security control rather
+than a formality. The files must also be pushed *before* the first bootstrap, because `root`
+syncs from GitHub, not from the working copy.
 
 ### Pruning and the finalizer
 
@@ -34,25 +34,27 @@ the Application object and what it deployed keeps running, orphaned and no longe
 Within one Application pruning works as usual either way: a manifest removed from a
 component is deleted.
 
-- **The finalizer is on apps whose data lives elsewhere or does not matter** - `tempo` (its
-  traces are in S3), `valkey-cache` (a cache), `spegel` (pulls fall through to zot), `zot` (its
-  images are in S3), the sites and the watchers. Which apps carry it is in their Application
-  files, not in a list here:
-  `grep -l resources-finalizer kubernetes/clusters/prod/*.yaml`. A Postgres app's database and
-  role stay when it goes -
-  CloudNativePG's `databaseReclaimPolicy` and `databaseRoleReclaimPolicy` default to `retain`;
-  a MariaDB app's stay because its objects set `cleanupPolicy: Skip` (the operator's default is
-  `Delete`).
+- **The finalizer is on apps whose data lives elsewhere or does not matter** - traces and
+  images in S3, a cache, a mirror that pulls fall through, the sites and the watchers. A Postgres
+  app's database and role stay when it goes - CloudNativePG's `databaseReclaimPolicy` and
+  `databaseRoleReclaimPolicy` default to `retain`; a MariaDB app's stay because its objects set
+  `cleanupPolicy: Skip` (the operator's default is `Delete`).
 - **Never on an app that brings CRDs** (deleting a CRD deletes every object of its kind -
-  `cloudnative-pg` would take the Postgres `Cluster` with it): cert-manager,
-  external-secrets, kyverno, cloudnative-pg, the mariadb-operator ones,
-  system-upgrade-controller, kube-prometheus-stack, kubeelasti, trust-manager,
-  vertical-pod-autoscaler, rabbitmq-operators. **Never on an
-  app with a volume** (openbao, mariadb, postgres, loki, kube-prometheus-stack, valkey-state, rabbitmq): a mistakenly
-  deleted file must not take its data along. **Never on the foundation**: root, private,
-  argocd, hcloud-csi, traefik, coredns (it tracks k3s's CoreDNS Deployment; deleting it with
-  the app would take the cluster's DNS). **Never on `priority-classes`**: a pod naming a class that does
-  not exist is refused, so the databases would fail at their next restart.
+  `cloudnative-pg` would take the Postgres `Cluster` with it): cert-manager, external-secrets,
+  kyverno, cloudnative-pg, the mariadb-operator ones, system-upgrade-controller,
+  kube-prometheus-stack, kubeelasti, trust-manager, vertical-pod-autoscaler, rabbitmq-operators.
+  **Never on an app with a volume** (openbao, mariadb, postgres, loki, kube-prometheus-stack,
+  valkey-state, rabbitmq): a mistakenly deleted file must not take its data along. **Never on
+  the foundation**: root, private, argocd, hcloud-csi, traefik, coredns. **Never on
+  `priority-classes`**: a pod naming a class that does not exist is refused, so the databases
+  would fail at their next restart.
+- Which apps carry it, and which do not, is in their Application files:
+
+  ```shell
+  grep -l resources-finalizer kubernetes/clusters/prod/*.yaml   # with the finalizer
+  grep -L resources-finalizer kubernetes/clusters/prod/*.yaml   # without
+  ```
+
 - **An app with the finalizer brings its own `namespace.yaml`** instead of `CreateNamespace`,
   since Argo CD never deletes a namespace it created that way; so the namespace, and
   anything a job left in it outside git, goes with the app. Apps in `kube-system` get no
@@ -98,9 +100,8 @@ different gets a Kustomize overlay in its own directory, not a copy of the compo
   support skipping minors.
 - **Nothing in `components/argocd/` may need another component's CRDs**: the bootstrap applies
   it to a fresh cluster before cert-manager, External Secrets or the Prometheus operator exist.
-  Argo CD's certificate, its webhook secret and its ServiceMonitors are therefore
-  `components/argocd-integrations/`, an Application of their own (with the finalizer). The
-  certificate sat in `components/argocd/` until 2026-09-30, which would have broken a rebuild.
+  What does need one is [`../argocd-integrations/`](../argocd-integrations/README.md), an
+  Application of its own; where Argo CD's certificate comes from is there too.
 - **Bootstrap and self-management use the same directory**, so the first self-sync is a
   no-op. Both apply server-side; `ServerSideApply=true` is required for a self-managed
   Argo CD because its CRDs are too large for client-side apply's annotation.
@@ -143,8 +144,8 @@ restarts each of them when `argocd-cmd-params-cm` changes.
 
 Every Helm chart from an upstream repository follows its patch releases by itself: its
 `targetRevision` in `kubernetes/clusters/<name>/` is a range, `"~X.Y.Z"` (`>=X.Y.Z <X.(Y+1).0`),
-and Argo CD installs the newest chart in it the next time it refreshes the Application - no commit,
-so git holds no stream of version bumps (user decision 2026-11-06). Charts of our own
+and Argo CD installs the newest chart in it the next time it refreshes the Application - no commit
+([0009](../../../docs/adr/0009-versions-update-themselves.md)). Charts of our own
 (`kubernetes/charts/`) and Kustomize components come from `master` as before. Upstream manifests
 in Kustomize URLs can't follow a range, so they are kept for upstreams without a chart and for
 Argo CD's own bootstrap; images we set follow their releases on floating tags through Keel
@@ -168,7 +169,7 @@ Argo CD's own bootstrap; images we set follow their releases on floating tags th
 - **A patch release that breaks something**: put the last good exact version into
   `targetRevision` and push; back to the range once upstream has fixed it.
 - **What reports a problem**: a repository Argo CD cannot reach or a range nothing matches leaves
-  the Application Unknown (`ArgoCDApplicationOutOfSync` after 30 minutes); a release that does not
+  the Application Unknown (`ArgoCDApplicationOutOfSync`); a release that does not
   come up leaves it Degraded or Progressing (`ArgoCDApplicationUnhealthy`), both in
   `components/argocd-integrations`.
 - **Some charts count app minors as chart patches** - zot's chart `0.1.x` covers zot 2.1.x, so its

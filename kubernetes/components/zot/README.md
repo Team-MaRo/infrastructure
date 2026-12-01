@@ -42,8 +42,8 @@ Zitadel ("Sign in with OpenID Connect", role `infra-admin`).
   100 MB and a push sends each layer in one request - the official PHP image's base layer is
   118 MB. So the Ingress (`ingress.yaml`) has no `cloudflare-only`, carries the label
   `d3strukt0r.dev/dns-only: "true"` for Kyverno's guard, and a rate limit of its own
-  (`middleware-rate-limit.yaml`: 100 requests a second per connection address, bursts of 500 -
-  a pull asks for every layer in parallel). The whole host is routed - the registry API, zot's
+  (`middleware-rate-limit.yaml`, per connection address, generous because a pull asks for every
+  layer in parallel). The whole host is routed - the registry API, zot's
   login and the UI - so `/metrics` needs a login as well: Prometheus logs in as `metrics`.
 - **The UI and its sessions**: `extensions.ui` and `search`; a browser login is a session cookie
   whose session lives in valkey-state (`sessionDriver` redis, keys `zotsession:*`, 2 hours), so
@@ -83,15 +83,16 @@ survive restarts; if valkey-state's data is lost, they are gone and must be made
 
 ### Mirror
 
-zot fetches from the six registries on demand, under a prefix per registry:
+zot fetches from the registries [Kyverno allows](../kyverno/README.md#allowed-registries) other
+than our own on demand, under a prefix per registry:
 `registry.d3strukt0r.dev/docker.io/library/busybox` is `docker.io/library/busybox`. The nodes are
 pointed at it in `/etc/rancher/k3s/registries.yaml`, with the `cluster` user's API key, and fall
-back to the origin registry when zot fails ([`ansible/roles/k3s/README.md`,
-"Pulling through zot"](../../../ansible/roles/k3s/README.md#pulling-through-zot)). **Every tag
-request is checked upstream** (zot v2.1.23's on-demand default, `manifestCheckInterval` unset: a
-HEAD request, which Docker Hub does not count against its pull limit), so a floating tag always
-answers with the image it points to now; a new image is downloaded once. Docker Hub limits anonymous
-pulls per address; zot's cache keeps that low.
+back to the origin registry when zot fails ([`ansible/roles/k3s/README.md`, "Pulling through
+zot"](../../../ansible/roles/k3s/README.md#pulling-through-zot)). **Every tag request is checked
+upstream** (zot v2.1.23's on-demand default, `manifestCheckInterval` unset: a HEAD request, which
+Docker Hub does not count against its pull limit), so a floating tag always answers with the image
+it points to now; a new image is downloaded once. Docker Hub limits anonymous pulls per address;
+zot's cache keeps that low.
 
 **zot gives up on upstream within seconds**, so containerd's fallback comes quickly - containerd
 waits as long as zot holds a request, it has no response timeout for a mirror. On 2026-11-09,
@@ -135,13 +136,6 @@ waiting for zot's retry.
   registry outages: Spegel between nodes, then zot's mirror
 - [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider
   is down: Zitadel daily, a local break-glass login per system
-
-### Why zot
-
-One Go program with logins, per-repository rights, a mirror of several registries and its own
-garbage collection, no database. Distribution (`registry:2`) has no real login model, needs one
-instance per mirrored registry and collects garbage only offline; Harbor needs about ten
-containers, PostgreSQL and Redis - too much for four small nodes (research 2026-10-28).
 
 ## Runbooks
 

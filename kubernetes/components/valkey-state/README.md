@@ -22,8 +22,8 @@ for `valkey-cache` and the namespace label `valkey.d3strukt0r.dev/state: "true"`
   confirmed - `everysec` could lose the last second, and with it a lock a second process would
   then take while the first still works.
 - **Nothing is evicted** (`maxmemory` and `noeviction` in [`valkey.conf`](valkey.conf)): when it is
-  full, writes fail for every app, hence `ValkeyStateMemoryHigh` at 80 %. Every key an app writes
-  should carry a TTL.
+  full, writes fail for every app, hence `ValkeyStateMemoryHigh` (`rules.yaml`). Every key an app
+  writes should carry a TTL.
 - **Memory** ([`statefulset.yaml`](statefulset.yaml), the measurement next to it): Valkey's
   limit holds `maxmemory` plus the fork that rewrites the append-only file - sized from
   `maxmemory`, not from use, and written out although it equals the namespace's defaults, so it
@@ -60,13 +60,13 @@ reports ready after the longest lock TTL of every app.
 
 ### What runs
 
-One pod (`statefulset.yaml`, `valkey-state-0`) with a 10 GiB Hetzner Volume:
+One pod (`statefulset.yaml`, `valkey-state-0`) with a Hetzner Volume:
 
 | Container | Image | Does |
 |---|---|---|
-| `valkey` | `valkey/valkey:9.1` | the state, configured by `valkey.conf`; its users from the aclfile `acl-sync` builds from the Secret `users` and each app's Secret `db-<n>` |
-| `exporter` | `oliver006/redis_exporter:latest` | Valkey's figures for Prometheus on port 9121 (`pod-monitor.yaml`), logged in as the user `exporter` |
-| `acl-sync` | `valkey/valkey:9.1` | builds Valkey's aclfile from the users Secrets, every line checked, and loads it again when they change ([`../../shared/valkey-acl-sync/README.md`](../../shared/valkey-acl-sync/README.md)); its initContainer `acl-sync-init` writes the first one |
+| `valkey` | `valkey/valkey` | the state, configured by `valkey.conf`; its users from the aclfile `acl-sync` builds from the Secret `users` and each app's Secret `db-<n>` |
+| `exporter` | `oliver006/redis_exporter` | Valkey's figures for Prometheus on port 9121 (`pod-monitor.yaml`), logged in as the user `exporter` |
+| `acl-sync` | `valkey/valkey` | builds Valkey's aclfile from the users Secrets, every line checked, and loads it again when they change ([`../../shared/valkey-acl-sync/README.md`](../../shared/valkey-acl-sync/README.md)); its initContainer `acl-sync-init` writes the first one |
 
 ### Databases
 

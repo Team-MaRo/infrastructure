@@ -8,15 +8,6 @@ this directory, namespace `trust-manager`). From the cert-manager project; it ne
 for its webhook's certificate. How the cluster's manifests fit together is in
 [`kubernetes/README.md`](../../README.md).
 
-## Context
-
-### Why
-
-Apps connect to the shared PostgreSQL and MariaDB with TLS and verify the server's certificate
-(`verify-full`), so each needs the operator's CA certificate - and a pod can only mount what is in
-its own namespace. trust-manager keeps one ConfigMap per CA in every namespace that asks for it,
-updated when the CA rotates, instead of a copy per app.
-
 ## Design
 
 - **One Bundle per CA** (`bundles.yaml`), so an app trusts only the service it uses - the two

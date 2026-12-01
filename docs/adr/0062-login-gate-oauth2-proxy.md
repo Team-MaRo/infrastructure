@@ -44,7 +44,8 @@ recorded.
 - **phpMyAdmin** sits behind the gate and then asks for a MariaDB login, so a stolen gate session
   alone reaches no data and MariaDB's grants decide what each login may do.
 - **pgAdmin** has its own Zitadel login and no gate in front (user decision): its login page faces
-  the internet, so keeping its image current matters more than for the other UIs.
+  the internet, so keeping its image current matters more than for the other UIs: pgAdmin
+  publishes security fixes nearly every month, several of them for flaws reachable before a login.
 - **Adminer was rejected** (reasons under its option below) and is not to be proposed again.
 
 How to put a new UI behind the gate is in

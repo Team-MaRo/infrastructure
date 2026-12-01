@@ -80,10 +80,10 @@ On `:9100/metrics` (PodMonitor), `/healthz` for the liveness probe:
 | `mailomat_poll_last_success_timestamp_seconds{domain}` | the last time a domain's events were fetched (starts at the pod's start) |
 | `mailomat_poll_errors_total{domain}` | failed fetches (token revoked, API down) |
 
-- **`MailomatMailLost`** - a `failure_perm` or `not_accepted` in the last 30 minutes, per domain.
+- **`MailomatMailLost`** - a recent `failure_perm` or `not_accepted`, per domain (`rules.yaml`).
   The mail is gone. The alert names the Loki query showing recipient, subject and the receiving
   server's answer. `failure_tmp` does not alert: retries are normal, the final outcome counts.
-- **`MailomatWatchStale`** - a domain not fetched for 3 hours, or the pod not scraped. A token
+- **`MailomatWatchStale`** - a domain not fetched for too long, or the pod not scraped. A token
   was revoked or the pod is down; after about a day mailomat no longer has the events.
 
 There is **no alert on the 200-mail limit**: mailomat publishes no usage figure, and a count

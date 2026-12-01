@@ -60,7 +60,7 @@ controller are off, since requests stay in git and Argo CD's self-heal would und
 - Good, because a limit that is reached means something unexpected happened - a warning, then an
   OOM kill that shows the leak.
 - Bad, because a container above its request is first in line for eviction when a node runs out
-  of memory.
+  of memory; it is neither slowed nor killed before that.
 - Bad, because not every container can be sized from samples. The limit comes from the kernel's
   own peak, but a container caught by only one or two scrapes per run (Jobs, init steps) cannot
   be measured: its limit is the last one that ran without a kill

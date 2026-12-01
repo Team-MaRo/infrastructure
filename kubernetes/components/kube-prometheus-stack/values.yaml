@@ -109,7 +109,9 @@ prometheus:
     retention: 30d
     # Deletes the oldest data before the volume fills, whatever the age. About 0.7 GiB a day
     # (7 GB held 10 days, 2026-11-02), so 16 GB holds about 23 days - enough for memory sizing to
-    # see rare peaks. Prometheus counts GB as GiB; 16 is 82 % of the 20 GiB volume's filesystem.
+    # see rare peaks: ten days missed the peak that got Argo CD's repo server OOM-killed
+    # (2026-11-02), so the volume went from 10 to 20 GiB that day. Prometheus counts GB as GiB;
+    # 16 is 82 % of the 20 GiB volume's filesystem.
     # At this retention a compaction merges blocks of up to 3 days (10 % of 30d), written beside
     # the old ones: about 2 GiB more for a few minutes, so 92 %, below the 95 % alert that alone
     # covers this volume (rules.yaml). Growing the volume (it can never shrink) is a runbook in

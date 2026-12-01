@@ -18,7 +18,7 @@ How much may a pod do, and what enforces it so that a forgotten setting cannot s
 ## Decision Drivers
 
 - Restrict as much as possible, in layers: no single measure is trusted alone.
-- The target is rootless containers.
+- The target is rootless containers - the wish behind it was Podman's rootless property.
 - The enforcement must not depend on a component that can be down.
 - Exceptions must stay possible for infrastructure that genuinely needs more, and visible in one
   reviewed place.
@@ -107,7 +107,7 @@ why each one needs a reason and an end.
 
 - How it is configured, and the exemption list: "Pod Security admission" in
   [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md#pod-security-admission); per-pod
-  user namespaces and rootless k3s in ["Two flags the install has to set up
+  user namespaces in ["Two flags the install has to set up
   front"](../../ansible/roles/k3s/README.md#two-flags-the-install-has-to-set-up-front) there.
 - Kyverno's policies and their `failurePolicy`:
   [`kubernetes/components/kyverno/README.md`](../../kubernetes/components/kyverno/README.md).

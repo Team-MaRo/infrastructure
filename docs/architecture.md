@@ -3,7 +3,7 @@
 The entry point to this repository's architecture, in the twelve chapters of
 [arc42](https://arc42.org/overview). A chapter whose content already lives elsewhere is a link
 to that place ([ADR 0001](adr/0001-one-fact-one-home.md)); only what spans components and has no
-other home is written here.
+other home is written here ([ADR 0089](adr/0089-documentation-arranged-by-arc42.md)).
 
 ## 1. Introduction and goals
 
@@ -84,9 +84,8 @@ Flows that cross several components; each step's details are in the component li
    [0035](adr/0035-wireguard-pod-network.md)).
 
 A DNS-only name (not proxied - the registry, and Forgejo once built) skips the whole
-`cloudflare-only` chain: no Cloudflare filter and **no upload scan**. It carries its own rate limit
-and is marked so Kyverno lets it through
-([`kubernetes/components/kyverno/README.md`](../kubernetes/components/kyverno/README.md)).
+`cloudflare-only` chain - **no upload scan**
+([`kubernetes/charts/cloudflare-only/README.md`](../kubernetes/charts/cloudflare-only/README.md)).
 
 **A change reaching the cluster**
 

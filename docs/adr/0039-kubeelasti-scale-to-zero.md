@@ -52,8 +52,9 @@ cluster; infrastructure components stay awake.
 - Bad, because each sleeping app needs four pieces in its component (Service annotation, a header
   Middleware, the ElastiService, a health check that does not wake it) - Traefik skips the
   resolver's endpoints otherwise (KubeElasti#285, open).
-- Bad, because pre-1.0 and from one vendor; in 0.1.30 deleting an ElastiService while its app
-  sleeps leaves the app at zero. HTTP only, and only a Service's first port while asleep.
+- Bad, because pre-1.0 and from one vendor, with no commit for weeks at the time of adoption; in
+  0.1.30 deleting an ElastiService while its app sleeps leaves the app at zero. HTTP only, and
+  only a Service's first port while asleep.
 - Bad, because the first request waits for the app to start.
 
 ## Pros and Cons of the Options

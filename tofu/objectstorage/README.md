@@ -11,7 +11,7 @@ own docs use.
 | `d3strukt0r-prod-etcd` | bucket, object lock, lifecycle, policy | only the snapshot key and the admin key; the snapshot key may upload, read and delete, but not bypass the lock or change the bucket's rules |
 | `d3strukt0r-prod-loki` | bucket, lifecycle, policy | only Loki's key and the admin key; only the admin key may change the bucket |
 | `d3strukt0r-prod-tempo` | bucket, lifecycle, policy | only Tempo's key and the admin key; only the admin key may change the bucket |
-| `d3strukt0r-prod-mariadb-backups` | bucket, lifecycle (expires after 35 days), policy | only the MariaDB backup key and the admin key; only the admin key may change the bucket |
+| `d3strukt0r-prod-mariadb-backups` | bucket, lifecycle (expiry), policy | only the MariaDB backup key and the admin key; only the admin key may change the bucket |
 | `d3strukt0r-prod-postgres-backups` | bucket, lifecycle, policy | only the PostgreSQL backup key and the admin key; only the admin key may change the bucket |
 | `d3strukt0r-prod-openbao-snapshots` | bucket, object lock, lifecycle, policy | only OpenBao's snapshot key and the admin key; like the etcd bucket, the key cannot bypass the lock or change the bucket's rules |
 | `d3strukt0r-prod-wedding-manuele-robine` | bucket, versioning, lifecycle, policy | only the app's key and the admin key; only the admin key may change the bucket or delete an old version |
@@ -21,7 +21,7 @@ own docs use.
 | `d3strukt0r-prod-d3strukt0r-portfolio` | bucket, versioning, lifecycle, policy, `uploads/healthcheck.txt` | as robines-portfolio's: the app's key, its uploads proxy's key (read only), the admin key |
 | `d3strukt0r-prod-matomo` | bucket, versioning, lifecycle, policy | only Matomo's key and the admin key; only the admin key may change the bucket or delete an old version |
 | `d3strukt0r-prod-clamav` | bucket, lifecycle, policy | only clamd's key and the admin key; only the admin key may change the bucket. The last good virus signatures, so clamd starts without ClamAV's mirror ([`kubernetes/components/clamav`](../../kubernetes/components/clamav/README.md)) |
-| `d3strukt0r-prod-zot` | bucket, versioning (old versions kept 14 days), lifecycle, policy | only the registry zot's key and the admin key; only the admin key may change the bucket or delete an old version. Versioned so a layer deleted by zot's garbage collection, a bug or a mistake can be restored: a rebuilt image gets a new digest |
+| `d3strukt0r-prod-zot` | bucket, versioning (old versions kept, `noncurrent_days` in [`zot.tf`](zot.tf)), lifecycle, policy | only the registry zot's key and the admin key; only the admin key may change the bucket or delete an old version. Versioned so a layer deleted by zot's garbage collection, a bug or a mistake can be restored: a rebuilt image gets a new digest |
 
 ## Context
 
@@ -129,9 +129,9 @@ below). **Whether Hetzner expires current objects depends on versioning**, both 
   expects `aws_access_key_id` before `aws_secret_access_key`.
 - **A wrong principal is a lockout** - see [below](#a-wrong-principal-is-a-lockout) for the
   staged procedure any change to how the principal is built goes through.
-- **`d3strukt0r-prod-etcd`: object lock, GOVERNANCE, 7 days, plus a lifecycle rule** that
-  removes versions 7 days after they become noncurrent, and orphaned delete markers after
-  that. GOVERNANCE rather than COMPLIANCE so the admin key can still delete early; since a
+- **`d3strukt0r-prod-etcd`: object lock in GOVERNANCE mode, plus a lifecycle rule** that
+  removes noncurrent versions, and orphaned delete markers after that ([`etcd.tf`](etcd.tf);
+  why GOVERNANCE: [ADR 0018](../../docs/adr/0018-backups-versioned-crosswise.md)). Since a
   Hetzner key holds the governance bypass like any permission, the policy denies
   `s3:BypassGovernanceRetention` and all lock, lifecycle and policy changes to every key but
   the admin's - the snapshot key included. A first statement shuts out every key but those
@@ -141,13 +141,15 @@ below). **Whether Hetzner expires current objects depends on versioning**, both 
   uploads; Loki's compactor deletes old logs. Only the admin key and Loki's key (console label
   `prod loki`, 1Password [`Hetzner | S3 | prod loki`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=obsu3brgoh5l3yxawnbbvq4wi4&h=my.1password.com), OpenBao `secret/loki-s3`) reach it.
 - **`d3strukt0r-prod-tempo`: unversioned, no lock**, like Loki's: lifecycle rule only for
-  incomplete uploads; Tempo's compactor deletes traces past their 30 days. Only the admin key and
+  incomplete uploads; Tempo's compactor deletes traces past their retention (`retention` in
+  [`values.yaml`](../../kubernetes/components/tempo/values.yaml)). Only the admin key and
   Tempo's key (console label `prod tempo`, 1Password [`Hetzner | S3 | prod tempo`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=ndah5ezo3ycg2iah7zxbw2isfe&h=my.1password.com), OpenBao
   `secret/tempo-s3`) reach it.
-- **`d3strukt0r-prod-mariadb-backups`: unversioned, objects expire after 35 days.** It holds the
-  MariaDB operator's physical backups and archived binary logs. The operator deletes backups
-  past their 30-day retention itself but never the binary logs, so the lifecycle rule expires
-  everything after 35 days - long enough that every kept backup still has its binary logs.
+- **`d3strukt0r-prod-mariadb-backups`: unversioned, objects expire**
+  ([`mariadb-backups.tf`](mariadb-backups.tf)). It holds the MariaDB operator's physical backups
+  and archived binary logs. The operator deletes backups past their retention itself but never
+  the binary logs, so the lifecycle rule expires everything a few days after that retention -
+  long enough that every kept backup still has its binary logs.
   Only the admin key and the backup key (console label `prod mariadb backups`, 1Password
   [`Hetzner | S3 | prod mariadb backups`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=qttplkz3cky6llsjgw7zhww5bu&h=my.1password.com), OpenBao `secret/mariadb-backups-s3`) reach it.
 - **`d3strukt0r-prod-postgres-backups`: unversioned, lifecycle rule only for incomplete
@@ -156,16 +158,17 @@ below). **Whether Hetzner expires current objects depends on versioning**, both 
   WAL they no longer need, so nothing else expires here. Only the admin key and the backup key
   (console label `prod postgres backups`, 1Password [`Hetzner | S3 | prod postgres backups`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=xwoxypf5ibmqtcfl7gwjuxx4re&h=my.1password.com),
   OpenBao `secret/postgres-backups-s3`) reach it.
-- **`d3strukt0r-prod-openbao-snapshots`: object lock, GOVERNANCE, 7 days, like the etcd
-  bucket** (same lifecycle rule and two-statement policy, `prevent_destroy`). OpenBao's
-  snapshot agent deletes snapshots past 30 days itself - only delete markers here, the versions
-  stay locked and are removed 7 days later - so a stolen snapshot key cannot destroy a backup.
+- **`d3strukt0r-prod-openbao-snapshots`: object lock, GOVERNANCE, like the etcd bucket**
+  (same lifecycle rule and two-statement policy, `prevent_destroy`;
+  [`openbao-snapshots.tf`](openbao-snapshots.tf)). OpenBao's snapshot agent deletes snapshots
+  past its retention itself - only delete markers here, the versions stay locked and the
+  lifecycle rule removes them later - so a stolen snapshot key cannot destroy a backup.
   Only the admin key and the snapshot key (console label `prod openbao snapshots`, 1Password
   [`Hetzner | S3 | prod openbao snapshots`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=7wzbdy35bhtgqn6ahbqyoaiuum&h=my.1password.com), OpenBao `secret/openbao-snapshot-s3`) reach it.
 - **`d3strukt0r-prod-wedding-manuele-robine`: versioned, no lock.** The media of
   wedding-manuele-robine (uploads through the API's flysystem, private - the API serves them).
-  The only copy of the guests' uploads, so a deleted or overwritten file stays recoverable for 30
-  days (`noncurrent_version_expiration`), then the orphaned delete markers go;
+  The only copy of the guests' uploads, so a deleted or overwritten file stays recoverable for a while
+  (`noncurrent_version_expiration` in [`wedding-manuele-robine.tf`](wedding-manuele-robine.tf)), then the orphaned delete markers go;
   `prevent_destroy`. Only the admin key and the app's key (console label
   `prod wedding-manuele-robine`, 1Password
   [`Hetzner | S3 | prod wedding-manuele-robine`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=ytvt5yczmlghqtf7ki6orppn6e&h=my.1password.com), OpenBao

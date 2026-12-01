@@ -53,6 +53,7 @@ Which pods carry it is not listed here ([0001](0001-one-fact-one-home.md)):
   can still go before a pod within its own. The class orders pods within each group, it does not
   make a database safe.
 - Bad, because a database that does not fit after a drain waits instead of making room.
+  Preemption is worth reconsidering only once a drained node's pods always fit elsewhere.
 - The Application has no finalizer: a pod naming a class that does not exist is refused at
   creation.
 

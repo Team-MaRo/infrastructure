@@ -160,7 +160,8 @@ second copy or an environment variable. `HCLOUD_TOKEN` overrides it if that brea
 
 ### `kubeconfig.yml`
 
-Two kubeconfigs: Zitadel every day, the admin certificate as break-glass.
+Two kubeconfigs: Zitadel every day, the admin certificate as break-glass
+([ADR 0061](../docs/adr/0061-two-kubeconfigs-break-glass.md)).
 
 `ansible/kubeconfig.yml` is its own playbook and is **not** imported by `site.yml`. Writing
 into `~/.kube` through `delegate_to: localhost` provisions a credential onto a workstation;
@@ -204,11 +205,7 @@ What that login may do, and how revoking it works, is in
 
 **The admin kubeconfig is not an everyday credential.** It is fetched from the node:
 `/etc/rancher/k3s/k3s.yaml` embeds a client certificate whose subject is
-`CN=system:admin, O=system:masters`, and per the Kubernetes RBAC guidance any member of that
-group **"bypasses all RBAC rights checks and will always have unrestricted superuser access,
-which cannot be revoked by removing RoleBindings or ClusterRoleBindings"**. No RBAC can limit
-that file, which is why everyday access is a second identity rather than policy against this
-one. It keeps working when Zitadel is down.
+`CN=system:admin, O=system:masters` - why it is break-glass only: [ADR 0061](../docs/adr/0061-two-kubeconfigs-break-glass.md).
 
 Two things are rewritten on the way out of the node. The server address, from the node's
 `127.0.0.1` to `prod-01`'s public address - all three nodes are in the certificate's SANs, so

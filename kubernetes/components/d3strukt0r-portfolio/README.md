@@ -48,9 +48,9 @@ in `tofu/cloudflare`.
 - **Counted in Matomo** as site 6 (since 2026-11-24, `https://old.d3strukt0r.dev`, site search
   on; the chart's "Web analytics"), with WPConsent's banner and Connect Matomo's reports as on
   the other sites (Connect Matomo's view-only user `d3strukt0r-portfolio-reports`, 1Password
-  `Matomo | Prod | d3strukt0r-portfolio-reports`). The banner, its categories, the Matomo service,
-  the cookies and the page "Cookie-Richtlinie" were set up like robines-portfolio's on
-  2026-11-24, plus Polylang's `pll_language` cookie. WPConsent's free version has one set of
+  [`Matomo | Prod | d3strukt0r-portfolio-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=dk6u5xpx5pmcsscnx3cwbxeymy&h=my.1password.com)).
+  The banner, its categories, the Matomo service, the cookies and the page "Cookie-Richtlinie"
+  were set up like robines-portfolio's on 2026-11-24, plus Polylang's `pll_language` cookie. WPConsent's free version has one set of
   texts, so English visitors see the German banner too. After changing cookies by script,
   WPConsent's transients (`wpconsent_preference_cookies` and the like) need clearing, or the
   cookie table shows the old list. The banner and the cookie page link to
