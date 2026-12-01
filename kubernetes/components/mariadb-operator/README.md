@@ -19,15 +19,14 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
   is not rendered. The chart has no Helm hook Jobs.
 - **The operator and its webhook each run twice, on different nodes** (`ha`, `webhook.ha`,
   required anti-affinity, PDBs; [0053](../../../docs/adr/0053-operators-run-twice.md)). Every
-  change to a MariaDB passes the webhook with `failurePolicy: Fail`, the failover's own included:
-  in the first failover test (2026-09-28) it hung until the node was declared gone with the
-  out-of-service taint.
+  change to a MariaDB passes the webhook with `failurePolicy: Fail`, the failover's own included
+  (what that did in the first failover test is in the record).
 - **Restricted Pod Security needs explicit securityContexts** - the chart sets none. The
   images the operator deploys are written fully qualified in `config.*` (docker.io, quay.io),
   so the registry check does not depend on short-name resolution.
 - **26.10.2 since 2026-11-03**, for #1935: a restarted backup container compressed the backup a
-  second time, and the replica recovery in that night failed on it (`wrong chunk magic at offset
-  0x0`). The MariaDB's init container uses the operator's image, so bumping it rolls the MariaDB
+  second time, and the replica recovery in that night failed on it
+  ([`../mariadb/README.md`](../mariadb/README.md#a-replica-recovery-hangs)). The MariaDB's init container uses the operator's image, so bumping it rolls the MariaDB
   pods.
 - **Memory** by the cluster's rule
   ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), each value and its
@@ -49,9 +48,8 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
   The MariaDB instance's settings, alert and runbook mitigate it (see
   [`../mariadb/README.md`](../mariadb/README.md)).
 - Kubernetes 1.37 was not in the operator's CI when it was adopted (1.36 was).
-- The rejoin of a former primary after a failover (error 1236,
-  [mariadb-operator#1948](https://github.com/mariadb-operator/mariadb-operator/issues/1948)) is
-  not confirmed fixed by 26.10.2.
+- The rejoin of a former primary after a failover (error 1236, mariadb-operator#1948) - its state
+  and our fix are under "Failover" in [`../mariadb/README.md`](../mariadb/README.md#failover).
 
 ## Runbooks
 

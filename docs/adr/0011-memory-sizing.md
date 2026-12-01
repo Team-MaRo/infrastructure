@@ -60,14 +60,9 @@ controller are off, since requests stay in git and Argo CD's self-heal would und
   own peak, but a container caught by only one or two scrapes per run (Jobs, init steps) cannot
   be measured: its limit is the last one that ran without a kill
   ([`kubernetes/components/kyverno/README.md`](../../kubernetes/components/kyverno/README.md)).
-- **Compare requests with the pods' memory, not the node's.** Freelens' node tooltip shows
-  both: "Memory" is the pods' own use (its percentage is of the allocatable memory), "Usage" -
-  and the bar in the node list - is the whole node, including k3s, etcd and containerd outside
-  the pods: several GiB on each server, about one on a worker without etcd (2026-11-30). The goal
-  above is "Requests" slightly over "Memory"; "Usage" over "Requests" is expected. The memory
-  outside the pods is covered by the kubelet's `kubeReserved`, never by pod requests
-  ([`ansible/roles/k3s/README.md`, "Memory: eviction and
-  reservation for k3s"](../../ansible/roles/k3s/README.md#memory-eviction-and-reservation-for-k3s)).
+- Requests are compared with the pods' memory, not the node's: how to read that in Freelens is
+  in [`kubernetes/components/kyverno/README.md`, "Default
+  resources"](../../kubernetes/components/kyverno/README.md#default-resources).
 
 ### Confirmation
 

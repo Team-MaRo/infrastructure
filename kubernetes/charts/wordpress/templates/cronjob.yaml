@@ -1,8 +1,6 @@
 ---
-# WordPress's scheduled tasks (WP-Cron: Action Scheduler queues, cache clean-up, plugin jobs) every
-# five minutes, on time and independent of visitors. WordPress would otherwise start them on page
-# loads by calling its own public address; this calls the Service inside the cluster instead.
-# DISABLE_WP_CRON (_helpers.tpl) stops the page-load calls.
+# WordPress's scheduled tasks (WP-Cron) through the Service instead of on visitors' page loads,
+# which DISABLE_WP_CRON (_helpers.tpl) stops (README "Runtime").
 apiVersion: batch/v1
 kind: CronJob
 metadata:

@@ -18,8 +18,9 @@ Where does persistent data live, and what happens to it when its claim is delete
 ## Decision Drivers
 
 - A node that is gone must not make data unusable while it is gone.
-- As few volumes as possible: a Hetzner Volume costs at least Hetzner's documented minimum size
-  (10 GB on 2026-11-30), even for 10 MB, and the costs creep up.
+- As few volumes as possible: a Hetzner Volume costs at least Hetzner's minimum size, even for
+  10 MB, and the costs creep up
+  ([`kubernetes/components/hcloud-csi/README.md`](../../kubernetes/components/hcloud-csi/README.md)).
 - Accidentally deleting YAML must never lose data, databases included.
 
 ## Considered Options
@@ -46,7 +47,7 @@ moves, the volume is moved with it - and a deleted claim leaves the volume and i
   ([0018](0018-backups-versioned-crosswise.md)).
 - Bad, because a released volume stays, and is billed, until removed by hand.
 - Bad, because a volume is attached over the network to one server at a time, in one location,
-  with a limit of 16 per server.
+  with a per-server limit.
 
 ## Pros and Cons of the Options
 

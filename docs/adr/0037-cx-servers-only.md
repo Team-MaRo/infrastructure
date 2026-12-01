@@ -13,8 +13,9 @@ hardware generations, in limited supply, and the regular-performance CPX at a hi
 cluster runs on CX; each node's type is in
 [`tofu/hcloud/locals.tf`](../../tofu/hcloud/locals.tf)
 ([`tofu/hcloud/README.md`](../../tofu/hcloud/README.md)). cx43 is often not orderable in nbg1, and
-the resize of `prod-02` to cx43 failed twice on 2026-11-19 with `resource_unavailable`. Hetzner's
-assistant suggested another location or CPX instead.
+the resize of `prod-02` to cx43 has failed since 2026-11-05 ([`tofu/hcloud/README.md`, "Resizing
+inside the placement group"](../../tofu/hcloud/README.md#resizing-inside-the-placement-group)).
+Hetzner's assistant suggested another location or CPX instead.
 
 Which server types may the cluster's nodes use when the wanted CX type is not available?
 

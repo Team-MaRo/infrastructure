@@ -38,9 +38,9 @@ Zitadel ("Sign in with OpenID Connect", role `infra-admin`).
   Docker's classic builder gets 415, and the mirror would convert Docker Hub's images to OCI and
   change their digests, so images pinned by digest would not be found.
 - **DNS-only**: `registry.d3strukt0r.dev` is a CNAME to `direct.prod.d3strukt0r.dev`, the nodes'
-  own addresses (`tofu/cloudflare`). Through Cloudflare's proxy a request may carry at most
-  100 MB and a push sends each layer in one request - the official PHP image's base layer is
-  118 MB. So the Ingress (`ingress.yaml`) has no `cloudflare-only`, carries the label
+  own addresses (`tofu/cloudflare`). Cloudflare's proxy limits the size of one request
+  ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md#context)) and a push sends
+  each layer in one request - the official PHP image's base layer is 118 MB. So the Ingress (`ingress.yaml`) has no `cloudflare-only`, carries the label
   `d3strukt0r.dev/dns-only: "true"` for Kyverno's guard, and a rate limit of its own
   (`middleware-rate-limit.yaml`, per connection address, generous because a pull asks for every
   layer in parallel). The whole host is routed - the registry API, zot's
@@ -96,9 +96,9 @@ zot's cache keeps that low.
 
 **zot gives up on upstream within seconds**, so containerd's fallback comes quickly - containerd
 waits as long as zot holds a request, it has no response timeout for a mirror. On 2026-11-09,
-with cluster DNS down, zot held CoreDNS's own image request for 3 min 29 s before answering 404,
-and the moved CoreDNS pod waited that long (`../coredns/README.md`). Two settings, measured
-against zot v2.1.23 with every DNS query dropped (2026-11-12):
+with cluster DNS down, zot held CoreDNS's own image request for minutes before answering 404,
+and the moved CoreDNS pod waited for it (the outage in [`coredns`](../coredns/README.md)). Two
+settings, measured against zot v2.1.23 with every DNS query dropped (2026-11-12):
 
 - **`dnsConfig`** in `values.yaml`: `ndots: 1`, so `registry-1.docker.io` is looked up as it is
   rather than through the cluster's search list first, and an unanswered query gives up after a

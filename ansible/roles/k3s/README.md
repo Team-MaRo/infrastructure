@@ -89,7 +89,8 @@ comments beside them in [`defaults/main.yml`](defaults/main.yml):
 - **`imageMaximumGCAge`** deletes images no container has used for that long, however full the
   disk is; without it only the kubelet's disk threshold cleans, and old versions from floating
   tags and chart releases pile up. The kubelet does not keep image ages across a restart, so the
-  first age-based cleanup comes that long after a node's restart. To free the space at once on a
+  first age-based cleanup comes that long after a node's restart and then deletes every image
+  not used since it. To free the space at once on a
   node: `k3s crictl --timeout 60s rmi --prune` (only images no container uses). With crictl's
   default 2 s timeout most removals report `DeadlineExceeded`, although containerd completes them
   (2026-11-08).
@@ -97,8 +98,8 @@ comments beside them in [`defaults/main.yml`](defaults/main.yml):
 **What is capped and what is not.** The kubelet's default `enforceNodeAllocatable: [pods]`
 turns the reservation into a hard limit **for the pods together**: their cgroup
 (`kubepods.slice`) gets `memory.max` = capacity minus both reservations (the commands below read
-it per node): 5198 MiB on a cx33 server, 13061 MiB on `prod-01`, 6990 MiB on the worker
-(measured 2026-11-19, with the reservations of that day). k3s and the OS get **no** limit -
+it per node; the figures measured are beside `kubeReserved` in
+[`defaults/main.yml`](defaults/main.yml)). k3s and the OS get **no** limit -
 enforcing `kubeReserved`/`systemReserved` would put one on k3s and etcd, so the role does not.
 Three things can then happen as memory fills up, per node:
 
@@ -166,10 +167,11 @@ real node.
 
 ### Two flags the install has to set up front
 
-Both are in `roles/k3s/defaults/main.yml`, and both are install-time only:
+Both are in `k3s_server_args` in [`defaults/main.yml`](defaults/main.yml), and both are
+install-time only:
 
-- `--secrets-encryption`, which is free at install time and **cannot be enabled on an
-  existing server without restarting it** - every server. Verify with
+- `--secrets-encryption`, which encrypts Secrets at rest in etcd, is free at install time and
+  **cannot be enabled on an existing server without restarting it** - every server. Verify with
   `k3s secrets-encrypt status` on a node; it should report `Enabled`.
 - `--kubelet-arg=fail-swap-on=false`, because kubelet refuses to start on a swap-enabled
   node. Swap is off while the swap role is not applied, so this changes nothing - it exists so the
@@ -189,7 +191,7 @@ own tag (`raw.githubusercontent.com/k3s-io/k3s/<k3s_version>/install.sh`), not f
 `get.k3s.io`, which always serves the latest script, and checks it against
 `k3s_install_sha256` - it runs as root. **Bumping `k3s_version` means bumping
 `k3s_install_sha256` too**; the command to compute it is next to the value in
-`roles/k3s/defaults/main.yml`.
+[`defaults/main.yml`](defaults/main.yml).
 
 ### Pod Security admission
 
@@ -210,11 +212,11 @@ defaults `enforce`, `audit` and `warn` = `restricted`, version `latest`) and poi
 server at it through `kube-apiserver-arg: admission-control-config-file=...` in `k3s_config` -
 the shape of k3s's own hardening guide. A change to the file restarts k3s one node at a time, like a drop-in change.
 
-- **Infrastructure namespaces are exempt** - `k3s_psa_exempt_namespaces` in the role's
-  defaults. Some of it must run privileged: kured and the CSI driver in `kube-system`, the
-  upgrade Jobs in `system-upgrade`. A new infrastructure component that needs more than the
-  restricted standard goes onto that list in the commit that deploys it; components that run
-  restricted anyway (`cert-manager`, `monitoring`, `loki`) are not on it.
+- **Infrastructure namespaces are exempt** - `k3s_psa_exempt_namespaces` in
+  [`defaults/main.yml`](defaults/main.yml). Some of it must run privileged: kured and the CSI
+  driver in `kube-system`, the upgrade Jobs in `system-upgrade`. A new infrastructure component
+  that needs more than the restricted standard goes onto that list in the commit that deploys it;
+  components that run restricted anyway (`cert-manager`, `monitoring`, `loki`) are not on it.
 - **One app is exempt too, temporarily**: `wedding-manuele-robine`, whose images run as root
   (supervisord, nginx, php-fpm and cron on port 80). A TODO next to the entry: make the images
   rootless, then remove it. No other app goes on the list.
@@ -305,7 +307,8 @@ what is k3s configuration is here.
 
 Every node's containerd pulls through the cluster's own registry, zot at
 `registry.d3strukt0r.dev` ([`kubernetes/components/zot/README.md`](../../../kubernetes/components/zot/README.md)):
-`/etc/rancher/k3s/registries.yaml` from `k3s_registries`.
+`/etc/rancher/k3s/registries.yaml` from `k3s_registries` in
+[`defaults/main.yml`](defaults/main.yml).
 
 - **The allowed registries other than zot itself** (each an entry in `k3s_registries`, the list
   in Kyverno's [`allowed-registries.yaml`](../../../kubernetes/components/kyverno/allowed-registries.yaml))
@@ -313,7 +316,8 @@ Every node's containerd pulls through the cluster's own registry, zot at
   `docker.io/library/busybox` is fetched as `registry.d3strukt0r.dev/docker.io/library/busybox`.
   Manifests keep the original names, and Kyverno's allowed registries are unchanged.
 - **Order per pull**: the node's own Spegel, then zot, then the origin registry, which k3s always
-  tries last; each mirror lists `k3s_spegel_url` before zot. How a pull goes through Spegel:
+  tries last; each mirror lists `k3s_spegel_url` before zot, so a broken Spegel or zot slows
+  pulls down but does not stop them. How a pull goes through Spegel:
   [`kubernetes/components/spegel/README.md`](../../../kubernetes/components/spegel/README.md).
 - **zot**: a broken zot only slows pulls; containerd falls back to the origin ([zot README,
   "Mirror"](../../../kubernetes/components/zot/README.md#mirror)).

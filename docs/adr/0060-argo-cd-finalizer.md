@@ -38,21 +38,12 @@ How Argo CD itself is installed and run is in
 Chosen option: "the finalizer only on apps whose data lives elsewhere or does not matter"
 (2026-09-30).
 
-- **On** apps whose data is in a shared database, Object Storage, or nowhere that matters.
-- **Never on an app that brings CRDs**: deleting a CRD deletes every object of its kind - the
-  PostgreSQL operator's app would take the database `Cluster` with it.
-- **Never on an app with a volume**: a mistakenly deleted file must not take its data along.
-- **Never on the foundation** (the root Applications, Argo CD, the CSI driver, Traefik, CoreDNS)
-  and **never on the priority classes**: a pod naming a class that does not exist is refused.
-- An app with the finalizer brings its own `namespace.yaml`, since Argo CD never deletes a
-  namespace it created through `CreateNamespace`.
-- An app's database objects in the shared databases stay when it goes: CloudNativePG retains
-  them by default, and a MariaDB app's objects set `cleanupPolicy: Skip`.
-
-The lists of apps on each side are in
-[`kubernetes/components/argocd/README.md`,
-"Pruning and the
-finalizer"](../../kubernetes/components/argocd/README.md#pruning-and-the-finalizer).
+**On** apps whose data is in a shared database, Object Storage, or nowhere that matters; never
+where deleting a file would take data, every object of a kind or the cluster's own machinery with
+it. The rule as it applies - each exclusion with its reason, `namespace.yaml`, the shared
+databases' objects, and the commands that list which apps carry it - is "Pruning and the
+finalizer" in
+[`kubernetes/components/argocd/README.md`](../../kubernetes/components/argocd/README.md#pruning-and-the-finalizer).
 
 ### Consequences
 

@@ -75,5 +75,5 @@ fit together is in [`kubernetes/README.md`](../../README.md).
 kubectl --context d3strukt0r-prod-admin -n cnpg-system get pods,lease,certificate
 ```
 
-The `cnpg` kubectl plugin (`brew install kubectl-cnpg`) adds `kubectl cnpg status postgres -n
-postgres`, which shows the primary, replication and the archiving state in one view.
+The instance's own status, with the `cnpg` kubectl plugin, is "Before the first sync" in
+[`../postgres/README.md`](../postgres/README.md#before-the-first-sync).

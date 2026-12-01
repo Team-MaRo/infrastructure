@@ -15,8 +15,7 @@ use the AI services ([0082](0082-home-lab-cluster.md)).
 
 How do several workloads share the one GPU, and does k3s get it?
 
-On 2026-11-20 the plan was a bare-metal Linux with these workloads in Docker and no GPU for k3s;
-on 2026-11-24 the host became Proxmox VE ([0006](0006-home-lab-on-proxmox.md)), and the
+The host became Proxmox VE on 2026-11-24 ([0006](0006-home-lab-on-proxmox.md)), and the
 workloads moved into LXC containers.
 
 ## Decision Drivers

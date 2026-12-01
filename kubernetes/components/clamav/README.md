@@ -65,12 +65,11 @@ not call clean. Since 2026-11-10 it scans every site Cloudflare proxies
   answer. A busy clamd answers again within minutes; the liveness probe restarts only one silent
   for longer, which is frozen, not busy ("When `ClamavDown` fires" below).
 - **Size limits**: clamd reads at most 100 MB of a stream (`StreamMaxLength`, its default); the
-  Traefik plugin does not send it larger uploads - it refuses them (413), logged
-  `skipped:too-large`. `/tmp` is clamd's spool and freshclam's downloads: 4 scans x (100
-  MB stream + up to 400 MB unpacked, `MaxScanSize`), 8 streams waiting in the queue and up to 12
-  still arriving from the Traefiks x 100 MB, and freshclam's files come to about 4 GiB at worst -
-  four large archives unpacking at once plus twenty more uploads. Its `sizeLimit` in
-  [`deployment.yaml`](deployment.yaml) stays below that (user decision): beyond it the kubelet
+  Traefik plugin does not send it larger uploads ([`traefik/README.md`, "Upload
+  scan"](../traefik/README.md#upload-scan)). `/tmp` is clamd's spool and freshclam's downloads;
+  at worst - four large archives unpacking at once plus twenty more uploads - it would need more
+  than its `sizeLimit` in [`deployment.yaml`](deployment.yaml) allows (the arithmetic is the
+  comment there). The limit stays below that worst case (user decision): beyond it the kubelet
   evicts the pod (it restarts from the bucket's signatures). That
   protects the node only if it has that much disk free: with less (2026-11-06: 6-14 GiB free,
   images taking most of the rest) the node reaches disk pressure first and the kubelet evicts by
@@ -141,10 +140,8 @@ kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd --
 ### When `ClamavDown` fires
 
 clamd is busy, frozen or not running. Every body the upload scan reads, on every site Cloudflare
-proxies - uploads, form, JSON and server-action posts over 64 KiB - is refused meanwhile
-with 503 - `Retry-After: 30` when clamd cannot be reached or a scan runs out of time (a frozen
-clamd, after 45 s), `10` when a Traefik's own four clamd slots are all held by such scans
-(`skipped:busy`) - and a frozen clamd is restarted by its liveness probe after a long silence
+proxies, is refused meanwhile (the answers and time limits are "Upload scan" in
+[`traefik/README.md`](../traefik/README.md#upload-scan)), and a frozen clamd is restarted by its liveness probe after a long silence
 (`deployment.yaml`). When it takes longer than that, let uploads pass unscanned until it is
 fixed: "Switching back to report mode" in
 [`traefik/README.md`](../traefik/README.md#switching-back-to-report-mode) - a push to `master`,

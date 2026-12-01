@@ -66,12 +66,15 @@ the central clamd through a milter. Nothing paid: no Enterprise licence (2026-11
 
 ### Postfix and Dovecot
 
-- Bad, because volumes and root, as above - rejected ([0029](0029-mail-split-by-concern.md)).
+- Good, because the most proven stack there is.
+- Bad, because open-source Dovecot has no S3 storage (that is Dovecot Pro) and dropped
+  replication in 2.4, Postfix's queue needs a volume to be safe, and Postfix's master runs as
+  root - rejected for volumes and Pod Security (2026-10-05, re-researched 2026-11-13).
 
 ### Suites and others
 
-- mailcow needs 6-8 GiB; Mailu and docker-mailserver are Postfix and Dovecot stacks; Mail-in-a-Box
-  wants a whole machine; Maddy's IMAP is beta - rejected.
+- The all-in-one suites were rejected with the mail plan
+  ([0029](0029-mail-split-by-concern.md)).
 - Mox (Go, MIT) stays the fallback: a webmail of its own, but no SSO, no DAV and no Sieve.
 
 ## More Information

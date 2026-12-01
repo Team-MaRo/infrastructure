@@ -6,11 +6,8 @@
 
 // What the plugin OpenID Connect Generic Client does not do itself, for the login through Zitadel.
 // Its settings are constants in WORDPRESS_CONFIG_EXTRA (charts/wordpress, README "Login through
-// Zitadel"). No text people see names Zitadel - only "OpenID Connect" (user decision,
-// 2026-10-21); the translations are in zitadel-login-languages/ (files/zitadel-login-*.l10n.php).
-// One file per language, whatever the country: Polylang's Spanish is es_VE, the site's German
-// de_CH. Loaded again at every locale change: Polylang blocks loading until it knows a page's
-// language, then empties all translations and announces the new locale.
+// Zitadel"). Its texts: one file per language in zitadel-login-languages/, loaded again at every
+// locale change for Polylang (same README section).
 function zitadel_load_texts( $locale = null ) {
 	$language = substr( $locale ? $locale : determine_locale(), 0, 2 );
 	unload_textdomain( 'zitadel-login' );
@@ -79,11 +76,8 @@ add_filter(
 add_action( 'openid-connect-generic-user-create', 'zitadel_apply_roles', 10, 2 );
 add_action( 'openid-connect-generic-update-user-using-current-claim', 'zitadel_apply_roles', 10, 2 );
 
-// The profile too: email (only a verified one), first and last name and the public name (Zitadel's
-// free display name; WordPress's dropdown only suggests combinations and lists the current value
-// anyway) from Zitadel at every login - the plugin sets them only when it creates the account, so
-// a linked one would keep its old values. WooCommerce's billing and shipping data stays the
-// customer's own.
+// The profile too, at every login like the roles; the email only when verified (README "Login
+// through Zitadel").
 function zitadel_apply_profile( $user, $user_claim ) {
 	$wanted = array(
 		'user_email'   => ! empty( $user_claim['email_verified'] ) ? (string) ( $user_claim['email'] ?? '' ) : '',
@@ -245,10 +239,9 @@ add_action(
 	}
 );
 
-// wp-login.php puts the buttons first: they move into a box of their own, and the password form -
-// only the break-glass administrator's - waits behind a link below them. Only with JavaScript (the
-// styles need WordPress's `js` class), only on the login itself and not in wp-admin's re-login
-// dialog; after a failed password login the form shows at once, next to its error.
+// wp-login.php puts the buttons first and the password form behind a link (README "Login through
+// Zitadel"). Only with JavaScript (the styles need WordPress's `js` class), only on the login
+// itself, not in wp-admin's re-login dialog nor after a failed password login.
 add_action(
 	'login_head',
 	function () {
@@ -490,13 +483,10 @@ add_filter(
 	98
 );
 
-// A linked account logs in through Zitadel only: the password form refuses it, it gets no
-// password reset ("Lost your password?" would otherwise let whoever reads its mailbox set one and
-// get past Zitadel and its second factor), and its profile offers no new password. Unlinked
-// accounts - the break-glass administrator - keep both. The login through Zitadel sets the session
-// itself and never passes these checks. Application Passwords stay (user decision, 2026-10-21:
-// customers' apps, the WooCommerce app, may use them) - a key of WordPress's own that Zitadel never
-// sees (README "Content through Claude").
+// A linked account logs in through Zitadel only: no password form, no reset, no new password in
+// its profile; unlinked accounts keep them (README "Login through Zitadel"). The login through
+// Zitadel sets the session itself and never passes these checks. Application Passwords stay
+// (README "Content through Claude").
 add_filter(
 	'wp_authenticate_user',
 	function ( $user ) {

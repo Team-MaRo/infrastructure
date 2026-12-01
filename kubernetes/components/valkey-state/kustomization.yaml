@@ -20,11 +20,8 @@ configMapGenerator:
     files:
       - valkey.conf
 
-# Valkey's tag for every container that runs it - Valkey and acl-sync's, so acl-sync checks the
-# lines with the same Valkey that loads them. The 9.1 line, kept current by Keel
-# (statefulset.yaml), which updates all three containers together. Never a line still in release
-# candidates: `9` and `9.2` already pointed at 9.2.0-rc1 (2026-10-19); moving to 9.2 is a
-# deliberate change once it is released. 9.1 or newer for the per-database ACLs.
+# Valkey's tag, kept current by Keel (statefulset.yaml); the same line as valkey-cache, whose
+# kustomization.yaml says why. Moving to the next line changes both.
 images:
   - name: valkey/valkey
     newTag: "9.1"

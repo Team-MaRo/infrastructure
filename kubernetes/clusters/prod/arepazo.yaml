@@ -13,9 +13,7 @@ metadata:
 spec:
   project: default
   sources:
-    # The chart from master, like the values: Argo CD refuses a $values source at another revision
-    # of the same repository, so a chart change reaches every site at once
-    # (charts/wordpress/README.md, "Rolling out a chart change").
+    # The chart from master, like the values (charts/wordpress/README.md, "Purpose").
     - repoURL: https://github.com/Team-MaRo/infrastructure.git
       targetRevision: master
       path: kubernetes/charts/wordpress

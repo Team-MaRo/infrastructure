@@ -69,8 +69,8 @@ spec:
         # clamd does not start without signatures: whatever changed since the bucket's copy, or
         # everything (about 110 MB, seconds), into the folder clamd and freshclam share.
         - name: signatures
-          # stable_base: ClamAV's current stable release, without signatures (README). The tags with
-          # signatures are rebuilt every day, which would restart clamd every day through Keel.
+          # stable_base: without signatures, so Keel does not restart clamd every day (README
+          # "Design").
           image: clamav/clamav:stable_base
           imagePullPolicy: Always
           # freshclam exits 0 even when the mirror refused a file (rate limit, 2026-11-06), so the
@@ -106,8 +106,7 @@ spec:
             - name: tmp
               mountPath: /tmp
       containers:
-        # Started directly, past the image's entrypoint, which runs clamd and freshclam in the
-        # background and stays up when clamd dies.
+        # Started directly, past the image's entrypoint (README "Design").
         - name: clamd
           image: clamav/clamav:stable_base
           imagePullPolicy: Always
@@ -272,11 +271,8 @@ spec:
           ports:
             - name: metrics
               containerPort: 9906
-        # The newest signatures ClamAV has published, for ClamavSignaturesBehind (rules.yaml): every
-        # 30 minutes the DNS record freshclam reads itself, its daily version and time as a text
-        # file for Prometheus (pod-monitor.yaml). A failed lookup keeps the last values and leaves
-        # the check's time alone, which ClamavPublishedVersionUnknown watches. The trailing dot
-        # skips the pod's search domains.
+        # The newest signatures ClamAV has published, every 30 minutes, for ClamavSignaturesBehind
+        # (README "Signatures behind"). The trailing dot skips the pod's search domains.
         - name: published
           image: busybox:1
           imagePullPolicy: Always

@@ -1,13 +1,6 @@
 ---
-# Moves the primary off a node that kured wants to reboot. kured never drains the primary's node
-# (its --blocking-pod-selector, kubernetes/components/kured/), because an evicted primary fails
-# over without being demoted and comes back unable to rejoin - error 1236, a full rebuild from a
-# backup (mariadb-operator#1948; night of 2026-11-03). kured marks a node waiting for a reboot
-# with an annotation; this switches the primary to the other pod, the planned switchover the
-# operator does cleanly, and kured reboots the node on its next round. Checks every 5 minutes.
-# kured removes the mark only after a reboot it did itself, so the switch also needs kured's own
-# metric kured_reboot_required at 1 in Prometheus - a node rebooted otherwise (a resize) keeps a
-# stale mark.
+# Moves the primary off a node that kured wants to reboot, checking every 5 minutes; why and when
+# it switches: kubernetes/components/mariadb/README.md, "Failover".
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -97,14 +90,8 @@ spec:
                 # kubectl keeps its discovery cache under $HOME.
                 - name: HOME
                   value: /tmp
-              # Two pods, so the other one is 1 - the primary's index. A node is due for a reboot
-              # when kured_reboot_required is 1 (Prometheus). The primary's node also needs kured's
-              # mark - kured is in its window and blocked there; without an answer from Prometheus
-              # the mark alone counts. The switch needs the MariaDB Ready, no switch under way, and
-              # the other pod Ready, not terminating, on a node neither cordoned (kured cordons
-              # before it drains) nor due itself - then kured reboots that node first, the replica
-              # moves on, and the switch follows once it sits on a node that is not due.
-              # Otherwise kured keeps waiting (NodeRebootPending after a day).
+              # Two pods, so the other one is 1 - the primary's index. When it switches: README
+              # "Failover".
               command:
                 - sh
                 - -euc

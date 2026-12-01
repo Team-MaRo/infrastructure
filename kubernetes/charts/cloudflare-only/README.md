@@ -85,9 +85,10 @@ origin pulls) would close that; not needed for these sites.
 The rate limit is there to stop traffic that is not genuine - a scanner's hundreds to thousands of
 requests a minute -, never normal use, heavy use included. The numbers in `files/middleware.yaml`
 are the default; an app whose genuine use they refuse raises its own copy, and only its own: each
-namespace's copy is its own bucket. On 2026-12-01 `monitoring` (Grafana: average 50, burst 300) and
-`wedding-manuele-robine` (the gallery's thumbnails: average 50, burst 300). Both are sized so the
-heaviest measured genuine use takes about 80 % of the burst.
+namespace's copy is its own bucket, sized so the heaviest measured genuine use takes about 80 % of
+the burst. Which apps have raised theirs, with the measurement beside the numbers:
+`git grep -n 'name: cloudflare-rate-limit' kubernetes/components`; the live values of
+every namespace: the skill `rate-limits`.
 
 - **When**: people using the app get 429 ("Too Many Requests"). Traefik's access log keeps every
   429 with the visitor's `CF-Connecting-IP`; one from a real user's address is the sign, a
@@ -112,10 +113,10 @@ heaviest measured genuine use takes about 80 % of the burst.
       patch: |-
         - op: replace
           path: /spec/rateLimit/average
-          value: 100
+          value: <average>
         - op: replace
           path: /spec/rateLimit/burst
-          value: 500
+          value: <burst>
   ```
 
   A chart with the subchart sets `cloudflare-only.rateLimit` (`average`, `burst`) in the app's

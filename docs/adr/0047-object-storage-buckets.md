@@ -51,9 +51,8 @@ way to scope a Hetzner key, and a policy applies to a whole bucket.
   denied to the bucket's own key, and in a versioned bucket so is deleting an old version.
   Whoever holds an app's key can add a delete marker, not purge history.
 - **Snapshots that a cluster key writes (etcd, OpenBao) carry object lock in GOVERNANCE mode**,
-  and the policy denies the governance bypass to every key but the admin's. COMPLIANCE mode is
-  not used: the admin must always be able to delete
-  ([0018](0018-backups-versioned-crosswise.md)).
+  and the policy denies the governance bypass to every key but the admin's (why never COMPLIANCE:
+  [0018](0018-backups-versioned-crosswise.md)).
 - App buckets are versioned; buckets whose writer prunes its own data (Loki, Tempo, the backup
   tools) are not, and their lifecycle rule only aborts unfinished uploads. Which bucket has what
   is the table in [`tofu/objectstorage/README.md`](../../tofu/objectstorage/README.md).
@@ -67,8 +66,9 @@ way to scope a Hetzner key, and a policy applies to a whole bucket.
   only Hetzner support could undo it. Any change to how the principal is built goes through a
   staged procedure (["A wrong principal is a
   lockout"](../../tofu/objectstorage/README.md#a-wrong-principal-is-a-lockout) in the README).
-- Bad, because a new bucket's policy takes about 15 minutes to hold on every Hetzner gateway;
-  nothing goes into a new bucket before that.
+- Bad, because a new bucket's policy takes a while to hold on every Hetzner gateway; nothing
+  goes into a new bucket before that
+  ([`tofu/objectstorage/README.md`](../../tofu/objectstorage/README.md#every-key-reaches-every-bucket)).
 - Bad, because every new app means a bucket, a key created by hand in the console (no provider
   manages keys) and a policy.
 

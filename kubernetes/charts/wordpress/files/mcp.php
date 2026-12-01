@@ -13,10 +13,8 @@ add_filter( 'pre_option_ewpa_oauth_enabled', fn() => '0' );
 add_filter( 'pre_option_ewpa_bearer_enabled', fn() => '0' );
 add_filter( 'pre_option_ewpa_oauth_connectors_enabled', fn() => '0' );
 
-// What Claude may do: read and write content, never delete it, and nothing about people - no
-// users, comments or orders (personal data would flow to Claude), no site-wide search and replace,
-// no code. The plugin's defaults would allow nearly all of that. An ability of a plugin a site
-// lacks (Polylang, WooCommerce, Yoast) simply is not registered there.
+// What Claude may do (README "Content through Claude"). An ability of a plugin a site lacks
+// (Polylang, WooCommerce, Yoast) simply is not registered there.
 const MCP_ABILITIES = array(
 	'core/get-site-info',
 	'core/get-user-info',

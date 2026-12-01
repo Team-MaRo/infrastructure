@@ -6,7 +6,8 @@ locals {
   # Changing one replaces that server's network attachment (the IP cannot be changed in
   # place): the server drops off the private network until it is reattached, and the
   # OS picks up the new address on its next DHCP renewal or reboot. Never do that while
-  # k3s runs on it - etcd peers find each other by these addresses.
+  # k3s runs on it - etcd peers find each other by these addresses. The servers' addresses are
+  # also Prometheus' etcd targets (kubernetes/components/kube-prometheus-stack/scrape-etcd.yaml).
   #
   # role is the k3s role, written to the server's labels: "server" runs the control plane and
   # etcd, "agent" is a worker the Ansible inventory groups into prod_agents. Never change a

@@ -201,7 +201,8 @@ takes full base backups and WAL.
 
 **The nightly dump** of a database is fetched and checked as in the MariaDB's ["Dumping and
 importing one database"](../mariadb/README.md#dumping-and-importing-one-database), with
-`bucket=d3strukt0r-prod-postgres-backups`. A Postgres dump also leaves out owners and grants.
+`bucket=d3strukt0r-prod-postgres-backups`. A Postgres dump also leaves out `\connect`, owners and
+grants.
 
 **Importing a `.sql.gz`** - into the primary, as the role `admin` (password in 1Password
 [`PostgreSQL | Prod | admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=4apn53q53ypoi2ruryq6voicz4&h=my.1password.com)),

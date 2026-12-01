@@ -36,9 +36,8 @@ folder.
   `Permission` with `namespace: rabbitmq`, and the ExternalSecrets for its Valkey users - each
   next to the app's own manifests.
 - The shared service's component holds only the service itself.
-- Where the app's Application carries the finalizer, its database objects are made to outlive it:
-  CloudNativePG keeps databases and roles by default, MariaDB objects set
-  `cleanupPolicy: Skip` ([0060](0060-argo-cd-finalizer.md)).
+- Where the app's Application carries the finalizer, its database objects are made to outlive it
+  ([0060](0060-argo-cd-finalizer.md)).
 
 ### Consequences
 

@@ -6,12 +6,10 @@ zitadel:
   masterkeySecretName: zitadel-masterkey
   configmapConfig:
     ExternalDomain: auth.d3strukt0r.dev
-    # Traefik terminates TLS on 443; without this, Zitadel and the login page build every URL
-    # with the container port, :8080.
+    # TLS ends at Traefik on 443, not the container port (README "Design").
     ExternalPort: 443
-    # Traces of every request (Zitadel's default fraction, 1.0) over OTLP gRPC to the Alloy on
-    # the node, which forwards them to Tempo (components/alloy), continuing Traefik's trace
-    # (README).
+    # Traces of every request (Zitadel's default fraction, 1.0) to the Alloy on the node,
+    # continuing Traefik's trace (README "Design").
     Instrumentation:
       Trace:
         TrustRemoteSpans: true
@@ -28,11 +26,8 @@ zitadel:
           Username: zitadel
           SSL:
             Mode: verify-full
-    # Created once, by the setup job at the first start: the organisation with a human admin
-    # (password from env, kept - it is the login stored in 1Password; an e-mail address as the
-    # name, since Zitadel appends a domain to one without @) and the chart's machine admin
-    # iam-admin, whose key the setup job stores as Secret iam-admin - for managing Zitadel as code
-    # later. Zitadel takes the e-mail address from the name and marks it verified by default.
+    # Created once by the setup job at the first start; iam-admin's key is for managing Zitadel
+    # as code later (README "Design", "After the first start").
     # 1Password "Zitadel | Prod | Admin"
     #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=hwednr7k3ycfvmdgtbcylq5nwi&h=my.1password.com
     FirstInstance:
@@ -47,17 +42,11 @@ zitadel:
           # Only the key: no personal access token as a second credential.
           Pat: null
 
-# The chart runs its config, ServiceAccounts and jobs as Helm hooks, which Argo CD executes before
-# every other object - before this directory's Secrets and certificates exist, so the jobs would
-# wait for them forever. Instead, Argo CD's own order (sync waves, each waiting for the previous
-# one to be healthy): this directory's objects (wave -1, kustomization.yaml), the config,
-# ServiceAccounts and RBAC (0), the init job (1), the setup job (2), then Zitadel and the login page
-# (3). null removes the chart's hook annotations.
+# The chart's Helm hooks are replaced by Argo CD sync waves; null removes the hook annotations
+# (README "Design").
 
 # Above the chart's appVersion (v4.19.2 up to chart 10.5.0) for 4.20.3's security fixes and
-# 4.20.4's login fixes; the same
-# for the login page below. Remove both once the chart ships a version at least as new - until
-# then they hold back the patch releases the chart range would bring (README "Design").
+# 4.20.4's login fixes, the same for the login page below; when to remove: README "Design".
 image:
   tag: v4.20.4
 
@@ -70,9 +59,7 @@ serviceAccount:
   annotations: *noHelmHook
 annotations:
   argocd.argoproj.io/sync-wave: "3"
-  # Restarted by Reloader when the database password changes in OpenBao (read as an environment
-  # variable). Only this Secret: the masterkey must never change, and the first admin's password
-  # is only read once by the setup job.
+  # Restarted by Reloader on a new database password, only this Secret (README "Design").
   secret.reloader.stakater.com/reload: zitadel-db
 # A post-delete hook deleting the chart's Secrets; it never runs without an Application finalizer,
 # and would delete the setup job's iam-admin key if it did.
@@ -103,10 +90,9 @@ env:
   # setting only passes server parameters.
   - name: PGCONNECT_TIMEOUT
     value: "5"
-  # Zitadel's default deny list for outgoing calls (actions, identity providers, SMTP), with
-  # 10.0.0.0/8 split so that exactly two addresses are left out: the webhooks' Services,
-  # 10.43.255.250 (groups-webhook.yaml) and 10.43.255.251 (registration-webhook.yaml). Setting
-  # it replaces the whole default list, so every other default entry is repeated.
+  # Zitadel's default deny list with 10.0.0.0/8 split around the two webhook Services,
+  # 10.43.255.250 (groups-webhook.yaml) and 10.43.255.251 (registration-webhook.yaml) (README
+  # "Design").
   - name: ZITADEL_HTTPCLIENT_DENYLIST
     value: >-
       localhost,0.0.0.0/8,10.0.0.0/11,10.32.0.0/13,10.40.0.0/15,10.42.0.0/16,10.43.0.0/17,10.43.128.0/18,10.43.192.0/19,10.43.224.0/20,10.43.240.0/21,10.43.248.0/22,10.43.252.0/23,10.43.254.0/24,10.43.255.0/25,10.43.255.128/26,10.43.255.192/27,10.43.255.224/28,10.43.255.240/29,10.43.255.248/31,10.43.255.252/30,10.44.0.0/14,10.48.0.0/12,10.64.0.0/10,10.128.0.0/9,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,192.168.0.0/16,198.18.0.0/15,::/128,::1/128,fc00::/7,fe80::/10
@@ -121,9 +107,7 @@ initJob:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "1"
 
-# The restricted Pod Security Standard, for every container the chart renders: Zitadel, the login
-# page and its wait4x init container, the init, setup and cleanup jobs and the setup job's kubectl
-# sidecars. The chart's own defaults lack seccomp, no-escalation and dropped capabilities.
+# The restricted Pod Security Standard for every container the chart renders (README "Design").
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 1000

@@ -52,11 +52,12 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
     (`spec.replication.primary.podIndex`); kured then reboots the node with only the replica on
     it. "Due for a reboot" is kured's metric; the primary's node also needs kured's mark (kured
     is in its window and blocked there). It switches only while the MariaDB and the other pod are
-    Ready and that pod is not terminating, on a node neither cordoned (kured cordons before it
+    Ready, no switch is under way and that pod is not terminating, on a node neither cordoned (kured cordons before it
     drains) nor due itself: when both are due, kured reboots the replica's node first (it is not
     blocked), the replica moves to another node, and the switch follows once it sits on one that
     is not due - so after a kernel update for every node, the primary's node usually reboots
-    last, and on a tight night only the next one. Its Role may only read the MariaDB and its two pods and patch
+    last, and on a tight night only the next one; until then kured waits (`NodeRebootPending`
+    after a day). Its Role may only read the MariaDB and its two pods and patch
     the MariaDB; a ClusterRole lets it read nodes; Prometheus's NetworkPolicy admits its pods by
     label. Without an answer from Prometheus it goes by the mark alone and says so in its log: a
     needless switch is a clean one, a reboot blocked all night is not.
@@ -102,7 +103,7 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
     within three minutes (`activeDeadlineSeconds`, room for four tries of up to 10 s connecting
     each), for short DNS failures. On 2026-11-09, with one retry then, both tries of one run
     failed with "Unknown server host": the cluster's only CoreDNS pod was being moved and DNS
-    was down from 04:48 to about 04:52 - it runs twice since
+    was down for minutes - it runs twice since
     ([`coredns`](../coredns/README.md)). A failed Job deletes itself a day later
     (`ttlSecondsAfterFinished`), so `KubeJobFailed` clears on its own. The bucket expires
     archived logs by its lifecycle rule
@@ -177,6 +178,10 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   certificates: full verification, CAs distributed by trust-manager
 - [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
   services live: in the app's own component
+
+**The commit durability stays as it is** (user decision, 2026-11-24): no change to
+`innodb_flush_log_at_trx_commit`, semi-sync stays, so another instance always holds the same
+data; the measurement behind it is in [0048](../../../docs/adr/0048-mariadb-semi-sync.md).
 
 ## Risks
 

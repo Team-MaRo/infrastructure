@@ -159,6 +159,8 @@ def main():
         rp, wp, wm = real_p95.get(k), ws_p95.get(k), ws_max.get(k)
         if rp is None or wp is None or wm is None:
             continue
+        # The sizing rule: kubernetes/components/kyverno/README.md, "Default resources". Its 0.8 is
+        # also ContainerMemoryNearLimit's threshold (kubernetes/components/kube-prometheus-stack/rules.yaml).
         rule_req = up(rp, 16 * MIB)
         r, lim = c_req.get(k), c_lim.get(k)
         # The peak the limit is built on: the kernel's, which no scrape interval misses - unless

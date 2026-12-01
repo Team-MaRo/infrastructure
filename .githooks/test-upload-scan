@@ -9,7 +9,9 @@
 set -e
 traefik=kubernetes/components/traefik
 middleware=kubernetes/charts/cloudflare-only/files/middleware.yaml
-if ! git diff --cached --name-only | grep -q -E "^($traefik/(plugins/upload-scan/|helmchartconfig\.yaml|kustomization\.yaml)|$middleware$)"; then
+# The same paths as the workflow's, which also runs on GitHub.
+workflow=.github/workflows/upload-scan.yml
+if ! git diff --cached --name-only | grep -q -E "^($traefik/(plugins/upload-scan/|helmchartconfig\.yaml|kustomization\.yaml)|$middleware$|$workflow$)"; then
   exit 0
 fi
 if ! command -v go >/dev/null 2>&1; then
@@ -25,8 +27,12 @@ trap 'rm -rf "$staged"' EXIT
 git archive "$tree" -- "$traefik/helmchartconfig.yaml" "$traefik/kustomization.yaml" \
   "$middleware" "$traefik/plugins/upload-scan" | tar -x -C "$staged"
 go -C "$staged/$traefik/plugins/upload-scan" test ./...
-# Under Go's interpreter (Yaegi) too, which is what runs the plugin in the cluster. The pin is the
-# Yaegi in the go.mod of the Traefik that runs: the tag override in
-# kubernetes/components/traefik/helmchartconfig.yaml, or k3s's bundled Traefik without one.
+# Under Go's interpreter (Yaegi) too, which is what runs the plugin in the cluster, in the version
+# the workflow pins (and says why).
+yaegi=$(git show "$tree:$workflow" | sed -n 's|.*github.com/traefik/yaegi/cmd/yaegi@\(v[0-9.]*\).*|\1|p')
+if [ -z "$yaegi" ]; then
+  echo "pre-commit: no Yaegi version found in $workflow" >&2
+  exit 1
+fi
 cd "$staged/$traefik/plugins/upload-scan"
-go run github.com/traefik/yaegi/cmd/yaegi@v0.16.3 test .
+go run "github.com/traefik/yaegi/cmd/yaegi@$yaegi" test .
