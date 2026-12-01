@@ -1,13 +1,15 @@
 # Argo CD integrations
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 What Argo CD needs from other components' CRDs - cert-manager, External Secrets, the
 Prometheus operator - deployed by its own Application, `argocd-integrations`
 (`kubernetes/clusters/prod/argocd-integrations.yaml`, with the finalizer), into the `argocd`
 namespace. Argo CD itself is [`../argocd/`](../argocd/README.md).
 
-## Why it is separate
+## Design
+
+### Why it is separate
 
 **Nothing in `components/argocd/` may need another component's CRDs**: the bootstrap applies
 it to a fresh cluster before cert-manager, External Secrets or the Prometheus operator exist.
@@ -18,7 +20,7 @@ cert-manager creates it from the annotation on Argo CD's own Ingress
 (`components/argocd/ingress.yaml`) - an annotation needs no CRD, so a fresh cluster applies it
 before cert-manager exists, and the certificate follows once cert-manager runs.
 
-## What it holds
+### What it holds
 
 - `external-secrets.yaml` - the GitHub webhook secret, from OpenBao `secret/argocd-webhook`
   (1Password [`GitHub | infrastructure | Argo CD webhook`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=gknq7z4job2lgkcpzszvucaxay&h=my.1password.com)).
@@ -34,19 +36,7 @@ before cert-manager exists, and the certificate follows once cert-manager runs.
   The label `argocd.argoproj.io/secret-type: repository` makes Argo CD use it. **It expires every
   31.12 and is renewed on 01.01** (Team-MaRo allows at most a year); missed, every Application
   from that repository goes to sync status `Unknown` and `ArgoCDApplicationOutOfSync` alerts -
-  what runs keeps running, only new commits stop arriving. Renewing: on GitHub as `MaRose-Bot`,
-  Settings → Developer settings → Fine-grained tokens, the settings above, expiry 31.12; an org
-  owner approves it (Team-MaRo → Settings → Personal access tokens → Pending requests); into the
-  1Password item, then logged in to OpenBao:
-
-  ```shell
-  jq -n --arg t "$(op item get 'GitHub | MaRose-Bot | ArgoCD Infrastructure Private' --account my.1password.com --vault Private --fields token --reveal)" \
-    'if ($t|length)==0 then error("empty token - 1Password lookup failed") else {"token":$t} end' \
-  | bao kv put secret/argocd-repo-infrastructure-private -
-  kubectl --context d3strukt0r-prod-admin -n argocd annotate externalsecret repository-infrastructure-private force-sync=$(date +%s) --overwrite
-  ```
-
-  then revoke the old token.
+  what runs keeps running, only new commits stop arriving.
 - `service-monitor.yaml` - Argo CD is scraped through one ServiceMonitor (every Argo CD
   metrics Service has the `part-of: argocd` label and a `metrics` port).
 - `rules.yaml` - the alerts `ArgoCDApplicationOutOfSync` and `ArgoCDApplicationUnhealthy`
@@ -54,3 +44,25 @@ before cert-manager exists, and the certificate follows once cert-manager runs.
 
 Each monitor and rule gets `SkipDryRunOnMissingResource=true` from the shared Component
 `shared/monitoring-sync-options`, since the CRD belongs to another Application.
+
+## Decisions
+
+- [0067](../../../docs/adr/0067-public-and-private-repo.md) Keeping private things out of a public
+  GitOps repository: a private sibling synced by the same Argo CD
+
+## Runbooks
+
+### Renewing the private repository's token
+
+Renewing: on GitHub as `MaRose-Bot`, Settings → Developer settings → Fine-grained tokens, the
+settings above ("What it holds"), expiry 31.12; an org owner approves it (Team-MaRo → Settings →
+Personal access tokens → Pending requests); into the 1Password item, then logged in to OpenBao:
+
+```shell
+jq -n --arg t "$(op item get 'GitHub | MaRose-Bot | ArgoCD Infrastructure Private' --account my.1password.com --vault Private --fields token --reveal)" \
+  'if ($t|length)==0 then error("empty token - 1Password lookup failed") else {"token":$t} end' \
+| bao kv put secret/argocd-repo-infrastructure-private -
+kubectl --context d3strukt0r-prod-admin -n argocd annotate externalsecret repository-infrastructure-private force-sync=$(date +%s) --overwrite
+```
+
+then revoke the old token.

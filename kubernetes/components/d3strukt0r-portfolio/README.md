@@ -1,10 +1,14 @@
 # d3strukt0r-portfolio
 
+## Purpose
+
 The WordPress portfolio at `https://old.d3strukt0r.dev`
 (`kubernetes/clusters/prod/d3strukt0r-portfolio.yaml`, namespace `d3strukt0r-portfolio`).
 `d3strukt0r.dev` and `www.d3strukt0r.dev` are a Cloudflare Worker - the portfolio rebuild, in its
 own repository - and have nothing to do with this. Unlike the other WordPress sites it came from
 nowhere: a fresh install on 2026-11-24, not a copy from prod-old.
+
+## Context
 
 It is the WordPress chart ([`../../charts/wordpress/README.md`](../../charts/wordpress/README.md):
 what runs, the design, the runbooks) with the values in `values.yaml`.
@@ -14,7 +18,9 @@ The database is `d3strukt0r_portfolio` in the shared MariaDB, the uploads are in
 "D3strukt0r Portfolio" (`tofu/zitadel`, `project_d3strukt0r_portfolio.tf`), the name's record is
 in `tofu/cloudflare`.
 
-## What it has
+## Design
+
+### What it has
 
 - **German and English** with Polylang: English is WordPress' own language, German comes as
   `de_CH` packs. Which one is the default is set in Polylang's settings (in the database).
@@ -57,7 +63,31 @@ in `tofu/cloudflare`.
 - **No object cache, no page cache**, like wundexpertinplus: a small site gains little from them.
 - **Hidden from search engines** (Einstellungen → Lesen) while it is being built.
 
-## Installing it (done once, 2026-11-24)
+### Secrets
+
+| OpenBao | 1Password | Holds |
+|---|---|---|
+| `secret/mariadb-apps/d3strukt0r-portfolio` | [`MariaDB \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=ynbq6adr5vij4uow4oq25olnr4&h=my.1password.com) | the database password |
+| `secret/d3strukt0r-portfolio` | [`D3strukt0r Portfolio CMS \| Prod \| App`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=32xvupsw7o63vz5esnvnouf7tq&h=my.1password.com) | the eight keys and salts |
+| `secret/d3strukt0r-portfolio-s3` | [`Hetzner \| S3 \| prod d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=wyr7zalw5eg53ne2a7onksizr4&h=my.1password.com) | the key that writes the uploads |
+| `secret/d3strukt0r-portfolio-uploads-proxy-s3` | [`Hetzner \| S3 \| prod d3strukt0r-portfolio uploads-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=46pr4rdzkhd5cwevum44y74lui&h=my.1password.com) | the uploads proxy's read-only key |
+| `secret/d3strukt0r-portfolio-mailomat` | [`Mailomat \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=mokr7pmg3u45vjqjrnbeyu5dou&h=my.1password.com), the token from [`Mailomat \| API \| mailomat.d3strukt0r.dev`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=3h3sz5lq3fi2n647in6k73iham&h=my.1password.com) | the SMTP login and the shared domain's API token mailomat-watch reads |
+| `secret/d3strukt0r-portfolio-oidc` | [`Zitadel \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=qu73xjkska72yjinngqeion22e&h=my.1password.com) | the client secret of the login through Zitadel |
+
+## Decisions
+
+- [0024](../../../docs/adr/0024-own-charts-official-images.md) Charts and images: own chart for
+  repeated apps, the project's official images over rebundles
+- [0069](../../../docs/adr/0069-wordpress-logins-via-sso.md) Linking identity-provider users to
+  app accounts: by user ID, never by email
+- [0070](../../../docs/adr/0070-matomo-replaces-google-analytics.md) Counting visitors without
+  Google: one Matomo instance for every site
+- [0071](../../../docs/adr/0071-claude-edits-sites-over-mcp.md) An AI agent editing the WordPress
+  sites: Claude over MCP, logged in through Single Sign-On
+
+## Runbooks
+
+### Installing it (done once, 2026-11-24)
 
 The chart serves WordPress' installer until the database holds a site, and the installer is
 public: whoever reaches it first could claim the site. So the site is installed by command
@@ -92,14 +122,3 @@ right after its first pod is Ready, never in the browser.
    to the front page.
 
 6. **The owner's account**: log in through "OpenID Connect" once.
-
-## Secrets
-
-| OpenBao | 1Password | Holds |
-|---|---|---|
-| `secret/mariadb-apps/d3strukt0r-portfolio` | [`MariaDB \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=ynbq6adr5vij4uow4oq25olnr4&h=my.1password.com) | the database password |
-| `secret/d3strukt0r-portfolio` | [`D3strukt0r Portfolio CMS \| Prod \| App`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=32xvupsw7o63vz5esnvnouf7tq&h=my.1password.com) | the eight keys and salts |
-| `secret/d3strukt0r-portfolio-s3` | [`Hetzner \| S3 \| prod d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=wyr7zalw5eg53ne2a7onksizr4&h=my.1password.com) | the key that writes the uploads |
-| `secret/d3strukt0r-portfolio-uploads-proxy-s3` | [`Hetzner \| S3 \| prod d3strukt0r-portfolio uploads-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=46pr4rdzkhd5cwevum44y74lui&h=my.1password.com) | the uploads proxy's read-only key |
-| `secret/d3strukt0r-portfolio-mailomat` | [`Mailomat \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=mokr7pmg3u45vjqjrnbeyu5dou&h=my.1password.com), the token from [`Mailomat \| API \| mailomat.d3strukt0r.dev`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=3h3sz5lq3fi2n647in6k73iham&h=my.1password.com) | the SMTP login and the shared domain's API token mailomat-watch reads |
-| `secret/d3strukt0r-portfolio-oidc` | [`Zitadel \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=qu73xjkska72yjinngqeion22e&h=my.1password.com) | the client secret of the login through Zitadel |

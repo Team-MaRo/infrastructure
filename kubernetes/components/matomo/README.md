@@ -1,5 +1,7 @@
 # matomo
 
+## Purpose
+
 Matomo 5, the web analytics of every site, at `https://matomo.d3strukt0r.dev`: one instance for
 all sites and their owners, each of whom sees only their own sites. Its UI logs in through Zitadel
 (RebelOIDC plugin); its tracking script and endpoint (`/matomo.js`, `/matomo.php`) are public,
@@ -60,7 +62,7 @@ start**:
 
 A custom logo is a file on the pod (`misc/user/`) and is lost the same way.
 
-## Secrets
+### Secrets
 
 | OpenBao | Keys | 1Password | Used for |
 |---|---|---|---|
@@ -78,7 +80,147 @@ The local `admin` superuser from the installation is the **break-glass login** i
 plugin fails (Matomo's own login form), its password in 1Password
 [`Matomo | Prod | admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=sipf4klsp6n4xddugmcrgjkc5m&h=my.1password.com).
 
-## Installing
+### Email
+
+Scheduled email reports (and invitations) go out through mailomat like the cluster's other mail
+(`tofu/cloudflare/README.md`, "Sending through mailomat"): from `Matomo <matomo@d3strukt0r.dev>`,
+logged in as `matomo@mailomat.d3strukt0r.dev` on `smtp.mailomat.cloud:587` with STARTTLS. The
+reports are sent by the archive CronJob, so both it and the web pod get the password. They count
+against mailomat's 200 mails a month shared by every app. The settings are in
+`common.config.ini.php`, not in the UI's "E-Mail-Server-Einstellungen", which would write
+`config.ini.php` - rebuilt at every start.
+
+### Login through Zitadel
+
+RebelOIDC 5.2.0 with the project "Matomo" in `tofu/zitadel` ([README there,
+"Matomo"](../../../tofu/zitadel/README.md#matomo)): a user is created at their first login, and
+their site rights are set at every login from their Zitadel roles
+`matomo:<siteID>:<view|write|admin>` - rights given inside Matomo vanish at the next login, so they
+are always given in Zitadel. **The superuser flag follows `matomo:superuser`** (settings "Roles
+claim" `groups`, "Role that gives super user access"): set or removed at every login through
+Zitadel, except that the last superuser keeps it. The local `admin` never logs in through Zitadel
+and stays a superuser. A login during an outage of Zitadel's groups webhook carries no roles, so it
+drops the flag (and the site rights) until the next login.
+
+Up to 5.1.6 the plugin decoded tokens as plain base64 instead of base64url, so a login failed at
+random whenever a token held `-` or `_`; `prepare.sh` patched it until 5.2.0 fixed it (upstream
+issue #47).
+
+What each right allows (Matomo's FAQ): `view` sees the reports and makes its own segments;
+`write` also creates goals, funnels and the like; `admin` also changes the site's settings and
+uses the GDPR tools. Only a superuser adds sites, manages plugins and global settings.
+
+### Google Analytics history
+
+Before Matomo the sites were measured by Google Analytics 4 (the user's account "D3strukt0r").
+Their history came in on 2026-10-24 with the free plugin **GoogleAnalyticsImporter** (pinned in
+`prepare.sh`), each property into its **existing** Matomo site, from the property's creation up
+to 2026-10-20 - the last day without raw visits in Matomo (its own data starts 2026-10-21), so no
+day is both imported and tracked: Arepazo (property 287677108, from 2021-09-25), Robines Space
+(508744479, from 2025-10-14) and site 3 (from 2021-09-26). Imported were visits, pages,
+referrers, devices, locations and the key events as goals (`purchase`, for Robines Space also
+`qualify_lead` and `close_convert_lead`); **no custom dimensions** - MonsterInsights had created
+some with personal data in every property (`email_address`, `tel_number`, `user_id`,
+`wp_user_id`).
+
+Two properties of sites that no longer run came in on 2026-10-27 as **new sites**, over their
+whole life: Wund Expertin Plus (property 287841226, data from 2021-09-28 to 2026-05-19, site 4)
+and Weleda WebCenter Text Export (227190878, site 5 - the property never received data, so the
+site holds empty days). Only superusers see them. The account's last property, D3strukt0r
+(279220328), had data on three days in July 2021 and was left out.
+
+- **It imports reports, not visits**: one finished report per day (visits, pages, referrers,
+  ...), no raw visits. Matomo would rebuild an invalidated day from its raw visits - zero for these
+  days - and only the loaded plugin stops that (`Archiving.isRequestAuthorizedToArchive`). So
+  `prepare.sh` loads it in the **archive pod too**, and it stays installed **as long as the
+  imported history matters**, even with Google long gone (Upgrades: Matomo 6 needs a release of
+  it for 6 first).
+- **No Google credentials are left** (2026-10-27: client configuration removed in Matomo, Google
+  Cloud project shut down, every property in the trash). The plugin encrypts its OAuth client and
+  token in Matomo's database with `[GoogleAnalyticsImporter] encryption_key`; without one it
+  generates a key into `config.ini.php`, which `prepare.sh` rewrites at every start, so the
+  credentials would become unreadable at the next restart. Another import therefore first needs
+  a key that stays: `openssl rand -base64 32` into a 1Password item and into `secret/matomo` as
+  `ga-importer-key`, and that key's entry in `external-secrets.yaml` (`secretKey` and `property`
+  `ga-importer-key`). Both pods read it as an optional variable, and `prepare.sh` writes the
+  `[GoogleAnalyticsImporter]` section only when it is set. The entry cannot stay without the
+  value: External Secrets fails the whole Secret over one missing field.
+- **Existing sites are not what the plugin offers**: its UI ("Einen Import aus Google Analytics 4
+  (GA4) planen") and its command always create a new site; only its WordPress variant imports
+  into the current one. `ga-prepare-site.php` (here, run by hand) does what that variant does:
+  moves the site's creation date back to the first imported day (reports before it stay hidden)
+  and writes the importer's status for the site, so the command resumes into it.
+
+## Runtime
+
+### GeoIP
+
+Visitor locations come from DB-IP's free city database (IP to City Lite, CC BY 4.0 - DB-IP asks
+for "IP Geolocation by DB-IP" wherever the data is shown publicly; Matomo's reports are not).
+The CronJob `geoip` fetches it on the 3rd of each month into the bucket
+(`geoip/DBIP-City-Lite.mmdb`); `prepare` copies it into `misc/` at every start, where Matomo
+looks for that file name. A failed run raises `KubeJobFailed`; Matomo keeps the previous
+database until then. If the bucket fails at a start, `prepare` fetches the current month's file
+straight from DB-IP instead (a warning in its log); only if that fails too does Matomo run
+without it, guessing the country from the browser's language. To fill the bucket now:
+`kubectl --context d3strukt0r-prod-admin -n matomo create job --from=cronjob/geoip geoip-manual`.
+
+### Archiving
+
+The CronJob `archive` runs `core:archive` every hour at :05 in a pod of its own (`prepare.sh
+archive`: code and configuration only), with PHP's memory limit raised to what Matomo asks for
+when archiving (`PHP_MEMORY_LIMIT` and `resources` in
+[`cronjob-archive.yaml`](cronjob-archive.yaml), the reasons beside them). Reports of the current
+day appear within the hour. A failed run raises `KubeJobFailed`; the next run catches up.
+
+### Upgrades
+
+- **Matomo 5.x** arrives through Keel (floating `5-fpm`), and `prepare` runs `core:update` before
+  the new version serves. **Matomo 6** waits for RebelOIDC (it declares `matomo <6.0.0-b1`) and
+  for a GoogleAnalyticsImporter release for 6 - without the importer the Google history is
+  rebuilt as zeros ("Google Analytics history"); 5.x gets fixes for at least 12 months after 6.0
+  (Matomo's LTS policy).
+- **The plugins follow a version range** (`plugin_install` in `prepare.sh`): at every start
+  `prepare` takes the newest stable version within the range from the Matomo Marketplace
+  (plugins.matomo.org) and logs which one. Ranges are read as npm reads them: `~X.Y.Z` and `~X.Y`
+  take patches, `~X` minors; `^X.Y.Z` (or `^X.Y`, `^X`) minors and patches, below 1.0.0 only what
+  the first non-zero part allows; anything else stops the start.
+  Each range is in [`prepare.sh`](prepare.sh). **RebelOIDC** takes patches only: a minor can
+  change its security checks and settings (5.2.0 did), so the next minor is a deliberate change of
+  the range, after reading its changelog against "Login through Zitadel".
+  **GoogleAnalyticsImporter** takes minors within 5.x: 6.x needs Matomo 6. Both
+  downloads from the Marketplace retry for five minutes (every 30 s), since it sometimes answers
+  503 for a while - on 2026-11-30 that failed an archive run whose retries were over in seven
+  seconds. If it still cannot be reached (log: "the Marketplace did not answer") or has no version
+  in the range, the start fails; during a rollout the old pod keeps serving, and a failed archive
+  run is made up by the next hour's.
+
+## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each
+  tool's own update mechanism instead of hand-bumped pins
+- [0014](../../../docs/adr/0014-zitadel-single-sign-on.md) One login for every tool: Zitadel
+  instead of Keycloak, Authentik or Authelia
+- [0024](../../../docs/adr/0024-own-charts-official-images.md) Charts and images: own chart for
+  repeated apps, the project's official images over rebundles
+- [0070](../../../docs/adr/0070-matomo-replaces-google-analytics.md) Counting visitors without
+  Google: one Matomo instance for every site
+
+## Risks
+
+### Archiving without parallel processes
+
+The official image has no `ps`, so Matomo cannot run archiving as parallel processes of its own
+(system check "Cron einrichten - Prozesse via CLI steuern: nicht unterstützt", optional) and
+sends the work as HTTP requests to `--url` instead ("Async process archiving not supported, using
+curl requests" in the job's log) - out through Cloudflare and back. Accepted (2026-10-26): a run
+takes about half a minute for three sites, and if the public address is down the next run catches
+up. Copying `ps` into the pod from another image would be fragile; if archiving ever needs the
+parallel processes (many sites, long runs), the way is an image of our own with `procps` added.
+
+## Runbooks
+
+### Installing
 
 Matomo's installer cannot reach our MariaDB - it never uses TLS (`enable_ssl => false` in its
 `FormDatabaseSetup`, 5.14.2), and the user requires TLS - and a public installer could be
@@ -150,37 +292,7 @@ stops with "Matomo is not installed in its database yet". Once, in this order:
    - Administration → System → Geolokalisierung: the DBIP / GeoIP 2 provider, automatic updates
      **never** (the CronJob updates it; Matomo's own download would land on the pod and vanish).
 
-## Email
-
-Scheduled email reports (and invitations) go out through mailomat like the cluster's other mail
-(`tofu/cloudflare/README.md`, "Sending through mailomat"): from `Matomo <matomo@d3strukt0r.dev>`,
-logged in as `matomo@mailomat.d3strukt0r.dev` on `smtp.mailomat.cloud:587` with STARTTLS. The
-reports are sent by the archive CronJob, so both it and the web pod get the password. They count
-against mailomat's 200 mails a month shared by every app. The settings are in
-`common.config.ini.php`, not in the UI's "E-Mail-Server-Einstellungen", which would write
-`config.ini.php` - rebuilt at every start.
-
-## Login through Zitadel
-
-RebelOIDC 5.2.0 with the project "Matomo" in `tofu/zitadel` ([README there,
-"Matomo"](../../../tofu/zitadel/README.md#matomo)): a user is created at their first login, and
-their site rights are set at every login from their Zitadel roles
-`matomo:<siteID>:<view|write|admin>` - rights given inside Matomo vanish at the next login, so they
-are always given in Zitadel. **The superuser flag follows `matomo:superuser`** (settings "Roles
-claim" `groups`, "Role that gives super user access"): set or removed at every login through
-Zitadel, except that the last superuser keeps it. The local `admin` never logs in through Zitadel
-and stays a superuser. A login during an outage of Zitadel's groups webhook carries no roles, so it
-drops the flag (and the site rights) until the next login.
-
-Up to 5.1.6 the plugin decoded tokens as plain base64 instead of base64url, so a login failed at
-random whenever a token held `-` or `_`; `prepare.sh` patched it until 5.2.0 fixed it (upstream
-issue #47).
-
-What each right allows (Matomo's FAQ): `view` sees the reports and makes its own segments;
-`write` also creates goals, funnels and the like; `admin` also changes the site's settings and
-uses the GDPR tools. Only a superuser adds sites, manages plugins and global settings.
-
-## Adding a site
+### Adding a site
 
 1. As superuser: Administration → Websites → Verwalten → add the site; note its ID.
 2. Its roles in `tofu/zitadel/project_matomo.tf`, e.g. `"matomo:3:admin" = "arepazo.ch admin"`,
@@ -195,7 +307,7 @@ uses the GDPR tools. Only a superuser adds sites, manages plugins and global set
    (`token`), read by the site as `MATOMO_TOKEN`. Elsewhere: the tracking code from Administration →
    Websites → Tracking-Code.
 
-## Importing past visits from a site's logs
+### Importing past visits from a site's logs
 
 A WordPress site's visits from before its tracking started are only in its nginx log, which
 Loki keeps 30 days (`{namespace="<site>", container="nginx"}`, every page request with the
@@ -235,47 +347,6 @@ Calls to Matomo's API from a script need a user agent of their own: Cloudflare r
 default (`Python-urllib`, 403). Since 2026-10-22 Varnish answers cached pages before nginx, so a
 later import undercounts those.
 
-## Google Analytics history
-
-Before Matomo the sites were measured by Google Analytics 4 (the user's account "D3strukt0r").
-Their history came in on 2026-10-24 with the free plugin **GoogleAnalyticsImporter** (pinned in
-`prepare.sh`), each property into its **existing** Matomo site, from the property's creation up
-to 2026-10-20 - the last day without raw visits in Matomo (its own data starts 2026-10-21), so no
-day is both imported and tracked: Arepazo (property 287677108, from 2021-09-25), Robines Space
-(508744479, from 2025-10-14) and site 3 (from 2021-09-26). Imported were visits, pages,
-referrers, devices, locations and the key events as goals (`purchase`, for Robines Space also
-`qualify_lead` and `close_convert_lead`); **no custom dimensions** - MonsterInsights had created
-some with personal data in every property (`email_address`, `tel_number`, `user_id`,
-`wp_user_id`).
-
-Two properties of sites that no longer run came in on 2026-10-27 as **new sites**, over their
-whole life: Wund Expertin Plus (property 287841226, data from 2021-09-28 to 2026-05-19, site 4)
-and Weleda WebCenter Text Export (227190878, site 5 - the property never received data, so the
-site holds empty days). Only superusers see them. The account's last property, D3strukt0r
-(279220328), had data on three days in July 2021 and was left out.
-
-- **It imports reports, not visits**: one finished report per day (visits, pages, referrers,
-  ...), no raw visits. Matomo would rebuild an invalidated day from its raw visits - zero for these
-  days - and only the loaded plugin stops that (`Archiving.isRequestAuthorizedToArchive`). So
-  `prepare.sh` loads it in the **archive pod too**, and it stays installed **as long as the
-  imported history matters**, even with Google long gone (Upgrades: Matomo 6 needs a release of
-  it for 6 first).
-- **No Google credentials are left** (2026-10-27: client configuration removed in Matomo, Google
-  Cloud project shut down, every property in the trash). The plugin encrypts its OAuth client and
-  token in Matomo's database with `[GoogleAnalyticsImporter] encryption_key`; without one it
-  generates a key into `config.ini.php`, which `prepare.sh` rewrites at every start, so the
-  credentials would become unreadable at the next restart. Another import therefore first needs
-  a key that stays: `openssl rand -base64 32` into a 1Password item and into `secret/matomo` as
-  `ga-importer-key`, and that key's entry in `external-secrets.yaml` (`secretKey` and `property`
-  `ga-importer-key`). Both pods read it as an optional variable, and `prepare.sh` writes the
-  `[GoogleAnalyticsImporter]` section only when it is set. The entry cannot stay without the
-  value: External Secrets fails the whole Secret over one missing field.
-- **Existing sites are not what the plugin offers**: its UI ("Einen Import aus Google Analytics 4
-  (GA4) planen") and its command always create a new site; only its WordPress variant imports
-  into the current one. `ga-prepare-site.php` (here, run by hand) does what that variant does:
-  moves the site's creation date back to the first imported day (reports before it stay hidden)
-  and writes the importer's status for the site, so the command resumes into it.
-
 ### Importing a property
 
 1. **Google** (Google Cloud Console, the GA account's owner): a new project of its own (deleted
@@ -288,7 +359,7 @@ site holds empty days). Only superusers see them. The account's last property, D
    "Client erstellen": "Webanwendung", "Autorisierte JavaScript-Quellen"
    `https://matomo.d3strukt0r.dev`, "Autorisierte Weiterleitungs-URIs"
    `https://matomo.d3strukt0r.dev/index.php?module=GoogleAnalyticsImporter&action=processAuthCode`
-   → "Erstellen" → download the JSON into the 1Password item of the encryption key (above). It can
+   → "Erstellen" → download the JSON into the 1Password item of the encryption key (see "Google Analytics history"). It can
    take minutes to hours until a new client works.
 2. **Matomo** (superuser): Administration → System → **Google-Analytics-Import** → "UPLOAD" the
    JSON → "AUTORISIEREN" (Google warns "Google hat diese App nicht überprüft": "Weiter"). A
@@ -339,53 +410,3 @@ site holds empty days). Only superusers see them. The account's last property, D
 7. **Wind down** when all properties are in: "Client Konfiguration entfernen" → "ENTFERNEN" in
    Matomo, delete the Google Cloud project, then the encryption key: its ExternalSecret entry
    first, then the OpenBao field and the 1Password item. The plugin stays.
-
-## GeoIP
-
-Visitor locations come from DB-IP's free city database (IP to City Lite, CC BY 4.0 - DB-IP asks
-for "IP Geolocation by DB-IP" wherever the data is shown publicly; Matomo's reports are not).
-The CronJob `geoip` fetches it on the 3rd of each month into the bucket
-(`geoip/DBIP-City-Lite.mmdb`); `prepare` copies it into `misc/` at every start, where Matomo
-looks for that file name. A failed run raises `KubeJobFailed`; Matomo keeps the previous
-database until then. If the bucket fails at a start, `prepare` fetches the current month's file
-straight from DB-IP instead (a warning in its log); only if that fails too does Matomo run
-without it, guessing the country from the browser's language. To fill the bucket now:
-`kubectl --context d3strukt0r-prod-admin -n matomo create job --from=cronjob/geoip geoip-manual`.
-
-## Archiving
-
-The CronJob `archive` runs `core:archive` every hour at :05 in a pod of its own (`prepare.sh
-archive`: code and configuration only), with PHP's memory limit raised to what Matomo asks for
-when archiving (`PHP_MEMORY_LIMIT` and `resources` in
-[`cronjob-archive.yaml`](cronjob-archive.yaml), the reasons beside them). Reports of the current
-day appear within the hour. A failed run raises `KubeJobFailed`; the next run catches up.
-
-The official image has no `ps`, so Matomo cannot run archiving as parallel processes of its own
-(system check "Cron einrichten - Prozesse via CLI steuern: nicht unterstützt", optional) and
-sends the work as HTTP requests to `--url` instead ("Async process archiving not supported, using
-curl requests" in the job's log) - out through Cloudflare and back. Accepted (2026-10-26): a run
-takes about half a minute for three sites, and if the public address is down the next run catches
-up. Copying `ps` into the pod from another image would be fragile; if archiving ever needs the
-parallel processes (many sites, long runs), the way is an image of our own with `procps` added.
-
-## Upgrades
-
-- **Matomo 5.x** arrives through Keel (floating `5-fpm`), and `prepare` runs `core:update` before
-  the new version serves. **Matomo 6** waits for RebelOIDC (it declares `matomo <6.0.0-b1`) and
-  for a GoogleAnalyticsImporter release for 6 - without the importer the Google history is
-  rebuilt as zeros ("Google Analytics history"); 5.x gets fixes for at least 12 months after 6.0
-  (Matomo's LTS policy).
-- **The plugins follow a version range** (`plugin_install` in `prepare.sh`): at every start
-  `prepare` takes the newest stable version within the range from the Matomo Marketplace
-  (plugins.matomo.org) and logs which one. Ranges are read as npm reads them: `~X.Y.Z` and `~X.Y`
-  take patches, `~X` minors; `^X.Y.Z` (or `^X.Y`, `^X`) minors and patches, below 1.0.0 only what
-  the first non-zero part allows; anything else stops the start.
-  Each range is in [`prepare.sh`](prepare.sh). **RebelOIDC** takes patches only: a minor can
-  change its security checks and settings (5.2.0 did), so the next minor is a deliberate change of
-  the range, after reading its changelog against "Login through Zitadel".
-  **GoogleAnalyticsImporter** takes minors within 5.x: 6.x needs Matomo 6. Both
-  downloads from the Marketplace retry for five minutes (every 30 s), since it sometimes answers
-  503 for a while - on 2026-11-30 that failed an archive run whose retries were over in seven
-  seconds. If it still cannot be reached (log: "the Marketplace did not answer") or has no version
-  in the range, the start fails; during a rollout the old pod keeps serving, and a failed archive
-  run is made up by the next hour's.

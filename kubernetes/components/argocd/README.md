@@ -1,6 +1,6 @@
 # Argo CD
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Argo CD deploys everything under `kubernetes/` from `master`, itself included. This component
 is Kustomize over the pinned upstream `install.yaml` plus patches (`patches/`: `argocd-cm`
@@ -15,7 +15,9 @@ manages itself and every other component from `kubernetes/` on `master`. Never r
 manifests from Ansible: a working copy that differs from `master` would fight Argo CD's
 self-heal.
 
-## Pushing to `master` is deploying
+## Design
+
+### Pushing to `master` is deploying
 
 **Pushing to `master` is deploying**, pruning included. Argo CD watches this directory and
 applies what it finds, pruning anything removed. There is no separate release step, which makes
@@ -23,7 +25,7 @@ branch protection on the repository a security control rather than a formality. 
 also be pushed *before* the first bootstrap, because `root` syncs from GitHub, not from the
 working copy.
 
-## Pruning and the finalizer
+### Pruning and the finalizer
 
 **Pruning cascades only where an Application carries the finalizer**
 `resources-finalizer.argocd.argoproj.io`. With it, deleting a file from `clusters/<name>/`
@@ -67,7 +69,7 @@ component is deleted.
   is then deleted by hand once, so self-heal creates the new one), then `prune: true` again once
   only the leftovers wait for pruning.
 
-## Clusters and components
+### Clusters and components
 
 **`kubernetes/clusters/<name>/` decides what runs where; `kubernetes/components/<app>/`
 holds how**, shared by clusters. Each cluster directory is an app-of-apps: `root` syncs
@@ -75,7 +77,7 @@ the directory it lives in, so it manages itself. One Argo CD per cluster, each s
 only its own directory, so no cluster can change another. A cluster that needs something
 different gets a Kustomize overlay in its own directory, not a copy of the component.
 
-## Sync options an Application needs
+### Sync options an Application needs
 
 - **Large CRDs need `ServerSideApply=true`** on the Application: they exceed client-side apply's
   annotation limit.
@@ -87,7 +89,7 @@ different gets a Kustomize overlay in its own directory, not a copy of the compo
   [`../../shared/monitoring-sync-options/`](../../shared/monitoring-sync-options/README.md) (under
   `components:`), in a Helm template itself.
 
-## The installation
+### The installation
 
 - **`kubernetes/components/argocd/` is Kustomize over the pinned upstream `install.yaml`**, the
   approach Argo CD's own docs use for self-management. The base is a raw single-file URL:
@@ -116,7 +118,7 @@ different gets a Kustomize overlay in its own directory, not a copy of the compo
   measurements are the comments in [`patches/resources.yaml`](patches/resources.yaml), sized by
   "Default resources" in [`../kyverno/README.md`](../kyverno/README.md#default-resources).
 
-## The UI and the Zitadel login
+### The UI and the Zitadel login
 
 **The UI is at `https://argocd.d3strukt0r.dev`, logging in through Zitadel** (`oidc.config`
 in `argocd-cm`, no Dex): two public clients from `tofu/zitadel/apps_argocd.tf`, the UI's and
@@ -137,100 +139,7 @@ default, plain gRPC), which redacts and forwards them to Tempo
 (`AlwaysSample`) and has no sampling setting; all three read the address at start, so Reloader
 restarts each of them when `argocd-cmd-params-cm` changes.
 
-## Bootstrap
-
-Argo CD cannot deploy itself the first time, so `ansible/argocd.yml` installs it once from
-`components/argocd/` and applies `clusters/<cluster_name>/root.yaml`. It runs from your
-machine with the admin kubeconfig, after `kubeconfig.yml`, from an address where 6443 is
-open. From then on git is the only source, and the playbook finds Argo CD installed and
-does nothing.
-
-The files must be **pushed before the playbook runs**: `root` syncs its directory from
-GitHub, not from your working copy.
-
-The bootstrap applies exactly what the `argocd` Application syncs, so Argo CD's first sync
-of itself is a no-op.
-
-## Accessing the UI
-
-**Argo CD** is at `https://argocd.d3strukt0r.dev` - "Log in via OpenID Connect" with the personal user
-(it needs the role `infra-admin`). The CLI, once; `--grpc-web` is remembered:
-
-```shell
-argocd login argocd.d3strukt0r.dev --sso --grpc-web
-```
-
-Break-glass, with Zitadel down: the port-forward and the local `admin` (its password is in
-1Password), on plain HTTP since TLS ends at Traefik:
-
-```shell
-kubectl --context d3strukt0r-prod-admin -n argocd port-forward svc/argocd-server 8080:80
-```
-
-then `http://localhost:8080`.
-
-### After every fresh install: replace the admin password
-
-Argo CD generates the `admin` password at install and keeps it in plain text in
-`argocd-initial-admin-secret`. Replace it, in this order - deleting the secret first would
-throw away the only copy before you have logged in:
-
-1. Read the generated password:
-
-   ```shell
-   kubectl --context d3strukt0r-prod-admin -n argocd get secret argocd-initial-admin-secret \
-     -o jsonpath='{.data.password}' | base64 -d; echo
-   ```
-
-2. Port-forward as above, log in as `admin`, and go to **User Info → Update Password**. (With
-   the `argocd` CLI instead: `argocd login localhost:8080 --plaintext`, then
-   `argocd account update-password`.)
-3. Store the new password in 1Password.
-4. Only now delete the secret that held the first one:
-
-   ```shell
-   kubectl --context d3strukt0r-prod-admin -n argocd delete secret argocd-initial-admin-secret
-   ```
-
-   It is not part of `install.yaml`, so Argo CD will not recreate it.
-
-### Recovering a lost admin password
-
-The local `admin` account is the break-glass login - it keeps working when SSO does not.
-If its password is lost, have Argo CD generate a new one: remove the stored hash and
-restart the server, which then writes a fresh `argocd-initial-admin-secret`.
-
-```shell
-kubectl --context d3strukt0r-prod-admin -n argocd patch secret argocd-secret --type json \
-  -p '[{"op":"remove","path":"/data/admin.password"},{"op":"remove","path":"/data/admin.passwordMtime"}]'
-kubectl --context d3strukt0r-prod-admin -n argocd rollout restart deployment argocd-server
-```
-
-Then continue with step 1 above. Setting a chosen password directly is also possible - put a
-bcrypt hash (`argocd account bcrypt --password <password>`) into `admin.password` in
-`argocd-secret` - but regenerating needs no extra tools.
-
-Once SSO is set up and `admin` is disabled (`admin.enabled: "false"` in `argocd-cm`),
-re-enable it before logging in - with a commit, not by editing `argocd-cm` by hand:
-`argocd-cm` is part of the installation Argo CD manages itself, and self-heal would revert
-a manual edit within minutes. Only if Argo CD is too broken to sync is a manual edit
-enough, because then nothing reverts it.
-
-## Upgrading Argo CD
-
-Bump the version in the `install.yaml` URL in `components/argocd/kustomization.yaml` and
-push. It upgrades every cluster that runs the shared component. **One minor version at a
-time** - Argo CD does not support skipping minors, and each one's upgrade notes may require
-a step. Patch releases within a minor need nothing special.
-
-**Redis's tag is overridden** (`images:` in the kustomization): upstream's `install.yaml` pins
-Redis and lags behind its security releases (3.6.1 ships 8.10.1; 8.10.3 since 2026-11-17).
-Since 3.6, `ServerSideApply=true` also means server-side diff for every Application; one that
-diffs wrongly that way opts out with `argocd.argoproj.io/compare-options: ServerSideDiff=false`.
-On each upgrade compare the two (`grep redis:` in the new `install.yaml`) and remove the override
-once upstream's tag is as new.
-
-## Chart versions
+### Chart versions
 
 Every Helm chart from an upstream repository follows its patch releases by itself: its
 `targetRevision` in `kubernetes/clusters/<name>/` is a range, `"~X.Y.Z"` (`>=X.Y.Z <X.(Y+1).0`),
@@ -265,7 +174,9 @@ Argo CD's own bootstrap; images we set follow their releases on floating tags th
 - **Some charts count app minors as chart patches** - zot's chart `0.1.x` covers zot 2.1.x, so its
   range also brings zot's minor releases.
 
-## How quickly a push arrives
+## Runtime
+
+### How quickly a push arrives
 
 At once: **a push arrives through a GitHub webhook** - GitHub sends every push to
 `https://argocd.d3strukt0r.dev/api/webhook`, signed with the secret in 1Password
@@ -284,19 +195,23 @@ it from showing as drift on any app.
 The webhook itself lives in GitHub, not in this repo (repository settings → Webhooks, or
 `gh api repos/Team-MaRo/infrastructure/hooks`); its recent deliveries and their answers show
 there too. **`Team-MaRo/infrastructure-private` has the same webhook** with the same secret -
-Argo CD takes one GitHub secret and matches each push to the Applications by repository URL.
-Creating them again:
-
-```shell
-for repo in infrastructure infrastructure-private; do
-  gh api "repos/Team-MaRo/$repo/hooks" --method POST -f name=web -F active=true -f 'events[]=push' \
-    -f 'config[url]=https://argocd.d3strukt0r.dev/api/webhook' -f 'config[content_type]=json' -f 'config[insecure_ssl]=0' \
-    -f "config[secret]=$(op item get 'GitHub | infrastructure | Argo CD webhook' --account my.1password.com --vault Private --fields password --reveal)" \
-    --jq '.id'
-done
-```
+Argo CD takes one GitHub secret and matches each push to the Applications by repository URL
+("Recreating the GitHub webhooks" under "Runbooks").
 
 ## Decisions
+
+- [0004](../../../docs/adr/0004-gitops-with-argo-cd.md) Bringing changes onto the cluster: GitOps
+  with Argo CD instead of manual or Ansible deployments
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each
+  tool's own update mechanism instead of hand-bumped pins
+- [0060](../../../docs/adr/0060-argo-cd-finalizer.md) Deleting an app from git: the Argo CD
+  finalizer only where its data lives elsewhere
+- [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider
+  is down: Zitadel daily, a local break-glass login per system
+- [0067](../../../docs/adr/0067-public-and-private-repo.md) Keeping private things out of a public
+  GitOps repository: a private sibling synced by the same Argo CD
+- [0068](../../../docs/adr/0068-per-cluster-layout.md) Preparing for a second cluster: per-cluster
+  layout only where Argo CD paths are live
 
 **One Argo CD per cluster, non-HA, bootstrapped once by Ansible, then managing itself**
 (bootstrap and self-management 2026-09-23, the GitHub webhook 2026-09-30). After the first
@@ -323,7 +238,115 @@ watch it ([`../argocd-integrations/rules.yaml`](../argocd-integrations/rules.yam
 Where the finalizer goes is a decision of its own, since it decides what every app's deletion
 does: [the finalizer record](../../../docs/adr/0060-argo-cd-finalizer.md).
 
-## When Argo CD breaks itself
+## Runbooks
+
+### Bootstrap
+
+Argo CD cannot deploy itself the first time, so `ansible/argocd.yml` installs it once from
+`components/argocd/` and applies `clusters/<cluster_name>/root.yaml`. It runs from your
+machine with the admin kubeconfig, after `kubeconfig.yml`, from an address where 6443 is
+open. From then on git is the only source, and the playbook finds Argo CD installed and
+does nothing.
+
+The files must be **pushed before the playbook runs**: `root` syncs its directory from
+GitHub, not from your working copy.
+
+The bootstrap applies exactly what the `argocd` Application syncs, so Argo CD's first sync
+of itself is a no-op.
+
+### Accessing the UI
+
+**Argo CD** is at `https://argocd.d3strukt0r.dev` - "Log in via OpenID Connect" with the personal user
+(it needs the role `infra-admin`). The CLI, once; `--grpc-web` is remembered:
+
+```shell
+argocd login argocd.d3strukt0r.dev --sso --grpc-web
+```
+
+Break-glass, with Zitadel down: the port-forward and the local `admin` (its password is in
+1Password), on plain HTTP since TLS ends at Traefik:
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n argocd port-forward svc/argocd-server 8080:80
+```
+
+then `http://localhost:8080`.
+
+#### After every fresh install: replace the admin password
+
+Argo CD generates the `admin` password at install and keeps it in plain text in
+`argocd-initial-admin-secret`. Replace it, in this order - deleting the secret first would
+throw away the only copy before you have logged in:
+
+1. Read the generated password:
+
+   ```shell
+   kubectl --context d3strukt0r-prod-admin -n argocd get secret argocd-initial-admin-secret \
+     -o jsonpath='{.data.password}' | base64 -d; echo
+   ```
+
+2. Port-forward as above, log in as `admin`, and go to **User Info → Update Password**. (With
+   the `argocd` CLI instead: `argocd login localhost:8080 --plaintext`, then
+   `argocd account update-password`.)
+3. Store the new password in 1Password.
+4. Only now delete the secret that held the first one:
+
+   ```shell
+   kubectl --context d3strukt0r-prod-admin -n argocd delete secret argocd-initial-admin-secret
+   ```
+
+   It is not part of `install.yaml`, so Argo CD will not recreate it.
+
+#### Recovering a lost admin password
+
+The local `admin` account is the break-glass login - it keeps working when SSO does not.
+If its password is lost, have Argo CD generate a new one: remove the stored hash and
+restart the server, which then writes a fresh `argocd-initial-admin-secret`.
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n argocd patch secret argocd-secret --type json \
+  -p '[{"op":"remove","path":"/data/admin.password"},{"op":"remove","path":"/data/admin.passwordMtime"}]'
+kubectl --context d3strukt0r-prod-admin -n argocd rollout restart deployment argocd-server
+```
+
+Then continue with step 1 above. Setting a chosen password directly is also possible - put a
+bcrypt hash (`argocd account bcrypt --password <password>`) into `admin.password` in
+`argocd-secret` - but regenerating needs no extra tools.
+
+Once SSO is set up and `admin` is disabled (`admin.enabled: "false"` in `argocd-cm`),
+re-enable it before logging in - with a commit, not by editing `argocd-cm` by hand:
+`argocd-cm` is part of the installation Argo CD manages itself, and self-heal would revert
+a manual edit within minutes. Only if Argo CD is too broken to sync is a manual edit
+enough, because then nothing reverts it.
+
+### Upgrading Argo CD
+
+Bump the version in the `install.yaml` URL in `components/argocd/kustomization.yaml` and
+push. It upgrades every cluster that runs the shared component. **One minor version at a
+time** - Argo CD does not support skipping minors, and each one's upgrade notes may require
+a step. Patch releases within a minor need nothing special.
+
+**Redis's tag is overridden** (`images:` in the kustomization): upstream's `install.yaml` pins
+Redis and lags behind its security releases (3.6.1 ships 8.10.1; 8.10.3 since 2026-11-17).
+Since 3.6, `ServerSideApply=true` also means server-side diff for every Application; one that
+diffs wrongly that way opts out with `argocd.argoproj.io/compare-options: ServerSideDiff=false`.
+On each upgrade compare the two (`grep redis:` in the new `install.yaml`) and remove the override
+once upstream's tag is as new.
+
+### Recreating the GitHub webhooks
+
+Both repositories, with the same secret:
+
+```shell
+for repo in infrastructure infrastructure-private; do
+  gh api "repos/Team-MaRo/$repo/hooks" --method POST -f name=web -F active=true -f 'events[]=push' \
+    -f 'config[url]=https://argocd.d3strukt0r.dev/api/webhook' -f 'config[content_type]=json' -f 'config[insecure_ssl]=0' \
+    -f "config[secret]=$(op item get 'GitHub | infrastructure | Argo CD webhook' --account my.1password.com --vault Private --fields password --reveal)" \
+    --jq '.id'
+done
+```
+
+### When Argo CD breaks itself
 
 A bad commit to `components/argocd/` can break Argo CD, which is the thing that would
 otherwise roll it back. Fix the commit, then apply the directory by hand from the admin
@@ -333,7 +356,7 @@ context:
 kubectl --context d3strukt0r-prod-admin apply --server-side -k kubernetes/components/argocd
 ```
 
-## When a sync is stuck
+### When a sync is stuck
 
 - **Automated sync retries a failed sync five times on the same commit**, so a fix pushed in
   between is not picked up until those retries are over. Terminate the running operation in
@@ -345,7 +368,7 @@ kubectl --context d3strukt0r-prod-admin apply --server-side -k kubernetes/compon
 kubectl --context d3strukt0r-prod-admin -n <namespace> patch job <job> --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'
 ```
 
-## When a node dies
+### When a node dies
 
 The install is not HA. If a node disappears, Argo CD's Deployments move after about five
 minutes, but the application controller is a StatefulSet, and Kubernetes does not replace

@@ -1,6 +1,6 @@
 # Hetzner CSI driver
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Persistent storage is Hetzner Volumes, never the node disk. `kubernetes/clusters/prod/hcloud-csi.yaml`
 deploys `hetznercloud/csi-driver` from its Helm chart (`https://charts.hetzner.cloud`, a patch
@@ -12,7 +12,9 @@ LimitRange ([sizing rule](../kyverno/README.md#default-resources)). k3s's local-
 (`k3s_config`), so nothing can put
 persistent data on a node's 40 GB disk.
 
-## A volume is not node storage
+## Design
+
+### A volume is not node storage
 
 A PersistentVolumeClaim becomes a Hetzner Cloud Volume through this driver. Hetzner keeps every
 block on three physical servers and attaches the volume over the network to one server at a
@@ -38,11 +40,23 @@ controller manager is needed.
   `delete_protection` and tofu drift detection are the backstop. It is a dedicated token,
   revocable without touching OpenTofu's. It is not in git: `ansible/secrets.yml` writes it
   from 1Password (see [`ansible/roles/cluster_secrets/README.md`](../../../ansible/roles/cluster_secrets/README.md)).
+
+## Decisions
+
+- [0016](../../../docs/adr/0016-central-shared-databases.md) Backing services on a small cluster:
+  shared, tenant-capable instances instead of one per app
+- [0017](../../../docs/adr/0017-hetzner-volumes-retain.md) Where persistent data lives: retained
+  Hetzner Volumes instead of node disks or replicated storage
+
+## Risks
+
 - **The driver's CI lagged the cluster's Kubernetes minor**: when adopted it tested k3s
   1.33-1.36, not 1.37. Its support is checked before each minor
   ([`../system-upgrade-controller/README.md`](../system-upgrade-controller/README.md#moving-to-the-next-minor)).
 
-## Removing a released volume
+## Runbooks
+
+### Removing a released volume
 
 **Deleting a PVC does not delete the volume.** The class uses `reclaimPolicy: Retain`,
 because Hetzner keeps no backups of volumes and Argo CD prunes whatever leaves git. The PV
@@ -55,7 +69,7 @@ kubectl --context d3strukt0r-prod-admin delete pv <pv>
 hcloud volume delete <volume id>
 ```
 
-## Upgrading
+### Upgrading
 
 Patch releases arrive by themselves through the chart range; a minor is raising the range in
 `kubernetes/clusters/prod/hcloud-csi.yaml` after reading its release notes and rendering it

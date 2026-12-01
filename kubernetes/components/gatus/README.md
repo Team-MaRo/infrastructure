@@ -1,5 +1,7 @@
 # Gatus
 
+## Purpose
+
 The public status page at `https://status.d3strukt0r.dev`, and the watch on the alerting
 pipeline itself (`kubernetes/clusters/prod/gatus.yaml`, plain manifests in this directory, the
 image's `stable` tag kept current by Keel - it also brings majors, since there is no `v5` tag -
@@ -47,13 +49,16 @@ monitoring component it has its own namespace, under the restricted Pod Security
   cache cannot answer, and with `?nocache=1`, which Varnish passes; the proxy keeps a file at most
   a minute, the check runs every 5. A file the site references but lacks never turns it red.
   `hide-url` keeps the in-cluster address off the public page.
-- **It cannot report a dead cluster** while it runs inside it: a complete outage takes the page
-  down too. It moves to a machine outside (the home server) later - one binary and this config.
 - **Restarted by Reloader** when Secret `gatus` changes in OpenBao: Gatus reads it as environment
   variables at start ([`../reloader/README.md`](../reloader/README.md)). Its ConfigMap needs no
   restart - Gatus reloads it itself.
 
 ## Decisions
+
+- [0054](../../../docs/adr/0054-monitoring-stack.md) Metrics, logs and traces on a small cluster:
+  the Prometheus and Grafana stack, single binaries on Object Storage
+- [0056](../../../docs/adr/0056-alert-delivery-ntfy.md) Alert delivery that works when the cluster
+  does not: ntfy, priority by severity
 
 **Gatus is the status page and the heartbeat watch on the alerting** (Uptime Kuma deployed
 2026-09-28, replaced by Gatus on 2026-09-30). Prometheus cannot check the sites the way a visitor
@@ -75,7 +80,14 @@ Next stage (decided 2026-11-24, not built on 2026-11-30): Gatus moves to the hom
 own ntfy token, so it reports a dead cluster, and with it a nightly copy of its daily uptime rows
 into a table of their own and a Grafana dashboard, for uptime beyond 30 days.
 
-## Adding or changing a check
+## Risks
+
+- **It cannot report a dead cluster** while it runs inside it: a complete outage takes the page
+  down too. It moves to a machine outside (the home server) later - one binary and this config.
+
+## Runbooks
+
+### Adding or changing a check
 
 Gatus checks the services in `config.yaml` and watches the alerting pipeline itself -
 Alertmanager sends its always-firing `Watchdog` alert to Gatus every two minutes, and when none
@@ -103,7 +115,7 @@ kubectl --context d3strukt0r-prod-admin -n gatus logs deploy/gatus --previous   
 curl -s https://status.d3strukt0r.dev/api/v1/endpoints/statuses | jq -c '.[] | {key, last: [.results[-3:][] | .success]}'
 ```
 
-## Before the first sync
+### Before the first sync
 
 ntfy and two secrets of its own must be in OpenBao.
 

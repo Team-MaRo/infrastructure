@@ -1,5 +1,7 @@
 # mariadb-operator
 
+## Purpose
+
 The community mariadb-operator, which runs the apps' database
 (`kubernetes/clusters/prod/mariadb-operator*.yaml`, charts pinned, values in this directory): a
 primary and one replica with automatic failover, on 2 volumes (user decision, 2026-09-28). The
@@ -8,15 +10,6 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
 
 ## Design
 
-- **Why not Galera** (Percona XtraDB Cluster, MariaDB Galera): Galera decides by majority vote,
-  so 2 members lose the vote when one crashes and the survivor stops accepting writes. That
-  needs 3 volumes, or a data-less arbitrator (garbd), which no maintained operator supports.
-  Replication instead lets the operator, through the Kubernetes API, pick the new primary.
-- **The known weak spot, accepted:** on a hard node loss the failover can hang until the node
-  returns (17 minutes seen on k3s), and a node that stays dead needs manual steps
-  ([mariadb-operator#1628](https://github.com/mariadb-operator/mariadb-operator/issues/1628)).
-  The MariaDB instance's settings, alert and runbook mitigate it (see
-  [`../mariadb/README.md`](../mariadb/README.md)).
 - **The CRDs are their own Application, which never prunes.** Deleting a CRD deletes every
   resource of its kind, so a MariaDB and its pods would go with it. The chart is 800 KB
   (`ServerSideApply=true` required). Bump both Applications together.
@@ -34,19 +27,42 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
 - **Restricted Pod Security needs explicit securityContexts** - the chart sets none. The
   images the operator deploys are written fully qualified in `config.*` (docker.io, quay.io),
   so the registry check does not depend on short-name resolution.
-- Kubernetes 1.37 was not in the operator's CI when it was adopted (1.36 was).
 - **26.10.2 since 2026-11-03**, for #1935: a restarted backup container compressed the backup a
   second time, and the replica recovery in that night failed on it (`wrong chunk magic at offset
   0x0`). The MariaDB's init container uses the operator's image, so bumping it rolls the MariaDB
-  pods. The rejoin of a former primary after a failover (error 1236,
-  [mariadb-operator#1948](https://github.com/mariadb-operator/mariadb-operator/issues/1948)) is
-  not confirmed fixed by it.
+  pods.
 - **Memory** by the cluster's rule
   ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), each value and its
   measurement in [`values.yaml`](values.yaml): the operator watches every namespace, so its
   memory grows with the cluster; the webhook needs more than the LimitRange's default request.
 
-## The operator is stuck
+## Decisions
+
+- [0048](../../../docs/adr/0048-mariadb-semi-sync.md) High availability for the shared MariaDB:
+  primary and replica, semi-synchronous, through mariadb-operator
+- [0053](../../../docs/adr/0053-operators-run-twice.md) Failover blocked by a dead operator pod:
+  two replicas of failover operators and webhooks
+
+- **Why not Galera** (Percona XtraDB Cluster, MariaDB Galera): Galera decides by majority vote,
+  so 2 members lose the vote when one crashes and the survivor stops accepting writes. That
+  needs 3 volumes, or a data-less arbitrator (garbd), which no maintained operator supports.
+  Replication instead lets the operator, through the Kubernetes API, pick the new primary.
+
+## Risks
+
+- **The known weak spot, accepted:** on a hard node loss the failover can hang until the node
+  returns (17 minutes seen on k3s), and a node that stays dead needs manual steps
+  ([mariadb-operator#1628](https://github.com/mariadb-operator/mariadb-operator/issues/1628)).
+  The MariaDB instance's settings, alert and runbook mitigate it (see
+  [`../mariadb/README.md`](../mariadb/README.md)).
+- Kubernetes 1.37 was not in the operator's CI when it was adopted (1.36 was).
+- The rejoin of a former primary after a failover (error 1236,
+  [mariadb-operator#1948](https://github.com/mariadb-operator/mariadb-operator/issues/1948)) is
+  not confirmed fixed by 26.10.2.
+
+## Runbooks
+
+### The operator is stuck
 
 The alert `ControllerReconcileStuck` with `namespace: mariadb-operator` means the leader has been
 working on one item for over 15 minutes. Until it finishes, nothing changed in a MariaDB reaches
