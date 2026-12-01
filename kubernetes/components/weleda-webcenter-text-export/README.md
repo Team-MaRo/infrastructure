@@ -23,11 +23,9 @@ which no longer served it) redirects here (`redirect.yaml`, a temporary 302 with
   volume.
 - **The image `d3strukt0r/weleda-webcenter-text-export:3.2`** from Docker Hub, rolled out by Keel
   (`components/keel`): it follows the 3.2 patch releases by itself; a new minor or major is a
-  deliberate tag change here, after reading its changelog. On 2026-11-24 `3.2` was 3.2.3
-  (2026-06-24, the repository's `master`). Its `develop` was 133 commits ahead and its image
-  pipeline broken (`docker.yml`: `imagetools create` refuses `manifest:` annotations, and CI's
-  Trivy scan fails), so no newer release reaches the cluster until the repository fixes that and
-  releases again.
+  deliberate tag change here, after reading its changelog. On 2026-11-24 the repository's image
+  pipeline was fixed and 3.2.4 released; Docker Hub has it under `3.2` since then, and it is
+  the image running on 2026-12-01.
 - **Memory above the namespace's defaults** (`resources` in
   [`deployment.yaml`](deployment.yaml), the derivation beside it;
   [sizing rule](../kyverno/README.md#default-resources)).

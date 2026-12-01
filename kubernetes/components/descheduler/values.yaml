@@ -1,4 +1,4 @@
-# Helm values for the descheduler; the chart version is pinned in the cluster's Application. Only
+# Helm values for the descheduler; the chart's patch range is in the cluster's Application. Only
 # what differs from the chart's and the descheduler's defaults is set.
 
 # Once a night, 20 minutes after the end of kured's reboot window for a drain that started just

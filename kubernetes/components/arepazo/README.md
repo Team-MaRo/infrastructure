@@ -132,9 +132,9 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   "Sending through mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat)). No IP
   restriction on the SMTP user (user decision): the password is its only guard - rotate it in
   mailomat, then in 1Password and OpenBao, if it may have leaked.
-  - **The FREE plan: 200 mails per 30-day period**, shared by everything on the cluster that
-    sends through mailomat. An order sends about three (to the customer, to the shop, on
-    completion). The counter is in mailomat's dashboard; nothing alerts on it.
+  - **Shares mailomat's sending limit with every app**
+    ([`../mailomat-watch/README.md`](../mailomat-watch/README.md#why)). An order sends about
+    three (to the customer, to the shop, on completion).
   - **The invoice PDF goes along as an attachment**: mailomat allows attachments on FREE (to
     test every feature, support ticket #1972, 2026-10) but not on LITE - only from PRO. If they
     are ever refused, switch the invoice plugin (WooCommerce → PDF Invoices) from attaching to a

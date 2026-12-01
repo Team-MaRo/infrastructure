@@ -143,10 +143,11 @@ The issuers use one Cloudflare token per account. Creating or replacing them:
    account". Once in the personal login, once in the arepazo login.
 2. Store them in 1Password as [`Cloudflare | cert-manager DNS (prod cluster)`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=gb6fdq5kggtselhlpywmmlvake&h=my.1password.com) and
    [`Cloudflare | Arepazo | cert-manager DNS (prod cluster)`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=vnc4tluvl3iy35fxkkavvszkwy&h=my.1password.com) (field `credential`).
-3. With the port-forward to OpenBao open and `BAO_TOKEN` set:
+3. Logged in to OpenBao ("Logging in" in
+   [`../openbao/README.md`](../openbao/README.md#logging-in)):
 
    ```shell
-   bao kv put secret/cloudflare-dns \
+   BAO_ADDR=https://openbao.d3strukt0r.dev bao kv put secret/cloudflare-dns \
      personal="$(op item get 'Cloudflare | cert-manager DNS (prod cluster)' --account my.1password.com --vault Private --fields credential --reveal)" \
      arepazo="$(op item get 'Cloudflare | Arepazo | cert-manager DNS (prod cluster)' --account my.1password.com --vault Private --fields credential --reveal)"
    ```

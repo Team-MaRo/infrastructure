@@ -2,13 +2,14 @@
 
 ## Purpose
 
-The identity provider (`kubernetes/clusters/prod/zitadel.yaml`, chart `zitadel` pinned, values
-and extra objects in this directory, namespace `zitadel`): the one login (OIDC/SAML) for the
-cluster's UIs, kubectl and later the apps, at **`https://auth.d3strukt0r.dev`** (its own
-Cloudflare record, a CNAME to `prod`). How the cluster's manifests fit together is in
-[`kubernetes/README.md`](../../README.md); what is configured inside Zitadel - policies, token
-lifetimes, domains, the project `Infrastructure` with its role and apps, and the `groups`
-claim's action - is `tofu/zitadel`, see [`tofu/zitadel/README.md`](../../../tofu/zitadel/README.md).
+The identity provider (`kubernetes/clusters/prod/zitadel.yaml`, chart `zitadel` on a patch
+range, values and extra objects in this directory, namespace `zitadel`): the one login
+(OIDC/SAML) for the cluster's UIs, kubectl and later the apps, at
+**`https://auth.d3strukt0r.dev`** (its own Cloudflare record, a CNAME to `prod`). How the
+cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md); what is
+configured inside Zitadel - policies, token lifetimes, domains, the project `Infrastructure` with
+its role and apps, and the `groups` claim's action - is `tofu/zitadel`, see
+[`tofu/zitadel/README.md`](../../../tofu/zitadel/README.md).
 
 ## Design
 

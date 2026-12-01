@@ -1,4 +1,4 @@
-# Helm values for Grafana Alloy; the chart version is pinned in the cluster's Application. One
+# Helm values for Grafana Alloy; the chart's patch range is in the cluster's Application. One
 # Alloy per node, sending that node's pod logs and journal, and the cluster's events, to Loki.
 alloy:
   # No usage statistics to Grafana Labs.

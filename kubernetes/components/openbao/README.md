@@ -8,7 +8,7 @@ the `targetRevision` in [`openbao.yaml`](../../clusters/prod/openbao.yaml); Open
 2026-11-17 - a minor of OpenBao may change its stored data, so take a snapshot first and treat a
 rollback as a restore) with values from `kubernetes/components/openbao/values.yaml` - a
 two-source Application, because OpenBao publishes only a chart. The pattern for Helm-only
-upstreams: chart pinned in the cluster's Application, values in `components/`. Besides the
+upstreams: chart's patch range in the cluster's Application, values in `components/`. Besides the
 values, this directory holds the snapshot agent's S3 key (`external-secrets.yaml`) and its
 alert (`rules.yaml`).
 

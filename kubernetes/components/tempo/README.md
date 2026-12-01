@@ -3,10 +3,10 @@
 ## Purpose
 
 Trace storage for the cluster (`kubernetes/clusters/prod/tempo.yaml`, the `tempo` chart of
-grafana-community pinned there, values in this directory, namespace `tempo`). Spans arrive over
-OTLP from Alloy, which receives them on every node (`components/alloy`); Grafana reads them
-(datasource `Tempo`, `components/kube-prometheus-stack`). How the cluster's manifests fit together
-is in [`kubernetes/README.md`](../../README.md).
+grafana-community on a patch range there, values in this directory, namespace `tempo`). Spans
+arrive over OTLP from Alloy, which receives them on every node (`components/alloy`); Grafana reads
+them (datasource `Tempo`, `components/kube-prometheus-stack`). How the cluster's manifests fit
+together is in [`kubernetes/README.md`](../../README.md).
 
 ## Design
 

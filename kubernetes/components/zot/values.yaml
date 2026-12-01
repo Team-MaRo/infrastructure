@@ -1,5 +1,5 @@
-# Values for the zot chart (README). Only what differs from the chart's defaults; the chart is
-# pinned in kubernetes/clusters/prod/zot.yaml.
+# Values for the zot chart (README). Only what differs from the chart's defaults; the chart's
+# patch range is in kubernetes/clusters/prod/zot.yaml.
 
 # Inside the cluster only: the Ingress (ingress.yaml) is ours, since it must carry the label
 # d3strukt0r.dev/dns-only, which the chart cannot set.

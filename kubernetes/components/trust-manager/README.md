@@ -3,9 +3,9 @@
 ## Purpose
 
 Puts the databases' CA certificates into the namespaces of the apps that verify them
-(`kubernetes/clusters/prod/trust-manager.yaml`, the chart pinned there, values and manifests in
-this directory, namespace `trust-manager`). From the cert-manager project; it needs cert-manager
-for its webhook's certificate. How the cluster's manifests fit together is in
+(`kubernetes/clusters/prod/trust-manager.yaml`, the chart's patch range there, values and
+manifests in this directory, namespace `trust-manager`). From the cert-manager project; it needs
+cert-manager for its webhook's certificate. How the cluster's manifests fit together is in
 [`kubernetes/README.md`](../../README.md).
 
 ## Design

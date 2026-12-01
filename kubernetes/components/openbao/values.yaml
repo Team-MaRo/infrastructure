@@ -1,5 +1,5 @@
 # Helm values for the openbao/openbao chart, shared by every cluster. The chart and its
-# version are pinned in the cluster's Application (kubernetes/clusters/<name>/openbao.yaml);
+# patch range are in the cluster's Application (kubernetes/clusters/<name>/openbao.yaml);
 # only values that differ from the chart's defaults are set here.
 
 # External Secrets delivers secrets into Kubernetes; the sidecar injector is not used.

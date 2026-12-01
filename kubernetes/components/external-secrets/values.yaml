@@ -1,4 +1,4 @@
-# Helm values for the external-secrets chart; the chart version is pinned in the cluster's
+# Helm values for the external-secrets chart; the chart's patch range is in the cluster's
 # Application. Memory where the namespace's LimitRange defaults
 # (kubernetes/components/kyverno/default-resources.yaml) do not fit, from what the containers
 # used: the request the p95 of real memory (working set minus active file cache), the limit the

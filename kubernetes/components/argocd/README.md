@@ -314,11 +314,11 @@ Then continue with step 1 above. Setting a chosen password directly is also poss
 bcrypt hash (`argocd account bcrypt --password <password>`) into `admin.password` in
 `argocd-secret` - but regenerating needs no extra tools.
 
-Once SSO is set up and `admin` is disabled (`admin.enabled: "false"` in `argocd-cm`),
-re-enable it before logging in - with a commit, not by editing `argocd-cm` by hand:
-`argocd-cm` is part of the installation Argo CD manages itself, and self-heal would revert
-a manual edit within minutes. Only if Argo CD is too broken to sync is a manual edit
-enough, because then nothing reverts it.
+`admin` stays enabled next to SSO (no `admin.enabled` in `argocd-cm`). If it is ever disabled
+(`admin.enabled: "false"`), re-enable it before logging in - with a commit, not by editing
+`argocd-cm` by hand: `argocd-cm` is part of the installation Argo CD manages itself, and
+self-heal would revert a manual edit within minutes. Only if Argo CD is too broken to sync is a
+manual edit enough, because then nothing reverts it.
 
 ### Upgrading Argo CD
 

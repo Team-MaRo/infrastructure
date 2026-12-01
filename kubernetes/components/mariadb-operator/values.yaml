@@ -1,4 +1,4 @@
-# Helm values for mariadb-operator; the chart version is pinned in the cluster's Application,
+# Helm values for mariadb-operator; the chart's patch range is in the cluster's Application,
 # the CRDs come from their own chart and Application (mariadb-operator-crds). The operator
 # runs the app database: a primary and a replica with automatic failover, backups and
 # point-in-time recovery (kubernetes/components/mariadb).

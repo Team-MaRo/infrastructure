@@ -2,10 +2,10 @@
 
 ## Purpose
 
-The container registry at `registry.d3strukt0r.dev` (`kubernetes/clusters/prod/zot.yaml`, the zot
-Helm chart pinned there with `values.yaml` and this directory's manifests, namespace `zot`). It
-can hold our own images - decided per image; otherwise they go to Docker Hub (user decision
-2026-11-19, [ADR 0022](../../../docs/adr/0022-images-on-docker-hub.md)) - and mirrors the
+The container registry at `registry.d3strukt0r.dev` (`kubernetes/clusters/prod/zot.yaml`, the
+zot Helm chart's patch range there with `values.yaml` and this directory's manifests, namespace
+`zot`). It can hold our own images - decided per image; otherwise they go to Docker Hub (user
+decision 2026-11-19, [ADR 0022](../../../docs/adr/0022-images-on-docker-hub.md)) - and mirrors the
 registries Kyverno allows (the list in
 [`../kyverno/allowed-registries.yaml`](../kyverno/allowed-registries.yaml)). Either way the
 nodes pull Docker Hub through this mirror. A Docker Hub image on a free account is public:

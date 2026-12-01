@@ -1,4 +1,4 @@
-# Helm values for oauth2-proxy; the chart version is pinned in the cluster's Application. Only
+# Helm values for oauth2-proxy; the chart's patch range is in the cluster's Application. Only
 # what differs from the chart's and oauth2-proxy's defaults is set.
 
 config:

@@ -1,5 +1,5 @@
 # Helm values for the elasti chart (KubeElasti), shared by every cluster. The chart and its
-# version are pinned in the cluster's Application (kubernetes/clusters/<name>/kubeelasti.yaml);
+# patch range are in the cluster's Application (kubernetes/clusters/<name>/kubeelasti.yaml);
 # only values that differ from the chart's defaults are set here.
 
 global:
