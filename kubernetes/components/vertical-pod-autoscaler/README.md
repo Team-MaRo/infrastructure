@@ -1,5 +1,7 @@
 # vertical-pod-autoscaler
 
+## Purpose
+
 The VPA recommender: Kubernetes' own estimate of the memory and CPU each container should request
 (`kubernetes/clusters/prod/vertical-pod-autoscaler.yaml`, the chart pinned there, values in this
 directory, namespace `vertical-pod-autoscaler`). From the Kubernetes autoscaler project. It is a
@@ -39,7 +41,14 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
   `verticalpodautoscalercheckpoints`, and deleting them would delete every VPA object. The chart
   also marks them `helm.sh/resource-policy: keep`.
 
-## Open bugs that bear on the numbers
+## Decisions
+
+- [0011](../../../docs/adr/0011-memory-sizing.md) Sizing container memory: request from measured
+  use, limit from the expected peak
+
+## Risks
+
+### Open bugs that bear on the numbers
 
 - kubernetes/autoscaler#10674: memory percentiles can come out too low after a histogram bucket
   empties.
@@ -48,7 +57,9 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
 - kubernetes/autoscaler#9891: a checkpoint is dropped when its workload cannot be resolved for a
   moment, and the memory recommendation starts over.
 
-## Reading a recommendation
+## Runbooks
+
+### Reading a recommendation
 
 ```sh
 kubectl --context d3strukt0r-prod-admin get vpa -A

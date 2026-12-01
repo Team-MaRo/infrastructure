@@ -1,6 +1,6 @@
 # OpenBao
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 The secret store: one replica, Raft, a static seal from 1Password.
 `kubernetes/clusters/prod/openbao.yaml` deploys the `openbao/openbao` Helm chart (its range is
@@ -17,7 +17,9 @@ Secrets policy and role and the Zitadel login for admins; see
 [`tofu/openbao/README.md`](../../../tofu/openbao/README.md). Secrets reach workloads through
 [External Secrets](../external-secrets/README.md).
 
-## How it runs
+## Design
+
+### How it runs
 
 - **One replica, no HA preparation** (no `retry_join`), a deliberate simplicity choice like
   Argo CD's non-HA. External Secrets copies values into Kubernetes Secrets, so OpenBao being
@@ -45,10 +47,8 @@ Secrets policy and role and the Zitadel login for admins; see
 - **The UI and API are public at `https://openbao.d3strukt0r.dev`** (user decision; the chart's
   Ingress, its certificate created by cert-manager from the Ingress annotation in `values.yaml`,
   TLS ending at Traefik).
-  Every call still needs a token, but the login endpoints face the internet - the accepted
-  trade-off for convenience.
 
-## The static seal
+### The static seal
 
 **Static seal** (`seal "static"`, OpenBao 2.4+): a 32-byte key, hex, in Secret
 `openbao/openbao-seal` - not in git; written by `ansible/secrets.yml` from 1Password item
@@ -59,7 +59,7 @@ talks to 1Password.
 volume - and every snapshot - is unreadable. It lives in 1Password; rotating it means adding
 the new key alongside the old one (`previous_key`), never replacing it.
 
-## Initialisation, recovery keys and the root token
+### Initialisation, recovery keys and the root token
 
 - **Initialised once, by hand** (`bao operator init` via `kubectl exec`), done 2026-09-24. The
   five recovery keys and the initial root token are in their own 1Password item,
@@ -71,7 +71,7 @@ the new key alongside the old one (`previous_key`), never replacing it.
   in any tfvars day to day. The recovery keys (reusable Shamir shares, 3 of 5) can generate a new
   one (`bao operator generate-root`); with the static seal they unseal nothing.
 
-## Backups
+### Backups
 
 **Backed up every 6 hours** (00, 06, 12, 18 UTC) by the chart's `snapshotAgent`: a CronJob
 (`openbao-snapshot`, image `ghcr.io/openbao/openbao-snapshot-agent`, bao CLI + s3cmd) that logs
@@ -89,16 +89,40 @@ not `403` - the propagation delay again.
   ID** (`1`); after a key rotation, older snapshots need the old key as `previous_key`. The
   recovery keys and root token are not needed to restore - the restore replaces the whole
   storage, and afterwards the original root token and recovery keys apply again.
-- **Restore drill passed 2026-09-30**, offline in Docker (runbook below): a fresh OpenBao
-  2.6.3 with the same static key, initialised, restored the first snapshot (60 KB) and then
-  showed every auth method, all 14 secret paths and all policies to the original root token.
-- The token of the run that took a snapshot comes back with a restore and cannot be revoked
-  (openbao#522), so the role's tokens live 10 minutes.
+- **Restore drill passed 2026-09-30**, offline in Docker (runbook "Restoring" under "Runbooks"): a
+  fresh OpenBao 2.6.3 with the same static key, initialised, restored the first snapshot (60 KB) and
+  then showed every auth method, all 14 secret paths and all policies to the original root token.
 - `OpenBaoSnapshotMissing` (`components/openbao/rules.yaml`) fires after 13 hours without a
   successful run - a Job started by hand from the CronJob counts too, since the CronJob owns
   it; a failed Job alerts earlier through the chart's `KubeJobFailed`.
 
-## First install
+## Decisions
+
+- [0013](../../../docs/adr/0013-secrets-in-openbao.md) Secrets in a public GitOps repository:
+  OpenBao with External Secrets instead of encrypted values in git
+- [0017](../../../docs/adr/0017-hetzner-volumes-retain.md) Where persistent data lives: retained
+  Hetzner Volumes instead of node disks or replicated storage
+- [0018](../../../docs/adr/0018-backups-versioned-crosswise.md) Backups against losing the provider:
+  versioned, always deletable, crosswise between Hetzner and home
+- [0041](../../../docs/adr/0041-priority-class-stateful-core.md) Protecting shared data services
+  under memory pressure: a priority class without preemption
+- [0047](../../../docs/adr/0047-object-storage-buckets.md) S3 keys valid for every bucket: one
+  bucket per purpose, each key confined by bucket policy
+- [0051](../../../docs/adr/0051-openbao-single-replica.md) Running OpenBao on a small cluster: one
+  replica, a static seal key, snapshots
+- [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider is
+  down: Zitadel daily, a local break-glass login per system
+
+## Risks
+
+- Every call to the public UI and API (`https://openbao.d3strukt0r.dev`) still needs a token, but
+  the login endpoints face the internet - the accepted trade-off for convenience.
+- The token of the run that took a snapshot comes back with a restore and cannot be revoked
+  (openbao#522), so the role's tokens live 10 minutes.
+
+## Runbooks
+
+### First install
 
 1. Push; Argo CD creates the namespace and the StatefulSet. The pod waits for its Secret.
 2. `cd ansible && ansible-playbook secrets.yml` writes `openbao-seal`; the pod starts.
@@ -115,7 +139,7 @@ not `403` - the propagation delay again.
 4. `kubectl ... -n openbao exec openbao-0 -- bao status` shows `Initialized true`,
    `Sealed false`. Deleting the pod proves the seal: it comes back unsealed by itself.
 
-## Logging in
+### Logging in
 
 **OpenBao** is at `https://openbao.d3strukt0r.dev` - method OIDC, role empty (the default),
 "Sign in with OIDC Provider". The CLI - `-no-print`, or `bao login` prints the new token, a
@@ -128,7 +152,7 @@ BAO_ADDR=https://openbao.d3strukt0r.dev bao login -method=oidc -no-print
 Break-glass: the root token (1Password [`OpenBao | Prod | Recovery keys & root token`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6ftev2p3fo3dc457whshzgn6jy&h=my.1password.com)), in the
 UI's Token method or through the port-forward below.
 
-### Reaching it from this machine
+#### Reaching it from this machine
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n openbao port-forward svc/openbao 8200:8200
@@ -138,7 +162,7 @@ bao status
 
 The UI is then at `http://127.0.0.1:8200/ui`.
 
-## Setting up the snapshot key
+### Setting up the snapshot key
 
 Its S3 key, before the first run:
 
@@ -170,7 +194,7 @@ aws --profile d3strukt0r-hetzner s3 ls s3://d3strukt0r-prod-openbao-snapshots/
 kubectl --context d3strukt0r-prod-admin -n openbao delete job openbao-snapshot-manual
 ```
 
-## Restoring
+### Restoring
 
 A restore needs the static seal key and its ID `1` (1Password [`OpenBao | Prod | Seal key`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=n3blscroul4eancakippscoyhq&h=my.1password.com)), a
 snapshot, and an initialised, unsealed OpenBao to restore into - on a lost volume, a fresh one:

@@ -1,5 +1,7 @@
 # oauth2-proxy
 
+## Purpose
+
 The login gate: UIs without a Zitadel login of their own - the Traefik dashboard, phpMyAdmin,
 Prometheus, Alertmanager and Goldilocks - sit behind oauth2-proxy (`kubernetes/clusters/prod/oauth2-proxy.yaml`, chart pinned, values and extra
 objects in this directory, namespace `oauth2-proxy`). Traefik asks it about every request (a
@@ -38,7 +40,16 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
 - **Restarted by Reloader** when Secret `oauth2-proxy` changes in OpenBao (environment variables
   read at start; `deploymentAnnotations`, [`../reloader/README.md`](../reloader/README.md)).
 
-## Before the first sync
+## Decisions
+
+- [0014](../../../docs/adr/0014-zitadel-single-sign-on.md) One login for every tool: Zitadel instead
+  of Keycloak, Authentik or Authelia
+- [0062](../../../docs/adr/0062-login-gate-oauth2-proxy.md) UIs without their own Zitadel login: an
+  oauth2-proxy gate
+
+## Runbooks
+
+### Before the first sync
 
 Its Zitadel app comes from `tofu/zitadel` (`apps_oauth2_proxy.tf`); its secrets go into OpenBao:
 

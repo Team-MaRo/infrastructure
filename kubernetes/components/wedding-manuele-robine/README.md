@@ -1,5 +1,7 @@
 # wedding-manuele-robine
 
+## Purpose
+
 The wedding website at `https://manuele-robine.wedding` (`kubernetes/clusters/prod/wedding-manuele-robine.yaml`,
 plain manifests in this directory, namespace `wedding-manuele-robine`). Moved from prod-old, where it
 ran under Docker Compose. How the cluster's manifests fit together is in
@@ -10,24 +12,8 @@ fixes to the points below. Its successor, a multi-tenant wedding app with this w
 first tenant, replaces it; this component is removed then. Until then its images stay as they
 are.
 
-## What runs
-
-| Part | Image | Reached at |
-|---|---|---|
-| `pwa` - the website (nginx) | `d3strukt0r/wedding-manuele-robine:pwa-latest` | `manuele-robine.wedding`, `www.manuele-robine.wedding`, `wedding-manuele-robine.d3strukt0r.dev` |
-| `api` - Symfony (nginx, php-fpm, a Messenger worker, cron) | `d3strukt0r/wedding-manuele-robine:api-latest` | `api-wedding-manuele-robine.d3strukt0r.dev`, and `http://api` from the PWA |
-| Database `wedding_manuele_robine` | the shared MariaDB | `mariadb-primary.mariadb.svc` (`database.yaml`) |
-| Media (uploads) | Hetzner Object Storage | bucket `d3strukt0r-prod-wedding-manuele-robine`, private, served by the API |
-
 ## Design
 
-- **Root images, exempt from restricted Pod Security** - the one app on
-  `k3s_psa_exempt_namespaces` (`ansible/roles/k3s/defaults/main.yml`). Both images run
-  supervisord, nginx and php-fpm as root on port 80. Not changed while frozen; the exemption goes
-  with the component.
-- **The database without TLS**: Doctrine's PDO would need TLS options in the app's `doctrine.yaml`,
-  which a frozen image does not get. The connection is plain inside the cluster; between nodes
-  WireGuard encrypts it.
 - **Floating tags, rolled out by Keel**; both Deployments carry Keel's annotations,
   `imagePullPolicy: Always` and the image without `docker.io/`
   ([`../keel/README.md`](../keel/README.md)). Watchtower did this on prod-old.
@@ -88,7 +74,19 @@ are.
 - Dropped from prod-old: the app's own MariaDB (now the shared one, backed up by the operator),
   phpMyAdmin (the shared one at `phpmyadmin.d3strukt0r.dev`) and tiredofit/db-backup.
 
+### What runs
+
+| Part | Image | Reached at |
+|---|---|---|
+| `pwa` - the website (nginx) | `d3strukt0r/wedding-manuele-robine:pwa-latest` | `manuele-robine.wedding`, `www.manuele-robine.wedding`, `wedding-manuele-robine.d3strukt0r.dev` |
+| `api` - Symfony (nginx, php-fpm, a Messenger worker, cron) | `d3strukt0r/wedding-manuele-robine:api-latest` | `api-wedding-manuele-robine.d3strukt0r.dev`, and `http://api` from the PWA |
+| Database `wedding_manuele_robine` | the shared MariaDB | `mariadb-primary.mariadb.svc` (`database.yaml`) |
+| Media (uploads) | Hetzner Object Storage | bucket `d3strukt0r-prod-wedding-manuele-robine`, private, served by the API |
+
 ## Decisions
+
+- [0012](../../../docs/adr/0012-pod-security-restricted.md) What a pod may do: the restricted Pod
+  Security Standard, enforced by the API server
 
 **Frozen until its successor replaces it** (decided 2026-11-19). Its images were last built in
 2024-12, so its PHP has missed security releases since. Effort goes into the successor, not into
@@ -104,7 +102,19 @@ available. Rejected, and not proposed again:
 - **Taking it offline** (scale to zero) until the successor exists: it stays online by the
   admin's choice, the risk accepted (the admin, 2026-11-19 and 2026-11-30).
 
-## How it moved from prod-old (2026-10-02)
+## Risks
+
+- **Root images, exempt from restricted Pod Security** - the one app on
+  `k3s_psa_exempt_namespaces` (`ansible/roles/k3s/defaults/main.yml`). Both images run
+  supervisord, nginx and php-fpm as root on port 80. Not changed while frozen; the exemption goes
+  with the component.
+- **The database without TLS**: Doctrine's PDO would need TLS options in the app's `doctrine.yaml`,
+  which a frozen image does not get. The connection is plain inside the cluster; between nodes
+  WireGuard encrypts it.
+
+## Runbooks
+
+### How it moved from prod-old (2026-10-02)
 
 1. **Secrets** into 1Password and OpenBao - the values from prod-old's `.env` and `jwt/`, read
    over SSH into `op` and `bao kv put` without ever printing them.
@@ -123,12 +133,12 @@ available. Rejected, and not proposed again:
 6. **DNS** in `tofu/cloudflare`: the apex of `manuele-robine.wedding` and the two
    `d3strukt0r.dev` names to `prod.d3strukt0r.dev`.
 
-Gatus checks the website and the API's `/ping` (group Apps).
-
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n wedding-manuele-robine get pods,externalsecrets,certificates,ingress
 kubectl --context d3strukt0r-prod-admin -n wedding-manuele-robine logs deploy/api
 kubectl --context d3strukt0r-prod-admin -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com wedding-manuele-robine
 ```
+
+Gatus checks the website and the API's `/ping` (group Apps).

@@ -1,21 +1,15 @@
 # kubernetes
 
+## Purpose
+
 What runs on the cluster, deployed by Argo CD from this directory on `master`. Every component
 documents itself in its own `README.md` - design, settings that differ from upstream, and its
 runbooks; this file is the overview. Before changing a component, read its README, and update
 it in the same change.
 
-**Pushing to `master` is deploying.** Argo CD watches this directory and applies what it
-finds, pruning anything removed. There is no separate release step, which makes branch
-protection on the repository a security control rather than a formality.
+## Design
 
-Deleting a file from `clusters/<name>/` removes what that Application deployed only if it
-carries the finalizer `resources-finalizer.argocd.argoproj.io`; without it, what it deployed
-keeps running untracked. Which apps may carry it, and why, is "Pruning and the finalizer" in
-[`components/argocd/README.md`](components/argocd/README.md#pruning-and-the-finalizer); which do:
-`grep -l resources-finalizer kubernetes/clusters/prod/*.yaml`.
-
-## Layout
+### Layout
 
 ```
 kubernetes/
@@ -451,14 +445,85 @@ manages itself as well as its siblings.
   would need" in [`AGENTS.md`](../AGENTS.md#what-a-second-cluster-would-need) for what else in
   Ansible and OpenTofu still assumes a single cluster.
 
-## Bootstrap
+### What an app pod must look like
+
+Every app namespace enforces the **restricted** Pod Security Standard - the rule, its
+exemptions and why are "Pod Security admission" in
+[`ansible/roles/k3s/README.md`](../ansible/roles/k3s/README.md#pod-security-admission). A pod
+that breaks it is rejected when it is created, and the error lists what is missing. In a
+manifest, each container needs at least:
+
+```yaml
+securityContext:
+  runAsNonRoot: true             # the image must not run as root, or set runAsUser
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  seccompProfile:
+    type: RuntimeDefault         # may also sit once in the pod's securityContext
+```
+
+Many official images run as root by default; set `runAsUser` to a non-zero ID or use the
+image's rootless variant.
+
+- **Images** come only from the registries Kyverno allows - "Allowed registries" in
+  [`components/kyverno/README.md`](components/kyverno/README.md#allowed-registries), which also
+  says what adding one takes.
+- **Resources**: a container that sets none gets Kyverno's defaults; one that needs more sets its
+  own, sized by the rule in "Default resources" in
+  [`components/kyverno/README.md`](components/kyverno/README.md#default-resources).
+
+## Runtime
+
+**Pushing to `master` is deploying.** Argo CD watches this directory and applies what it
+finds, pruning anything removed. There is no separate release step, which makes branch
+protection on the repository a security control rather than a formality.
+
+Deleting a file from `clusters/<name>/` removes what that Application deployed only if it
+carries the finalizer `resources-finalizer.argocd.argoproj.io`; without it, what it deployed
+keeps running untracked. Which apps may carry it, and why, is "Pruning and the finalizer" in
+[`components/argocd/README.md`](components/argocd/README.md#pruning-and-the-finalizer); which do:
+`grep -l resources-finalizer kubernetes/clusters/prod/*.yaml`.
+
+### When a node dies
+
+Running workloads on the other nodes carry on; what stops depends on the component, and
+`node.kubernetes.io/out-of-service` is the taint that declares a node gone:
+
+- Argo CD stops syncing until the node returns - "When a node dies" in
+  [`components/argocd/README.md`](components/argocd/README.md#when-a-node-dies).
+- The dead node keeps its volumes until the taint - [`components/hcloud-csi/README.md`](components/hcloud-csi/README.md).
+- A database failover can hang - "Failover hangs" in
+  [`components/mariadb/README.md`](components/mariadb/README.md#failover-hangs) and
+  [`components/postgres/README.md`](components/postgres/README.md).
+
+## Decisions
+
+- [0004](../docs/adr/0004-gitops-with-argo-cd.md) Bringing changes onto the cluster: GitOps with
+  Argo CD instead of manual or Ansible deployments
+- [0009](../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each tool's own
+  update mechanism instead of hand-bumped pins
+- [0011](../docs/adr/0011-memory-sizing.md) Sizing container memory: request from measured use,
+  limit from the expected peak
+- [0012](../docs/adr/0012-pod-security-restricted.md) What a pod may do: the restricted Pod Security
+  Standard, enforced by the API server
+- [0024](../docs/adr/0024-own-charts-official-images.md) Charts and images: own chart for repeated
+  apps, the project's official images over rebundles
+- [0060](../docs/adr/0060-argo-cd-finalizer.md) Deleting an app from git: the Argo CD finalizer only
+  where its data lives elsewhere
+- [0068](../docs/adr/0068-per-cluster-layout.md) Preparing for a second cluster: per-cluster layout
+  only where Argo CD paths are live
+
+## Runbooks
+
+### Bootstrap
 
 Argo CD cannot deploy itself the first time, so `ansible/argocd.yml` installs it once and
 applies `clusters/<cluster_name>/root.yaml` - see "Bootstrap" in
 [`components/argocd/README.md`](components/argocd/README.md#bootstrap) and
 [`ansible/roles/argocd/README.md`](../ansible/roles/argocd/README.md).
 
-## kubectl
+### kubectl
 
 Every day through Zitadel, context `d3strukt0r-prod` (written by `ansible/kubeconfig.yml`, with
 kubelogin installed): the first command opens the browser, then the ID token lasts an hour and
@@ -473,7 +538,7 @@ The role `infra-admin` in Zitadel's project `Infrastructure` makes that user clu
 `d3strukt0r-prod-admin`, the k3s admin certificate. The commands in this README use it; the
 Zitadel context works for all of them as well, except where Zitadel itself is broken.
 
-## Accessing the UI
+### Accessing the UI
 
 Every UI logs in through Zitadel with the role `infra-admin`; each README has the break-glass
 way in (a local admin and a port-forward).
@@ -504,42 +569,3 @@ way in (a local admin and a port-forward).
 - **Status page** - `https://status.d3strukt0r.dev`, public, no login:
   [`components/gatus/README.md`](components/gatus/README.md)
 
-## What an app pod must look like
-
-Every app namespace enforces the **restricted** Pod Security Standard - the rule, its
-exemptions and why are "Pod Security admission" in
-[`ansible/roles/k3s/README.md`](../ansible/roles/k3s/README.md#pod-security-admission). A pod
-that breaks it is rejected when it is created, and the error lists what is missing. In a
-manifest, each container needs at least:
-
-```yaml
-securityContext:
-  runAsNonRoot: true             # the image must not run as root, or set runAsUser
-  allowPrivilegeEscalation: false
-  capabilities:
-    drop: [ALL]
-  seccompProfile:
-    type: RuntimeDefault         # may also sit once in the pod's securityContext
-```
-
-Many official images run as root by default; set `runAsUser` to a non-zero ID or use the
-image's rootless variant.
-
-- **Images** come only from the registries Kyverno allows - "Allowed registries" in
-  [`components/kyverno/README.md`](components/kyverno/README.md#allowed-registries), which also
-  says what adding one takes.
-- **Resources**: a container that sets none gets Kyverno's defaults; one that needs more sets its
-  own, sized by the rule in "Default resources" in
-  [`components/kyverno/README.md`](components/kyverno/README.md#default-resources).
-
-## When a node dies
-
-Running workloads on the other nodes carry on; what stops depends on the component, and
-`node.kubernetes.io/out-of-service` is the taint that declares a node gone:
-
-- Argo CD stops syncing until the node returns - "When a node dies" in
-  [`components/argocd/README.md`](components/argocd/README.md#when-a-node-dies).
-- The dead node keeps its volumes until the taint - [`components/hcloud-csi/README.md`](components/hcloud-csi/README.md).
-- A database failover can hang - "Failover hangs" in
-  [`components/mariadb/README.md`](components/mariadb/README.md#failover-hangs) and
-  [`components/postgres/README.md`](components/postgres/README.md).

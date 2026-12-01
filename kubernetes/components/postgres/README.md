@@ -1,5 +1,7 @@
 # PostgreSQL
 
+## Purpose
+
 The shared PostgreSQL for every app that only supports it (`kubernetes/clusters/prod/postgres.yaml`,
 manifests in this directory, namespace `postgres`): `Cluster` `postgres`, 2 instances on 10 GB
 each, one per node, run by CloudNativePG ([`../cloudnative-pg/README.md`](../cloudnative-pg/README.md)).
@@ -48,7 +50,7 @@ in the last 30 days. How the cluster's manifests fit together is in
   ExternalSecret. No app reads CloudNativePG's generated Secrets. These objects sit in the
   app's own component (`components/<app>/database.yaml`, with `namespace: postgres`), not in
   the postgres component: everything about an app stays in one folder (user decision,
-  2026-09-29). Steps in "Adding an app" below.
+  2026-09-29). Steps in "Adding an app" under "Runbooks".
 - **Backups** (`backups.yaml`), to `d3strukt0r-prod-postgres-backups`:
   - `ObjectStore` `postgres-backups`: WAL and base backups gzipped, `retentionPolicy: 30d`. Its
     `instanceSidecarConfiguration` sets `AWS_REQUEST_CHECKSUM_CALCULATION` and
@@ -82,31 +84,23 @@ in the last 30 days. How the cluster's manifests fit together is in
   applies a role only when its spec or its Secret changes; the first attempt raced the operator
   adding the Secret to the instances' Role and was refused, and nothing retried it until the
   Secret changed. The label also makes password changes apply at once. The per-app
-  ExternalSecret sets it through its template ("Adding an app" below).
+  ExternalSecret sets it through its template ("Adding an app" under "Runbooks").
 
-## Upgrading PostgreSQL
+### The role `admin`
 
-A minor release is the next dated build of the same line in `imageName` (`cluster.yaml`); the
-newest is the one whose digest matches the plain `18.X-minimal-trixie` tag. The push rolls the
-replica, switches over and rolls the old primary - a write pause of about 10 seconds.
+A superuser for people, to work in pgAdmin or `psql` - the counterpart of MariaDB's `root`
+(`admin-role.yaml`). CloudNativePG's own superuser `postgres` keeps superuser access off (the
+operator's default): it has no password from outside, and the operator's own connections stay
+apart from a person's in `pg_stat_activity` and in error messages. The password is in 1Password
+[`PostgreSQL | Prod | admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=4apn53q53ypoi2ruryq6voicz4&h=my.1password.com) (a Login with pgAdmin's URL) and OpenBao
+`secret/postgres-admin`; how it was created is "Before the first sync" in
+[`../pgadmin/README.md`](../pgadmin/README.md#before-the-first-sync). To take it away, set
+`login: false` on the `DatabaseRole`, or `ensure: absent` to drop the role - deleting the object
+alone keeps the role, since CloudNativePG retains it. Nothing else uses it.
 
-**Read the release's "Migration to Version 18.X" section first**: some releases ask for a REINDEX
-of index types they fixed. Which of them exist here, per database (on the primary):
+## Runtime
 
-```sql
-SELECT a.amname, i.indexrelid::regclass
-FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam
-WHERE a.amname IN ('gin', 'gist', 'brin', 'hash');
-```
-
-Rebuild the named ones with `REINDEX INDEX CONCURRENTLY <index>` (no write lock, one statement at a
-time). 18.7 (2026-11-16) needed it for the GIN indexes - the three in `zitadel`
-(`eventstore.unique_constraints_owners_gin`, `queue.river_job_args_index`,
-`queue.river_job_metadata_index`), whose job queue deletes rows constantly, the pattern of its
-GIN VACUUM bug. Its advice about incremental backups does not apply: the Barman Cloud plugin
-takes full base backups and WAL.
-
-## Failover tests (2026-09-29)
+### Failover tests (2026-09-29)
 
 With a pod writing a row every second through `postgres-rw`:
 
@@ -121,13 +115,32 @@ waiting up to `smartShutdownTimeout` (180 s, the default) for clients to disconn
 with a connection pool never do - on 2026-11-16 the failover came about 3.5 minutes after the
 `kubectl delete`, while the primary kept serving. The table's pause is the one at the end.
 
-The identity column jumps by up to 32 after each switch: PostgreSQL logs sequence values in
-batches of 32, and a new primary continues after the logged batch - not lost rows. While the
-replica is gone, `synchronous_standby_names` is empty (`dataDurability: preferred`). The
-restore drill ("Restore to a point in time" below) matched row count, highest id and checksum
-exactly and took 90 seconds.
+The identity column jumps by up to 32 after each switch: PostgreSQL logs sequence values in batches
+of 32, and a new primary continues after the logged batch - not lost rows. While the replica is
+gone, `synchronous_standby_names` is empty (`dataDurability: preferred`). The restore drill
+("Restore to a point in time" under "Runbooks") matched row count, highest id and checksum exactly
+and took 90 seconds.
 
-## Before the first sync
+## Decisions
+
+- [0016](../../../docs/adr/0016-central-shared-databases.md) Backing services on a small cluster:
+  shared, tenant-capable instances instead of one per app
+- [0017](../../../docs/adr/0017-hetzner-volumes-retain.md) Where persistent data lives: retained
+  Hetzner Volumes instead of node disks or replicated storage
+- [0018](../../../docs/adr/0018-backups-versioned-crosswise.md) Backups against losing the provider:
+  versioned, always deletable, crosswise between Hetzner and home
+- [0041](../../../docs/adr/0041-priority-class-stateful-core.md) Protecting shared data services
+  under memory pressure: a priority class without preemption
+- [0049](../../../docs/adr/0049-postgres-cloudnative-pg.md) Running the shared PostgreSQL:
+  CloudNativePG with the Barman Cloud plugin
+- [0050](../../../docs/adr/0050-database-tls-trust-manager.md) Verifying shared services'
+  certificates: full verification, CAs distributed by trust-manager
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+
+## Runbooks
+
+### Before the first sync
 
 The S3 key goes into OpenBao (`secret/postgres-backups-s3`) - see
 [`tofu/objectstorage/README.md`](../../../tofu/objectstorage/README.md).
@@ -139,7 +152,7 @@ kubectl --context d3strukt0r-prod-admin -n postgres get cluster,pods,backups,sch
 The `cnpg` kubectl plugin (`brew install kubectl-cnpg`) adds `kubectl cnpg status postgres -n
 postgres`, which shows the primary, replication and the archiving state in one view.
 
-## Adding an app
+### Adding an app
 
 1. A generated password in 1Password (`PostgreSQL | Prod | <app>`), then into OpenBao as
    `secret/postgres-apps/<app>` with a `password` field (JSON on stdin, as for MariaDB).
@@ -163,19 +176,29 @@ postgres`, which shows the primary, replication and the archiving state in one v
    `namespace.yaml` puts it there as ConfigMap `postgres-ca` (key `ca.crt`), which the app mounts
    as a directory ([`../trust-manager/README.md`](../trust-manager/README.md)).
 
-## The role `admin`
+### Upgrading PostgreSQL
 
-A superuser for people, to work in pgAdmin or `psql` - the counterpart of MariaDB's `root`
-(`admin-role.yaml`). CloudNativePG's own superuser `postgres` keeps superuser access off (the
-operator's default): it has no password from outside, and the operator's own connections stay
-apart from a person's in `pg_stat_activity` and in error messages. The password is in 1Password
-[`PostgreSQL | Prod | admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=4apn53q53ypoi2ruryq6voicz4&h=my.1password.com) (a Login with pgAdmin's URL) and OpenBao
-`secret/postgres-admin`; how it was created is "Before the first sync" in
-[`../pgadmin/README.md`](../pgadmin/README.md#before-the-first-sync). To take it away, set
-`login: false` on the `DatabaseRole`, or `ensure: absent` to drop the role - deleting the object
-alone keeps the role, since CloudNativePG retains it. Nothing else uses it.
+A minor release is the next dated build of the same line in `imageName` (`cluster.yaml`); the
+newest is the one whose digest matches the plain `18.X-minimal-trixie` tag. The push rolls the
+replica, switches over and rolls the old primary - a write pause of about 10 seconds.
 
-## Dumping and importing one database
+**Read the release's "Migration to Version 18.X" section first**: some releases ask for a REINDEX
+of index types they fixed. Which of them exist here, per database (on the primary):
+
+```sql
+SELECT a.amname, i.indexrelid::regclass
+FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam
+WHERE a.amname IN ('gin', 'gist', 'brin', 'hash');
+```
+
+Rebuild the named ones with `REINDEX INDEX CONCURRENTLY <index>` (no write lock, one statement at a
+time). 18.7 (2026-11-16) needed it for the GIN indexes - the three in `zitadel`
+(`eventstore.unique_constraints_owners_gin`, `queue.river_job_args_index`,
+`queue.river_job_metadata_index`), whose job queue deletes rows constantly, the pattern of its
+GIN VACUUM bug. Its advice about incremental backups does not apply: the Barman Cloud plugin
+takes full base backups and WAL.
+
+### Dumping and importing one database
 
 **The nightly dump** of a database, from the bucket (read-only with the admin profile):
 
@@ -215,7 +238,7 @@ kubectl --context d3strukt0r-prod-admin -n postgres create job --from=cronjob/da
 Delete the Job once it is done (`kubectl --context d3strukt0r-prod-admin -n postgres delete job
 database-dumps-manual`); a dump that fails shows why in its containers' logs (`dump`, `upload`).
 
-## Failover hangs
+### Failover hangs
 
 `PostgresNoReadyPrimary` means apps cannot write. A failover normally finishes on its own: 8-11
 seconds for a pod, about a minute and a half for a dead node (tested 2026-09-29).
@@ -230,7 +253,7 @@ seconds for a pod, about a minute and a half for a dead node (tested 2026-09-29)
    MariaDB) and remove the taint once the node is back or replaced.
 3. A primary can be chosen by hand: `kubectl cnpg promote postgres <instance> -n postgres`.
 
-## Restore to a point in time
+### Restore to a point in time
 
 A restore creates a **new** cluster from the backups; the running one is not touched.
 
@@ -255,7 +278,7 @@ A restore creates a **new** cluster from the backups; the running one is not tou
 3. Copy what is needed back (`pg_dump` from the restored instance), or point the app at it.
    Then delete the Cluster, its PVC, the PV and the Hetzner volume by hand (Retain).
 
-## Disaster - restore as production
+### Disaster - restore as production
 
 **Untested** (it would mean deleting the production database). Only when the running cluster
 is beyond repair - both volumes lost or corrupt; for anything less, restore next to it as above.

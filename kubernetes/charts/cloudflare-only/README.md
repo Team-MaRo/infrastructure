@@ -1,6 +1,6 @@
 # cloudflare-only
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 The Traefik Middleware `cloudflare-only` (`files/middleware.yaml`), a `chain` of three:
 `cloudflare-allowlist`, an `ipAllowList` of Cloudflare's IP ranges, `cloudflare-rate-limit`, a
@@ -15,6 +15,8 @@ rate limit was on Traefik's entry point before (2026-10-07, a scanner's burst); 
 because DNS-only routes share that port without a `CF-Connecting-IP`, so their clients would all
 have counted as one visitor.
 
+## Design
+
 The upload scan's Middleware sits in the same file (Traefik's plugin, its settings:
 [`../../components/traefik/README.md`, "Upload
 scan"](../../components/traefik/README.md#upload-scan)), so every app gets a copy with the same
@@ -24,7 +26,7 @@ its rate, costs no buffering. On the routes behind the Zitadel gate (oauth2-prox
 the login, like on any public form; the per-address limits and the scan's memory bound what an
 anonymous client can make it hold.
 
-## Why
+### Why
 
 DNS-only names - the registry, later Forgejo's web and SSH, a game server - point at the nodes'
 own addresses, on their default ports. Once those addresses are public, every proxied site could
@@ -35,11 +37,7 @@ hostnames, and the registry shares 443 - so Traefik does it per route
 ([`../../components/traefik/README.md`](../../components/traefik/README.md#how-it-is-set-up), "Only
 through Cloudflare").
 
-It proves "from Cloudflare", not "from our account": another Cloudflare customer could point a
-zone at a node. Cloudflare's per-zone client certificates (authenticated origin pulls) would
-close that; not needed for these sites.
-
-## How it is used
+### How it is used
 
 Traefik takes a route's middlewares only from the route's own namespace (`allowCrossNamespace`
 stays off, [`../../components/oauth2-proxy/README.md`](../../components/oauth2-proxy/README.md)),
@@ -70,14 +68,27 @@ so every app with a proxied route gets its own copy, all from the one file `file
 A route that names it in a namespace without the copy is switched off by Traefik (404, "middleware
 ... does not exist" in its log): it fails closed.
 
-## Raising the limit for one app
+## Decisions
 
-The rate limit is there to stop traffic that is not genuine - a scanner's hundreds to thousands
-of requests a minute -, never normal use, heavy use included. The numbers in
-`files/middleware.yaml` are the default; an app whose genuine use they refuse raises its own
-copy, and only its own: each namespace's copy is its own bucket. Today `monitoring` (Grafana:
-average 50, burst 300) and `wedding-manuele-robine` (the gallery's thumbnails: average 50, burst
-300). Both are sized so the heaviest measured genuine use takes about 80 % of the burst.
+- [0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md) Protecting proxied sites that
+  are not all ours: one fail-closed Traefik chain (Cloudflare only, rate limit, upload scan)
+
+## Risks
+
+The `cloudflare-allowlist` proves "from Cloudflare", not "from our account": another Cloudflare
+customer could point a zone at a node. Cloudflare's per-zone client certificates (authenticated
+origin pulls) would close that; not needed for these sites.
+
+## Runbooks
+
+### Raising the limit for one app
+
+The rate limit is there to stop traffic that is not genuine - a scanner's hundreds to thousands of
+requests a minute -, never normal use, heavy use included. The numbers in `files/middleware.yaml`
+are the default; an app whose genuine use they refuse raises its own copy, and only its own: each
+namespace's copy is its own bucket. On 2026-12-01 `monitoring` (Grafana: average 50, burst 300) and
+`wedding-manuele-robine` (the gallery's thumbnails: average 50, burst 300). Both are sized so the
+heaviest measured genuine use takes about 80 % of the burst.
 
 - **When**: people using the app get 429 ("Too Many Requests"). Traefik's access log keeps every
   429 with the visitor's `CF-Connecting-IP`; one from a real user's address is the sign, a
@@ -113,7 +124,7 @@ average 50, burst 300) and `wedding-manuele-robine` (the gallery's thumbnails: a
 - It covers every route of the namespace: an app sharing its namespace with a public one raises
   the public one's too.
 
-## When Cloudflare's ranges change
+### When Cloudflare's ranges change
 
 Gatus checks `https://api.cloudflare.com/client/v4/ips` every hour against the etag the list in
 `files/middleware.yaml` was taken from (check "Cloudflare IP ranges", group Cluster,
@@ -127,7 +138,7 @@ curl -fsS https://api.cloudflare.com/client/v4/ips | jq '.result | {etag, ipv4_c
 Update `sourceRange` in `files/middleware.yaml`, the date and etag in its comment, and the etag in the
 Gatus check, in one commit.
 
-## Checking it
+### Checking it
 
 Through Cloudflare a site answers as usual; straight to a node it answers 403:
 

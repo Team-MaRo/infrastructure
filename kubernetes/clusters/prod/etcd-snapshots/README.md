@@ -1,6 +1,6 @@
 # etcd snapshots
 
-Back to [`kubernetes/README.md`](../../../README.md).
+## Purpose
 
 k3s takes its scheduled snapshots (k3s's default schedule, 00:00 and 12:00 UTC; the midnight one
 opens "The night's maintenance order" in
@@ -14,7 +14,9 @@ Ansible points k3s at that Secret. Retention and the k3s settings for the upload
 `etcd-s3-config-secret` and the Secret it names) are in
 [`ansible/roles/k3s/README.md`](../../../../ansible/roles/k3s/README.md).
 
-## The bucket
+## Design
+
+### The bucket
 
 - **k3s's pruning only adds delete markers** on this versioned bucket; each version stays
   locked 7 days and the lifecycle rule removes it afterwards. The cluster key cannot bypass
@@ -27,6 +29,11 @@ Ansible points k3s at that Secret. Retention and the k3s settings for the upload
   [`k3s | Prod | Server token`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2eic3puykugnvm6tsdh2jf4nvy&h=my.1password.com), copied from `/var/lib/rancher/k3s/server/token`.
 
 ## Decisions
+
+- [0018](../../../../docs/adr/0018-backups-versioned-crosswise.md) Backups against losing the
+  provider: versioned, always deletable, crosswise between Hetzner and home
+- [0047](../../../../docs/adr/0047-object-storage-buckets.md) S3 keys valid for every bucket: one
+  bucket per purpose, each key confined by bucket policy
 
 **etcd snapshots go to Object Storage through k3s's own S3 upload, into a locked bucket of their
 own.** A snapshot must survive the loss of every node, a leaked cluster key must not be able to
@@ -45,7 +52,9 @@ stop or one fails. Rejected:
   itself, needs its own controller, and everything Argo CD deploys is rebuilt from git anyway -
   the snapshot covers what git does not hold.
 
-## Setting up or replacing the key
+## Runbooks
+
+### Setting up or replacing the key
 
 1. Create an S3 key in the Hetzner console, labelled `prod etcd snapshots`, and store it in
    1Password as [`Hetzner | S3 | prod etcd snapshots`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=w2po7jqmxren7y7eruj73p5w4a&h=my.1password.com) (access key as username, secret key as
@@ -61,7 +70,7 @@ stop or one fails. Rejected:
 3. External Secrets refreshes the Secret within its interval; k3s reads it at the next
    snapshot.
 
-## Taking and listing snapshots
+### Taking and listing snapshots
 
 ```shell
 ssh prod-01 sudo k3s etcd-snapshot save
@@ -79,7 +88,7 @@ aws --profile d3strukt0r-hetzner s3api list-object-versions --bucket d3strukt0r-
 aws --profile d3strukt0r-hetzner s3api get-object --bucket d3strukt0r-prod-etcd --key <key> --version-id <id> <local file>
 ```
 
-## Restoring
+### Restoring
 
 **A restore cannot read the Secret**, since the apiserver is down. It needs the S3 settings
 as flags and the server token from 1Password ([`k3s | Prod | Server token`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2eic3puykugnvm6tsdh2jf4nvy&h=my.1password.com)); see the
