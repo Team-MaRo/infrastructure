@@ -37,27 +37,23 @@ Chosen option: "Pod Security Admission at `restricted`, cluster-wide", from the 
 (2026-09-26, before the first app), because it is the strictest of Kubernetes' standards and the
 API server enforces it itself.
 
-- **Restricted** means for every container: `runAsNonRoot`, `allowPrivilegeEscalation: false`,
-  `capabilities.drop: [ALL]` (only `NET_BIND_SERVICE` may come back), `seccompProfile:
-  RuntimeDefault`, and no host namespaces, host paths or privileged mode. A pod that misses one
-  is refused at creation, with the reasons in the error.
+- **What restricted requires**, the exemption list and the namespace label are "Pod Security
+  admission" in
+  [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md#pod-security-admission); what
+  a manifest needs is "What an app pod must look like" in
+  [`kubernetes/README.md`](../../kubernetes/README.md#what-an-app-pod-must-look-like).
 - **It is one layer of several.** Kyverno adds its own policies on top (allowed registries,
   routes only through Cloudflare); the nodes are hardened by cloud-init (SSH, fail2ban) and
   Ansible (kernel modules nothing needs are never loaded, `sctp` first - the restricted standard
   cannot stop a process from making the kernel load a module); pod traffic between nodes is
   encrypted ([0035](0035-wireguard-pod-network.md)).
-- **Exceptions are a mechanism, not a state written here.** Infrastructure that needs more than
-  the restricted standard goes onto the exemption list (`k3s_psa_exempt_namespaces`) in the
-  commit that deploys it. An app goes there only as a temporary exception, with its reason and
-  its end written next to the entry. A namespace label (`pod-security.kubernetes.io/enforce:
-  baseline`) can loosen one namespace too, but is discouraged: every exception should stay on
-  the one reviewed list.
+- **Exceptions are a mechanism, not a state written here**: every one stays on the one reviewed
+  exemption list - infrastructure that needs more, and an app only temporarily, with its reason
+  and its end next to the entry.
 - **Rootless inside the pods, not rootless k3s.** Where an app needs root inside its container,
-  per-pod user namespaces (`hostUsers: false`) are the way to get there: since policy version
-  1.35 the restricted level lets such a pod run as root without a feature gate (`runAsNonRoot`
-  and `runAsUser` are not checked; the gate `UserNamespacesPodSecurityStandards` that relaxed
-  them before was removed in 1.35), while every other restricted rule still applies. That holds
-  as long as `psa.yaml` enforces version `latest` and no namespace pins an older one.
+  per-pod user namespaces (`hostUsers: false`) are the way to get there, with every other
+  restricted rule still applying; what that takes from the policy version is in "Pod Security
+  admission" (link above).
 
 ### Consequences
 
@@ -71,9 +67,8 @@ API server enforces it itself.
 ### Confirmation
 
 The API server refuses a non-compliant pod (`psa.yaml`, written by the k3s role); `audit` and
-`warn` are `restricted` too. A namespace on the exemption list is not evaluated at all - no
-refusal, no warning, no audit entry - so an exemption hides its violations entirely, which is
-why each one needs a reason and an end.
+`warn` are `restricted` too. An exempt namespace is not checked at all, so an exemption hides its
+violations entirely, which is why each one needs a reason and an end.
 
 ## Pros and Cons of the Options
 

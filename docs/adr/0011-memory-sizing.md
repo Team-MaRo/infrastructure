@@ -35,19 +35,14 @@ its limit part changed on 2026-11-18.
 
 Chosen option: "request at the p95 of real memory, limit at the expected peak ÷ 0.8", because
 request = limit would leave too few resources - never is everything loaded at once - and a limit
-whose 80 % is never crossed raises no warnings or errors.
+whose 80 % is never crossed raises no warnings or errors. A leak or a bug is not an expected
+peak: the limit is there to reveal it, not to be sized for it (2026-11-18; before, the limit was
+also at least twice the working set's p95).
 
-- **Request**: the p95 of real memory (working set minus active file cache) over a window of
-  days, so it sits slightly over actual use.
-- **Limit**: the highest **expected** working set ÷ 0.8, so the expected peak stays at 80 % of
-  the limit, where the near-limit warning starts. Expected peaks are the ones the software
-  genuinely has (a backup, a heavy query, a start) - never a leak or a bug: the limit is there to
-  reveal those, so they are investigated, not sized for (2026-11-18; before, the limit was also at
-  least twice the working set's p95).
-- The figures and rounding are in
-  [`kubernetes/components/kyverno/README.md`,
-  "Default resources"](../../kubernetes/components/kyverno/README.md#default-resources), next to the
-  defaults for containers that set nothing.
+The rule itself - what "real memory" and "expected" mean, the window, the rounding, the defaults
+for containers that set nothing - is
+[`kubernetes/components/kyverno/README.md`,
+"Default resources"](../../kubernetes/components/kyverno/README.md#default-resources).
 
 The **VPA only recommends**: it is a second opinion next to the rule, its updater and admission
 controller are off, since requests stay in git and Argo CD's self-heal would undo anything else
