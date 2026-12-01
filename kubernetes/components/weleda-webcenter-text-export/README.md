@@ -1,6 +1,6 @@
 # weleda-webcenter-text-export
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Turns Esko Web Center's GS1 XML exports into readable plain-text leaflets, at
 `https://weleda-webcenter-text-export.d3strukt0r.dev` (`kubernetes/clusters/prod/weleda-webcenter-text-export.yaml`,
@@ -12,7 +12,9 @@ It ran as a Cloudflare Worker until 2026-11-24 and runs on the cluster since, li
 name. Its former name `webcenter-text-export.manuele-vaccari.ch` (a GitHub Pages site until then,
 which no longer served it) redirects here (`redirect.yaml`, a temporary 302 with the path kept).
 
-## What runs
+## Design
+
+### What runs
 
 - **One Deployment `web`**: the image's React Router server (`react-router-serve`) on port 3000,
   as the image's own user 65532, with a read-only root filesystem. With JavaScript on, the
@@ -32,7 +34,18 @@ which no longer served it) redirects here (`redirect.yaml`, a temporary 302 with
 - **The Ingress** with `cloudflare-only` first, like every proxied name (charts/cloudflare-only);
   its certificate from cert-manager.
 
-## Checking it
+## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each tool's
+  own update mechanism instead of hand-bumped pins
+- [0022](../../../docs/adr/0022-images-on-docker-hub.md) Publishing our own images: Docker Hub until
+  zot is known to handle the load
+- [0045](../../../docs/adr/0045-redirects-live-with-their-app.md) Where redirects live: with the app
+  they lead to, always temporary
+
+## Runbooks
+
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n weleda-webcenter-text-export get deploy,pod,ingress,certificate

@@ -1,6 +1,6 @@
 # zot
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 The container registry at `registry.d3strukt0r.dev` (`kubernetes/clusters/prod/zot.yaml`, the zot
 Helm chart pinned there with `values.yaml` and this directory's manifests, namespace `zot`). It
@@ -11,13 +11,6 @@ registries Kyverno allows (the list in
 nodes pull Docker Hub through this mirror. A Docker Hub image on a free account is public:
 nothing secret goes into it. Its web UI is at `https://registry.d3strukt0r.dev/`, login through
 Zitadel ("Sign in with OpenID Connect", role `infra-admin`).
-
-## Why zot
-
-One Go program with logins, per-repository rights, a mirror of several registries and its own
-garbage collection, no database. Distribution (`registry:2`) has no real login model, needs one
-instance per mirrored registry and collects garbage only offline; Harbor needs about ten
-containers, PostgreSQL and Redis - too much for four small nodes (research 2026-10-28).
 
 ## Design
 
@@ -30,18 +23,17 @@ containers, PostgreSQL and Redis - too much for four small nodes (research 2026-
   registry, which would have covered that, is off: it froze floating tags - [k3s role README,
   "Pulling through zot"](../../../ansible/roles/k3s/README.md#pulling-through-zot)).
 - **Deduplication and garbage collection as zot ships them** (both on by default): a layer that
-  several repositories share is stored once. From 2026-10 to 2026-11 deduplication was off,
-  because with it on S3 garbage collection deleted freshly pushed layers (zot#4550, fixed in
-  v2.1.23 by #4551). Garbage collection also deletes untagged images - what a rebuilt floating tag
-  leaves behind - after its delay of an hour; no retention rule is set, so that is zot's default.
-  On S3 a duplicate is an empty placeholder, and which copy holds its content is recorded only in
-  the cache (valkey-state database 4, where the users and API keys are too): without that record
-  a shared layer reads as missing. **Should valkey-state's volume ever be lost or come back from
-  an older state, restart zot** once it runs again
-  (`kubectl --context d3strukt0r-prod-admin -n zot rollout restart deploy/zot`): every start walks
-  the bucket and records each placeholder's original again before it deletes anything the cache
-  does not know. The bucket is versioned for 14 days, so a layer that garbage collection, a bug or
-  a mistake deletes can be restored ("Restoring a deleted layer").
+  several repositories share is stored once. From 2026-10 to 2026-11 deduplication was off, because
+  with it on S3 garbage collection deleted freshly pushed layers (zot#4550, fixed in v2.1.23 by
+  #4551). Garbage collection also deletes untagged images - what a rebuilt floating tag leaves
+  behind - after its delay of an hour; no retention rule is set, so that is zot's default. On S3 a
+  duplicate is an empty placeholder, and which copy holds its content is recorded only in the cache
+  (valkey-state database 4, where the users and API keys are too): without that record a shared
+  layer reads as missing. **Should valkey-state's volume ever be lost or come back from an older
+  state, restart zot** once it runs again ("After valkey-state lost its data" under "Runbooks"):
+  every start walks the bucket and records each placeholder's original again before it deletes
+  anything the cache does not know. The bucket is versioned for 14 days, so a layer that garbage
+  collection, a bug or a mistake deletes can be restored ("Restoring a deleted layer").
 - **Docker-format manifests are accepted** (`http.compat: ["docker2s2"]`): without it a push from
   Docker's classic builder gets 415, and the mirror would convert Docker Hub's images to OCI and
   change their digests, so images pinned by digest would not be found.
@@ -71,7 +63,7 @@ containers, PostgreSQL and Redis - too much for four small nodes (research 2026-
   only zot's Valkey password and the htpasswd file from OpenBao; the S3 key reaches zot's driver
   as `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`. Reloader restarts zot when either changes.
 
-## Logins
+### Logins
 
 Every request needs one; nothing is anonymous. zot answers every registry client with a Bearer
 challenge, so a client exchanges its credential at `/zot/auth/token`:
@@ -84,13 +76,12 @@ challenge, so a client exchanges its credential at `/zot/auth/token`:
 | `admin` | an API key | everything - the break-glass login for when Zitadel is down, and for making the keys anew after valkey-state lost them |
 | Prometheus (user `metrics`) | its password, directly (Basic) | `/metrics` only |
 
-`admin`, `cluster` and `metrics` are htpasswd users (hashes in `secret/zot`). zot refuses the
-first two's
-passwords at the token endpoint once GitHub's tokens are on - tested 2026-10-28. The password
-only creates API keys ("Making an API key"). Keys live in Valkey and survive restarts; if
-valkey-state's data is lost, they are gone and must be made again.
+`admin`, `cluster` and `metrics` are htpasswd users (hashes in `secret/zot`). zot refuses the first
+two's passwords at the token endpoint once GitHub's tokens are on - tested 2026-10-28. The password
+only creates API keys ("Making an API key for `cluster` or `admin`"). Keys live in Valkey and
+survive restarts; if valkey-state's data is lost, they are gone and must be made again.
 
-## Mirror
+### Mirror
 
 zot fetches from the six registries on demand, under a prefix per registry:
 `registry.d3strukt0r.dev/docker.io/library/busybox` is `docker.io/library/busybox`. The nodes are
@@ -127,7 +118,7 @@ With DNS working a pull through zot is unchanged (0.9 s). The cost: a single fai
 request makes zot answer 404 at once, so containerd pulls that image from the origin instead of
 waiting for zot's retry.
 
-## Secrets
+### Secrets
 
 | OpenBao | Fields | 1Password |
 |---|---|---|
@@ -135,6 +126,22 @@ waiting for zot's retry.
 | `secret/zot-s3` | `access-key`, `secret-key` | [`Hetzner \| S3 \| prod zot`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=iiiac6kigz57va4kxpfk2c2tc4&h=my.1password.com) |
 | `secret/valkey-apps/zot` | `password` | [`Valkey \| Prod \| zot`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=233swwvse6eihstd2sxh222xsu&h=my.1password.com) |
 | `secret/zot-oidc` | `client-secret` | [`Zitadel \| Prod \| zot`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=44rf2knxnk3y4wvjbn5yg7w44i&h=my.1password.com) |
+
+## Decisions
+
+- [0022](../../../docs/adr/0022-images-on-docker-hub.md) Publishing our own images: Docker Hub
+  until zot is known to handle the load
+- [0040](../../../docs/adr/0040-image-pulls-spegel-zot.md) Image pulls without rate limits or
+  registry outages: Spegel between nodes, then zot's mirror
+- [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider
+  is down: Zitadel daily, a local break-glass login per system
+
+### Why zot
+
+One Go program with logins, per-repository rights, a mirror of several registries and its own
+garbage collection, no database. Distribution (`registry:2`) has no real login model, needs one
+instance per mirrored registry and collects garbage only offline; Harbor needs about ten
+containers, PostgreSQL and Redis - too much for four small nodes (research 2026-10-28).
 
 ## Runbooks
 
@@ -176,7 +183,16 @@ aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.
 aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3api copy-object --bucket d3strukt0r-prod-zot --key <key> --copy-source 'd3strukt0r-prod-zot/<key>?versionId=<id>'
 ```
 
-## Checking it
+### After valkey-state lost its data
+
+When valkey-state's volume was lost or came back from an older state, restart zot once
+valkey-state runs again ("Deduplication and garbage collection" under "Design"):
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n zot rollout restart deploy/zot
+```
+
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n zot get pods,externalsecrets,ingress

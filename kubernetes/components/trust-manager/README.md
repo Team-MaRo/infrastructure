@@ -1,12 +1,16 @@
 # trust-manager
 
+## Purpose
+
 Puts the databases' CA certificates into the namespaces of the apps that verify them
 (`kubernetes/clusters/prod/trust-manager.yaml`, the chart pinned there, values and manifests in
 this directory, namespace `trust-manager`). From the cert-manager project; it needs cert-manager
 for its webhook's certificate. How the cluster's manifests fit together is in
 [`kubernetes/README.md`](../../README.md).
 
-## Why
+## Context
+
+### Why
 
 Apps connect to the shared PostgreSQL and MariaDB with TLS and verify the server's certificate
 (`verify-full`), so each needs the operator's CA certificate - and a pod can only mount what is in
@@ -52,18 +56,28 @@ updated when the CA rotates, instead of a copy per app.
 - **Memory** above the LimitRange's default request, by the cluster's rule
   ([`../kyverno/README.md`](../kyverno/README.md#default-resources)); the value and its
   measurement are in [`values.yaml`](values.yaml).
+
+## Decisions
+
+- [0050](../../../docs/adr/0050-database-tls-trust-manager.md) Verifying shared services'
+  certificates: full verification, CAs distributed by trust-manager
+
+## Risks
+
 - **Watch**: `Bundle` (`trust.cert-manager.io/v1alpha1`) is the current API; a later release will
   replace it with `ClusterBundle` (renamed fields, migration by the controller) - read the release
   notes before an upgrade. trust-manager#1119 reports v0.25.0 still listing Secrets in
   `cert-manager` with a different trust namespace; if its log shows that, pin v0.24.0.
 
-## Giving an app a CA
+## Runbooks
 
-1. The label on its `namespace.yaml` (table above).
+### Giving an app a CA
+
+1. The label on its `namespace.yaml` (the table under "Design").
 2. A volume from the ConfigMap - `configMap: {name: postgres-ca}` (or `mariadb-ca`) - mounted as a
    directory, and the client pointed at `<mountPath>/ca.crt`.
 
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin get bundles.trust.cert-manager.io

@@ -1,5 +1,7 @@
 # Tempo
 
+## Purpose
+
 Trace storage for the cluster (`kubernetes/clusters/prod/tempo.yaml`, the `tempo` chart of
 grafana-community pinned there, values in this directory, namespace `tempo`). Spans arrive over
 OTLP from Alloy, which receives them on every node (`components/alloy`); Grafana reads them
@@ -81,7 +83,9 @@ is in [`kubernetes/README.md`](../../README.md).
 - Restricted Pod Security as the chart ships it plus seccomp, no capabilities, read-only root.
   Usage reports to Grafana are off.
 
-## Alerts
+## Runtime
+
+### Alerts
 
 `rules.yaml`, all warnings:
 
@@ -93,10 +97,22 @@ is in [`kubernetes/README.md`](../../README.md).
   never reach the bucket.
 - **`TempoRemoteWriteFailing`**: the metrics generator's samples refused by Prometheus (its
   NetworkPolicy, or remote write switched off).
-- **`TempoSpanMetricsLimited`**: the metrics generator reached its 5000 series; find the span
-  names that multiply (above), fix the sender, or raise the cap if they are legitimate.
+- **`TempoSpanMetricsLimited`**: the metrics generator reached its 5000 series; find the span names
+  that multiply ("The metrics generator is on" under "Design"), fix the sender, or raise the cap if
+  they are legitimate.
 
-## Checking it
+## Decisions
+
+- [0047](../../../docs/adr/0047-object-storage-buckets.md) S3 keys valid for every bucket: one
+  bucket per purpose, each key confined by bucket policy
+- [0054](../../../docs/adr/0054-monitoring-stack.md) Metrics, logs and traces on a small cluster:
+  the Prometheus and Grafana stack, single binaries on Object Storage
+- [0057](../../../docs/adr/0057-no-personal-data-in-telemetry.md) Personal data in logs and
+  traces: redacted before storage
+
+## Runbooks
+
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n tempo get pods,externalsecrets

@@ -1,19 +1,11 @@
 # valkey-cache
 
+## Purpose
+
 The cluster's shared cache (`kubernetes/clusters/prod/valkey-cache.yaml`, plain manifests here,
-namespace `valkey-cache`), reached as `valkey-cache.valkey-cache.svc:6379`. Today it holds the
-WordPress sites' object cache (`charts/wordpress`, value `objectCache.database`). Valkey is the
+namespace `valkey-cache`), reached as `valkey-cache.valkey-cache.svc:6379`. On 2026-12-01 it holds
+the WordPress sites' object cache (`charts/wordpress`, value `objectCache.database`). Valkey is the
 Linux Foundation's fork of Redis (BSD); every Redis client speaks to it.
-
-## What runs
-
-One pod (`deployment.yaml`):
-
-| Container | Image | Does |
-|---|---|---|
-| `valkey` | `valkey/valkey:9.1` | the cache, configured by `valkey.conf`; its users from the aclfile `acl-sync` builds from the Secret `users` and each app's Secret `db-<n>` |
-| `exporter` | `oliver006/redis_exporter:latest` | Valkey's figures for Prometheus on port 9121 (`pod-monitor.yaml`), logged in as the user `exporter` |
-| `acl-sync` | `valkey/valkey:9.1` | builds Valkey's aclfile from the users Secrets, every line checked, and loads it again when they change ([`../../shared/valkey-acl-sync/README.md`](../../shared/valkey-acl-sync/README.md)); its initContainer `acl-sync-init` writes the first one |
 
 ## Design
 
@@ -83,7 +75,17 @@ One pod (`deployment.yaml`):
   (0.12.0) leaves the default user open and probes without logging in. A few plain manifests are
   less to check.
 
-## Databases
+### What runs
+
+One pod (`deployment.yaml`):
+
+| Container | Image | Does |
+|---|---|---|
+| `valkey` | `valkey/valkey:9.1` | the cache, configured by `valkey.conf`; its users from the aclfile `acl-sync` builds from the Secret `users` and each app's Secret `db-<n>` |
+| `exporter` | `oliver006/redis_exporter:latest` | Valkey's figures for Prometheus on port 9121 (`pod-monitor.yaml`), logged in as the user `exporter` |
+| `acl-sync` | `valkey/valkey:9.1` | builds Valkey's aclfile from the users Secrets, every line checked, and loads it again when they change ([`../../shared/valkey-acl-sync/README.md`](../../shared/valkey-acl-sync/README.md)); its initContainer `acl-sync-init` writes the first one |
+
+### Databases
 
 | Database | Taken by |
 |---|---|
@@ -96,18 +98,29 @@ Valkey has 16 databases by default (`databases` in `valkey.conf` raises it; the 
 `db-1` to `db-15`). Which are taken right now:
 `kubectl --context d3strukt0r-prod-admin -n valkey-cache get secrets -o name | grep /db-`.
 
-## Secrets
+### Secrets
 
 | OpenBao | Fields | From |
 |---|---|---|
 | `secret/valkey-cache` | `exporter-password` (20 characters) | 1Password [`Valkey | Prod | valkey-cache`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2jjgal65ruf7p7vagp2aijynbq&h=my.1password.com) |
 | `secret/valkey-apps/<app>` | `password` (20 characters) | 1Password `Valkey | Prod | <app>`, named in the app's own README |
 
+## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each tool's
+  own update mechanism instead of hand-bumped pins
+- [0016](../../../docs/adr/0016-central-shared-databases.md) Backing services on a small cluster:
+  shared, tenant-capable instances instead of one per app
+- [0020](../../../docs/adr/0020-valkey-cache-and-state.md) Cache and fast state: two shared Valkey
+  instances instead of Redis or one instance
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+
 ## Runbooks
 
 ### Adding an app
 
-1. A free database number from the table above.
+1. A free database number from the table under "Databases".
 2. Its password, logged in to OpenBao (`bao login -method=oidc -no-print` against
    `BAO_ADDR=https://openbao.d3strukt0r.dev`):
    ```shell
@@ -124,7 +137,7 @@ Valkey has 16 databases by default (`databases` in `valkey.conf` raises it; the 
    the label `valkey.d3strukt0r.dev/cache: "true"` on its namespace; and the password in the
    app's own Secret. A WordPress site gets all of it from `objectCache.database`
    (`charts/wordpress/templates/valkey-user.yaml`).
-4. The number into the table above.
+4. The number into the table under "Databases".
 
 ### After a cache outage
 
@@ -158,7 +171,7 @@ Who is connected, as the exporter (`CLIENT LIST` is `@dangerous` for the apps):
 kubectl --context d3strukt0r-prod-admin -n valkey-cache exec -it deploy/valkey-cache -c valkey -- valkey-cli --user exporter --askpass CLIENT LIST
 ```
 
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n valkey-cache get pods,externalsecrets

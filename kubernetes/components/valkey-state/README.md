@@ -1,51 +1,39 @@
 # valkey-state
 
+## Purpose
+
 The cluster's shared state (`kubernetes/clusters/prod/valkey-state.yaml`, plain manifests here,
 namespace `valkey-state`), reached as `valkey-state.valkey-state.svc:6379`: sessions, locks, rate
 limits and logins of the apps that keep them in Valkey. Its sibling
 [`valkey-cache`](../valkey-cache/README.md) holds what may be lost; this one holds what must not.
 Valkey is the Linux Foundation's fork of Redis (BSD); every Redis client speaks to it.
 
-## What runs
-
-One pod (`statefulset.yaml`, `valkey-state-0`) with a 10 GiB Hetzner Volume:
-
-| Container | Image | Does |
-|---|---|---|
-| `valkey` | `valkey/valkey:9.1` | the state, configured by `valkey.conf`; its users from the aclfile `acl-sync` builds from the Secret `users` and each app's Secret `db-<n>` |
-| `exporter` | `oliver006/redis_exporter:latest` | Valkey's figures for Prometheus on port 9121 (`pod-monitor.yaml`), logged in as the user `exporter` |
-| `acl-sync` | `valkey/valkey:9.1` | builds Valkey's aclfile from the users Secrets, every line checked, and loads it again when they change ([`../../shared/valkey-acl-sync/README.md`](../../shared/valkey-acl-sync/README.md)); its initContainer `acl-sync-init` writes the first one |
-
 ## Design
 
-Everything valkey-cache's README says about **a database per app enforced by ACL**, **the
-default user off**, **each app bringing its own user**, **users applied while it runs, and never
-able to stop it** (`acl-sync`; a refused line raises `ValkeyStateUsersBroken`), **Reloader
-restarting it only for the Secret `users`**,
-**labelled namespaces only**, **TCP probes**, **pinned images** and **restricted Pod Security**
-holds here as well, with `valkey-state` for `valkey-cache` and the namespace label
-`valkey.d3strukt0r.dev/state: "true"`. What differs:
+Everything valkey-cache's README says about **a database per app enforced by ACL**, **the default
+user off**, **each app bringing its own user**, **users applied while it runs, and never able to
+stop it** (`acl-sync`; a refused line raises `ValkeyStateUsersBroken`), **Reloader restarting it
+only for the Secret `users`**, **labelled namespaces only**, **probes on the port only**, **the 9.1
+line, kept current by Keel** and **restricted Pod Security** holds here as well, with `valkey-state`
+for `valkey-cache` and the namespace label `valkey.d3strukt0r.dev/state: "true"`. What differs:
 
 - **Every write is on disk before Valkey confirms it**: the append-only file with
   `appendfsync always`, no RDB snapshots (`save ""`). A crash or a killed pod loses nothing it
   confirmed - `everysec` could lose the last second, and with it a lock a second process would
   then take while the first still works.
-- **Nothing is evicted** (`maxmemory` and `noeviction` in [`valkey.conf`](valkey.conf)): when
-  it is full, writes fail for every
-  app, hence `ValkeyStateMemoryHigh` at 80 %. Every key an app writes should carry a TTL.
+- **Nothing is evicted** (`maxmemory` and `noeviction` in [`valkey.conf`](valkey.conf)): when it is
+  full, writes fail for every app, hence `ValkeyStateMemoryHigh` at 80 %. Every key an app writes
+  should carry a TTL.
 - **Memory** ([`statefulset.yaml`](statefulset.yaml), the measurement next to it): Valkey's
   limit holds `maxmemory` plus the fork that rewrites the append-only file - sized from
   `maxmemory`, not from use, and written out although it equals the namespace's defaults, so it
   stays tied to `maxmemory`. `maxmemory` itself comes from measured real use
   (the derivation in [`kustomization.yaml`](kustomization.yaml), the value in
   [`valkey.conf`](valkey.conf)). The exporter is on the defaults.
-- **One instance on a volume, no replica or Sentinel.** Replication is asynchronous, so a
-  failover could lose locks again; a single instance whose writes are on its volume is the safe
-  form. A lost node costs about 6 minutes until the volume is detached and attached elsewhere
-  ("A node is lost"). `stateful-core` priority: evicted last (`components/priority-classes`).
-- **No backup.** What it holds can be recreated: sessions mean logging in again, locks expire,
-  zot's API keys are made again ("zot lost its keys"). Hetzner keeps no backups of volumes;
-  the volume is `Retain` (`components/hcloud-csi`).
+- **One instance on a volume, no replica or Sentinel.** Replication is asynchronous, so a failover
+  could lose locks again; a single instance whose writes are on its volume is the safe form. A lost
+  node costs about 6 minutes until the volume is detached and attached elsewhere ("A node is lost"
+  under "Runbooks"). `stateful-core` priority: evicted last (`components/priority-classes`).
 - **A StatefulSet** for the volume (`volumeClaimTemplates`, PVC `data-valkey-state-0`), with
   `fsGroup: 999` so the image's user can write to it. Its Application has **no finalizer**:
   deleting the file must not take the data along.
@@ -70,7 +58,17 @@ Reads are not affected. Should an app with many fast, session-heavy requests eve
 way out is a split: sessions here with `everysec`, locks in a Valkey without a volume that only
 reports ready after the longest lock TTL of every app.
 
-## Databases
+### What runs
+
+One pod (`statefulset.yaml`, `valkey-state-0`) with a 10 GiB Hetzner Volume:
+
+| Container | Image | Does |
+|---|---|---|
+| `valkey` | `valkey/valkey:9.1` | the state, configured by `valkey.conf`; its users from the aclfile `acl-sync` builds from the Secret `users` and each app's Secret `db-<n>` |
+| `exporter` | `oliver006/redis_exporter:latest` | Valkey's figures for Prometheus on port 9121 (`pod-monitor.yaml`), logged in as the user `exporter` |
+| `acl-sync` | `valkey/valkey:9.1` | builds Valkey's aclfile from the users Secrets, every line checked, and loads it again when they change ([`../../shared/valkey-acl-sync/README.md`](../../shared/valkey-acl-sync/README.md)); its initContainer `acl-sync-init` writes the first one |
+
+### Databases
 
 The same number per app as in valkey-cache, so an app has one number for both:
 
@@ -83,20 +81,37 @@ The same number per app as in valkey-cache, so an app has one number for both:
 Which are taken right now:
 `kubectl --context d3strukt0r-prod-admin -n valkey-state get secrets -o name | grep /db-`.
 
-## Secrets
+### Secrets
 
 | OpenBao | Fields | From |
 |---|---|---|
 | `secret/valkey-state` | `exporter-password` (20 characters) | 1Password [`Valkey \| Prod \| valkey-state`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=scdbf2irlstgsxy4apbn4ggati&h=my.1password.com) |
 | `secret/valkey-apps/<app>` | `password` (20 characters) | 1Password `Valkey \| Prod \| <app>`, the same as for valkey-cache |
 
+## Decisions
+
+- [0016](../../../docs/adr/0016-central-shared-databases.md) Backing services on a small cluster:
+  shared, tenant-capable instances instead of one per app
+- [0020](../../../docs/adr/0020-valkey-cache-and-state.md) Cache and fast state: two shared Valkey
+  instances instead of Redis or one instance
+- [0041](../../../docs/adr/0041-priority-class-stateful-core.md) Protecting shared data services
+  under memory pressure: a priority class without preemption
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+
+## Risks
+
+- **No backup.** What it holds can be recreated: sessions mean logging in again, locks expire, zot's
+  API keys are made again ("zot lost its keys" under "Runbooks"). Hetzner keeps no backups of
+  volumes; the volume is `Retain` (`components/hcloud-csi`).
+
 ## Runbooks
 
 ### Adding an app
 
-As in valkey-cache's "Adding an app", with these differences: the ExternalSecret `db-<n>` goes
-to `namespace: valkey-state`, the namespace label is `valkey.d3strukt0r.dev/state: "true"`, the
-number is the app's number in valkey-cache if it has one, and it goes into the table above. An
+As in valkey-cache's "Adding an app", with these differences: the ExternalSecret `db-<n>` goes to
+`namespace: valkey-state`, the namespace label is `valkey.d3strukt0r.dev/state: "true"`, the number
+is the app's number in valkey-cache if it has one, and it goes into the table under "Databases". An
 app in both instances uses one password (`secret/valkey-apps/<app>`).
 
 ### A node is lost
@@ -144,7 +159,7 @@ kubectl --context d3strukt0r-prod-admin -n valkey-state exec -it valkey-state-0 
 kubectl --context d3strukt0r-prod-admin -n valkey-state exec -it valkey-state-0 -c valkey -- valkey-cli --user exporter --askpass CLIENT LIST
 ```
 
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n valkey-state get pods,pvc,externalsecrets

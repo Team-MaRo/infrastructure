@@ -1,6 +1,6 @@
 # Traefik
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Traffic enters through Traefik, which k3s ships. Traefik is k3s's own - k3s installs and
 upgrades it from its bundled chart - and is configured only through the `HelmChartConfig` in
@@ -14,40 +14,38 @@ and 443 itself, IPv4 and IPv6. `prod.d3strukt0r.dev` has an A and an AAAA record
 node; a service on the cluster gets a CNAME to it and an `Ingress` (class `traefik`, the
 default).
 
-## The image
+## Design
+
+### The image
 
 k3s's image (`rancher/mirrored-library-traefik`), with the tag set in
 [`helmchartconfig.yaml`](helmchartconfig.yaml) above the one k3s bundles (both versions in the
 comment there): raised on 2026-11-16 for six high-severity fixes (ForwardAuth's NTLM identity
 leaks - our Zitadel gate is a ForwardAuth -, the `/..;x/` path bypass, the Compress middleware's
-memory exhaustion) that the k3s release of that day did not ship yet.
-On each k3s upgrade compare its tag
-(`kubectl --context d3strukt0r-prod-admin -n kube-system get helmchart traefik -o jsonpath='{.spec.valuesContent}'`)
-and remove the override once k3s's is at least as new; until then it also holds back k3s's.
-Every Traefik version change also moves the Yaegi pin of the plugin tests to the version in that
-Traefik's `go.mod` (`.githooks/test-upload-scan`, `.github/workflows/upload-scan.yml`,
-`compare/run.sh`; "Upload scan").
+memory exhaustion) that the k3s release of that day did not ship yet. The override goes once
+k3s's is at least as new; until then it also holds back k3s's ("Checking the image override"
+under "Runbooks"). Every Traefik version change also moves the Yaegi pin of the plugin tests to
+the version in that Traefik's `go.mod` (`.githooks/test-upload-scan`,
+`.github/workflows/upload-scan.yml`, `compare/run.sh`; "Testing the upload scan" under
+"Runbooks").
 
-## Why the host network
+### Why the host network
 
 **Why the host network**: the cluster is single-stack IPv4, and k3s's servicelb only
 rewrites IPv4 packets to a pod (iptables DNAT; a pod without an IPv6 address has nothing to
 rewrite IPv6 to). On the host network Traefik accepts IPv6 directly and talks to the pods
 over the IPv4 pod network, reaching pods on other nodes through the WireGuard tunnels. Its
 Service is `ClusterIP` (`service.spec.type` in this chart, not `service.type`), so servicelb
-no longer claims 80/443. Pods themselves still cannot reach IPv6-only destinations; if that
-is ever needed, a forward proxy on the host network is the targeted fix, dual-stack (a
-rebuild) the complete one.
+no longer claims 80/443.
 
-## How it is set up
+### How it is set up
 
-- **Ingress nodes are the ones labelled `node-role.kubernetes.io/ingress=true`**
-  (`k3s_node_labels`, today the three servers; the worker `prod-04` has none). **That label,
-  the DNS map `local.prod_nodes` in `tofu/cloudflare` and later a load balancer's targets must
-  list the same nodes** - a node in
-  DNS without Traefik answers nothing. A workload-only node gets no label: no Traefik, not
-  internet-facing. There is no standard ratio; keep at least two or three for redundancy and
-  size them by traffic, not by node count.
+- **Ingress nodes are the ones labelled `node-role.kubernetes.io/ingress=true`** (`k3s_node_labels`,
+  on 2026-12-01 the three servers; the worker `prod-04` has none). **That label, the DNS map
+  `local.prod_nodes` in `tofu/cloudflare` and later a load balancer's targets must list the same
+  nodes** - a node in DNS without Traefik answers nothing. A workload-only node gets no label: no
+  Traefik, not internet-facing. There is no standard ratio; keep at least two or three for
+  redundancy and size them by traffic, not by node count.
 - **Ports below 1024 without root**: Traefik runs as UID 65532 without capabilities;
   `net.ipv4.ip_unprivileged_port_start = 80` on the nodes (`k3s_sysctls`) lets it bind 80 and
   443. Its other entrypoints, metrics `:9100` and `:8080`, also open on the host but are closed by
@@ -114,16 +112,9 @@ rebuild) the complete one.
   k3s's values copy the address from Traefik's Service (`publishedService`), which as
   `ClusterIP` has none, and Argo CD counts an Ingress without an address as Progressing - the
   first Ingresses (Zitadel's) blocked their sync that way.
-- **Updates replace one node at a time** (`maxUnavailable: 1`, `maxSurge: 0`): two Traefiks
-  cannot hold the same host port. That node's share of requests fails for the seconds in
-  between, as during a kured reboot - DNS keeps pointing at it. About every second start logs
-  81 errors `middleware "<namespace>_cloudflare-only@kubernetescrd" does not exist` within its
-  first second, then never again: the Ingress provider delivers its routes before the CRD
-  provider delivers the Middlewares they name, and Traefik leaves those routes out until it
-  does (23 of 42 starts in 30 days, 2026-11-10). Harmless beyond that second of 404s.
 - **Plugins only in local mode**: the source in a volume, not downloaded at start - a failed
-  download would break every route that uses its middleware. The one today is our upload scan
-  ("Upload scan").
+  download would break every route that uses its middleware. The one on 2026-12-01 is our upload
+  scan ("Upload scan").
 - **A Hetzner Load Balancer fits on top without changing Traefik**: targets by label over the
   private network, TCP 80 and 443 passed through (TLS stays at Traefik), health checks, PROXY
   protocol for client IPs, and one address (IPv4 and IPv6) in DNS instead of one per node. The
@@ -131,7 +122,7 @@ rebuild) the complete one.
   the balancer (`proxyProtocol.trustedIPs` on the entry points), Traefik takes the original
   address as the client again, so `cloudflare-only` works unchanged.
 
-## Upload scan
+### Upload scan
 
 Every uploaded file is to be handed to the shared clamd before the app gets it
 ([`clamav/README.md`](../clamav/README.md)), so nobody can upload malware to any app on the
@@ -194,8 +185,7 @@ scan's memory is sized by the first one Traefik builds.
   passwords to clamd (2026-11-10). Other `text/plain` bodies are scanned - a small text file
   uploaded on its own is a file. A request with any `Content-Disposition` header is scanned
   whatever its type (WordPress' raw media upload needs that header). Nothing is excluded by host
-  or path today (`exclude` in the Middleware: a host, or a host with an exact path). Base64
-  inside small JSON stays unscannable (accepted).
+  or path on 2026-12-01 (`exclude` in the Middleware: a host, or a host with an exact path).
 - **Memory**: a body is read in pieces of up to 1 MiB, the first one starting at 64 KiB and
   doubled each time it is full - 128 KiB, 256 KiB, 512 KiB, 1 MiB, copying what it holds (at most
   960 KiB per body) - so a body with a known length up to 1 MiB stays one piece and is never
@@ -339,7 +329,7 @@ scan's memory is sized by the first one Traefik builds.
   post saved in the block editor) too, since its type is the client's word and an upload
   labelled JSON must not pass whenever clamd is busy. Report mode (`mode: report`, the plugin's
   default) lets every request pass, also when looking at the read body or scanning it fails, and
-  only logs - "Switching back to report mode" below.
+  only logs - "Switching back to report mode" under "Runbooks".
 - **The log**: one JSON line per upload in Traefik's log - the mode (`upload_scan`), host, path
   without query, number of parts clamd answered, size, verdict (`clean`, `infected` with the
   signature, `limits-exceeded` for a file beyond ClamAV's own limits - `AlertExceedsMax`, not
@@ -378,6 +368,79 @@ scan's memory is sized by the first one Traefik builds.
   then into the chain - a chain naming a middleware its namespace does not have yet switches the
   route off. Likewise a setting only new code knows goes in after every Traefik runs that code
   (`mode: block` came with its code in one push, accepted while only the dashboard used the scan).
+
+## Runtime
+
+- **Updates replace one node at a time** (`maxUnavailable: 1`, `maxSurge: 0`): two Traefiks
+  cannot hold the same host port. That node's share of requests fails for the seconds in
+  between, as during a kured reboot - DNS keeps pointing at it. About every second start logs
+  81 errors `middleware "<namespace>_cloudflare-only@kubernetescrd" does not exist` within its
+  first second, then never again: the Ingress provider delivers its routes before the CRD
+  provider delivers the Middlewares they name, and Traefik leaves those routes out until it
+  does (23 of 42 starts in 30 days, 2026-11-10). Harmless beyond that second of 404s.
+
+## Decisions
+
+- [0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md) Protecting proxied sites that
+  are not all ours: one fail-closed Traefik chain (Cloudflare only, rate limit, upload scan)
+- [0032](../../../docs/adr/0032-gateway-api.md) Routing after Ingress was frozen: Gateway API with
+  ListenerSet (proposed)
+- [0034](../../../docs/adr/0034-k3s-bundled-traefik-coredns.md) Ingress controller and cluster DNS:
+  k3s's bundled ones, changed only through overlays
+- [0036](../../../docs/adr/0036-ipv4-only-cluster.md) IPv6 on a k3s cluster in a Hetzner private
+  network: single-stack IPv4, IPv6 accepted at Traefik
+- [0042](../../../docs/adr/0042-ingress-on-host-network.md) Getting IPv4 and IPv6 traffic to
+  Traefik: host network on ingress nodes, DNS across them
+- [0046](../../../docs/adr/0046-coraza-waf.md) Inspecting requests without depending on Cloudflare:
+  Coraza with the Core Rule Set, report-only first (proposed)
+- [0077](../../../docs/adr/0077-mail-ports-via-traefik.md) Mail traffic with the client's real
+  address: Traefik TCP entry points with PROXY protocol
+
+**HTTP is redirected to HTTPS in Traefik, not in Cloudflare** (decided 2026-10-07, not built on
+2026-11-30). On 2026-11-30 Cloudflare's zone setting `always_use_https` redirects in most zones;
+where it is off, a plain HTTP request reaches Traefik, which answers without redirecting. The
+cluster is meant to depend on Cloudflare for no more than DNS and its proxy (the admin,
+2026-11-30), and there must be no redirect loops. Steps 2-5 run back to back:
+
+1. No zone on SSL mode `flexible`: there Cloudflare talks plain HTTP to the origin even for HTTPS
+   visitors, so a redirect at Traefik would loop (`tofu output ssl_modes` in `tofu/cloudflare`).
+2. `always_use_https = "off"` in `tofu/cloudflare`.
+3. Check with plain `http://` requests that they reach Traefik.
+4. The redirect on the `web` entry point to `websecure`.
+5. Check: a 301 to the same host and path, and no loops.
+
+HTTPS is then enforced by the cluster itself, for proxied and DNS-only names alike, and port 80
+needs nothing else, since certificates come over DNS-01. Names served by Cloudflare Workers or
+GitHub Pages never reach Traefik; their upgrade stays with the Worker or GitHub, per zone. The
+price: it waits on Cloudflare's scanner leaving `flexible`, whose timing is not documented.
+Rejected: **keeping Cloudflare's `always_use_https`** - it works without a change, also with
+`flexible` zones, but it is gone with the proxy, and names that are not proxied get no redirect.
+
+## Risks
+
+- Unlike Traefik on the host network, pods cannot reach IPv6-only destinations; if that is ever
+  needed, a forward proxy on the host network is the targeted fix, dual-stack (a rebuild) the
+  complete one.
+- The upload scan: base64 inside small JSON stays unscannable (accepted).
+
+## Runbooks
+
+### Checking it
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n kube-system get ds traefik -o wide
+kubectl --context d3strukt0r-prod-admin get nodes                   # ROLES shows ingress
+```
+
+### Checking the image override
+
+On each k3s upgrade compare its tag and remove the override once k3s's is at least as new:
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n kube-system get helmchart traefik -o jsonpath='{.spec.valuesContent}'
+```
+
+### Testing the upload scan
 
 The verdicts in Grafana → Explore → Loki:
 
@@ -485,9 +548,9 @@ sum by (verdict, ambiguous, refused) (count_over_time({namespace="kube-system", 
 - `ambiguous` set (whatever the verdict) - bodies browsers do not send: a client of an unusual
   kind, or someone probing the scan.
 - `skipped:busy` - the Traefiks' memory or clamd slots are taken: many large uploads at once, or
-  slow senders holding memory ("Memory" above).
-- `skipped:too-many` - one address over its limits ("Per address" above); one network sending a
-  lot.
+  slow senders holding memory ("Memory" in "Upload scan" under "Design").
+- `skipped:too-many` - one address over its limits ("Per address" in "Upload scan" under "Design");
+  one network sending a lot.
 - `error`, `incomplete`, `skipped:time`, `limits-exceeded` of `MaxScanTime` - clamd is down or
   slow (`ClamavDown`, its memory and CPU in Grafana).
 - `skipped:too-large` (413), `limits-exceeded` of another limit (422) - files beyond what is
@@ -495,32 +558,3 @@ sum by (verdict, ambiguous, refused) (count_over_time({namespace="kube-system", 
   needs such files gets its host or path on `exclude`, or the limit raised.
 
 When it is the scan itself and cannot be fixed quickly, switch back to report mode (above).
-
-## Decisions
-
-**HTTP is redirected to HTTPS in Traefik, not in Cloudflare** (decided 2026-10-07, not built on
-2026-11-30). On 2026-11-30 Cloudflare's zone setting `always_use_https` redirects in most zones;
-where it is off, a plain HTTP request reaches Traefik, which answers without redirecting. The
-cluster is meant to depend on Cloudflare for no more than DNS and its proxy (the admin,
-2026-11-30), and there must be no redirect loops. Steps 2-5 run back to back:
-
-1. No zone on SSL mode `flexible`: there Cloudflare talks plain HTTP to the origin even for HTTPS
-   visitors, so a redirect at Traefik would loop (`tofu output ssl_modes` in `tofu/cloudflare`).
-2. `always_use_https = "off"` in `tofu/cloudflare`.
-3. Check with plain `http://` requests that they reach Traefik.
-4. The redirect on the `web` entry point to `websecure`.
-5. Check: a 301 to the same host and path, and no loops.
-
-HTTPS is then enforced by the cluster itself, for proxied and DNS-only names alike, and port 80
-needs nothing else, since certificates come over DNS-01. Names served by Cloudflare Workers or
-GitHub Pages never reach Traefik; their upgrade stays with the Worker or GitHub, per zone. The
-price: it waits on Cloudflare's scanner leaving `flexible`, whose timing is not documented.
-Rejected: **keeping Cloudflare's `always_use_https`** - it works without a change, also with
-`flexible` zones, but it is gone with the proxy, and names that are not proxied get no redirect.
-
-## Checking it
-
-```shell
-kubectl --context d3strukt0r-prod-admin -n kube-system get ds traefik -o wide
-kubectl --context d3strukt0r-prod-admin get nodes                   # ROLES shows ingress
-```

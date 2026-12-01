@@ -1,6 +1,6 @@
 # Spegel
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Spegel lets a node fetch image layers from the other nodes instead of from zot or the internet:
 a DaemonSet that reads each node's containerd content store and answers registry requests for
@@ -10,7 +10,9 @@ is public) with a patch range in `targetRevision` of
 [`spegel.yaml`](../../clusters/prod/spegel.yaml); values here in `values.yaml`. Since 2026-11-19, replacing k3s's built-in Spegel, which froze floating tags
 (`ansible/roles/k3s/README.md`, "Pulling through zot").
 
-## How a pull goes
+## Design
+
+### How a pull goes
 
 containerd tries each mirror endpoint in turn and moves on at a refused connection, a 404 or any
 other error. For the six registries Kyverno allows (our own: below), `registries.yaml`
@@ -36,18 +38,13 @@ The address is the node's private IP on NodePort 30020, the only way the chart e
 registry (no hostPort), as Spegel does itself; `localhost` NodePorts are a legacy iptables-only
 feature of kube-proxy. The public firewall does not open 30020.
 
-## Our own images
+### Our own images
 
 `registry.d3strukt0r.dev` takes part too: its mirror in `registries.yaml` lists only Spegel, and
 k3s adds zot itself last. Tags come from zot as for every registry; while zot is down, a node
 still gets a layer by digest from a neighbour, but cannot resolve a tag it has not got.
 
-**Spegel asks for no login.** It serves whatever a node's containerd holds to anyone who reaches
-it, so any pod in the cluster can read our images by digest at `<node IP>:30020` without zot's
-credentials (it needs the digest, it cannot list images). Accepted while our images hold no
-secrets; an image that does must not run on the cluster, or this needs a NetworkPolicy first.
-
-## Tags never
+### Tags never
 
 **Every tag reference gets a 404** (`registryFilters: [":[^/]+$"]`), so tags always come from zot
 and a floating tag always resolves to the image it points to now. `resolveTags: false` alone does
@@ -57,7 +54,7 @@ any lookup and is matched against `<registry>/<repository>[:<tag>]` - the digest
 of that string (`pkg/oci/filter.go`), so `:[^/]+$` catches exactly the requests by tag, while
 manifests and layers by digest pass. `resolveTags: false` stays set so the intent is visible.
 
-## Values that differ from the chart
+### Values that differ from the chart
 
 | Value | Why |
 |---|---|
@@ -71,7 +68,7 @@ Memory (`resources` in [`values.yaml`](values.yaml), the derivation beside it;
 [sizing rule](../kyverno/README.md#default-resources)): the limit is the chart's own, which
 Spegel's `GOMEMLIMIT` follows.
 
-## What it needs
+### What it needs
 
 - **Root and host paths** (containerd's socket and content store): the namespace is on
   `k3s_psa_exempt_namespaces` (`ansible/roles/k3s/defaults/main.yml`).
@@ -80,7 +77,32 @@ Spegel's `GOMEMLIMIT` follows.
 - **The finalizer** on its Application: nothing it holds matters - removed, containerd finds the
   endpoint refused and pulls from zot.
 
-## Order for a fresh cluster or a removal
+## Decisions
+
+- [0040](../../../docs/adr/0040-image-pulls-spegel-zot.md) Image pulls without rate limits or
+  registry outages: Spegel between nodes, then zot's mirror
+- [0064](../../../docs/adr/0064-adopting-a-tool.md) Trusting a tool with unattended failure paths:
+  read its open bugs, then prove it in a throwaway app
+
+## Risks
+
+**Spegel asks for no login.** It serves whatever a node's containerd holds to anyone who reaches
+it, so any pod in the cluster can read our images by digest at `<node IP>:30020` without zot's
+credentials (it needs the digest, it cannot list images). Accepted while our images hold no
+secrets; an image that does must not run on the cluster, or this needs a NetworkPolicy first.
+
+### Open bugs
+
+- **#1568** - Spegel exits when its first peer does not answer within 30 s; the DaemonSet restarts
+  it, and meanwhile pulls go to zot.
+- **#735** - a pull by digest is answered regardless of the repository named; harmless, the
+  content is verified by its digest.
+- **#1530** - registry filters do not limit what a node advertises to its peers, only what it
+  answers; harmless here, the filter is about answering.
+
+## Runbooks
+
+### Order for a fresh cluster or a removal
 
 The endpoint and Spegel can come in either order: before Spegel runs, a refused connection sends
 containerd straight to zot. The PSA exemption must be in place first, or the DaemonSet's pods are
@@ -88,7 +110,7 @@ refused - so `prod.yml` runs before Argo CD deploys it. Removing it: delete
 `kubernetes/clusters/prod/spegel.yaml`, then drop `k3s_spegel_url` from the mirrors and `spegel`
 from the exemptions and run `prod.yml`.
 
-## Checking it
+### Checking it
 
 On a node (`ansible prod -b -m shell -a '...'` from `ansible/`):
 
@@ -105,12 +127,3 @@ curl -s -o /dev/null -w '%{http_code}\n' -H 'Accept: application/vnd.oci.image.i
 
 Its metrics (PodMonitor `spegel`, per `node`): `spegel_mirror_requests_total` counts what a node
 asked its peers for and whether one answered.
-
-## Open bugs
-
-- **#1568** - Spegel exits when its first peer does not answer within 30 s; the DaemonSet restarts
-  it, and meanwhile pulls go to zot.
-- **#735** - a pull by digest is answered regardless of the repository named; harmless, the
-  content is verified by its digest.
-- **#1530** - registry filters do not limit what a node advertises to its peers, only what it
-  answers; harmless here, the filter is about answering.

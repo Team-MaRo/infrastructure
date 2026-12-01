@@ -1,6 +1,6 @@
 # RabbitMQ operators
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 The two operators behind the shared RabbitMQ broker, deployed by the Application
 `rabbitmq-operators` (`kubernetes/clusters/prod/rabbitmq-operators.yaml`) into
@@ -39,7 +39,18 @@ The version of each is the release manifest pinned in its `kustomization.yaml`
 - **No Application finalizer**: the app brings 14 CRDs, and deleting a CRD deletes every object of
   its kind - the broker and every app's definitions.
 
-## Upgrading
+## Decisions
+
+- [0019](../../../docs/adr/0019-rabbitmq-shared-broker.md) Background work for our apps: one shared
+  RabbitMQ instead of database or Valkey queues
+- [0024](../../../docs/adr/0024-own-charts-official-images.md) Charts and images: own chart for
+  repeated apps, the project's official images over rebundles
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+
+## Runbooks
+
+### Upgrading
 
 Bump the version in the operator's `kustomization.yaml` after reading its release notes, render
 (`kubectl kustomize kubernetes/components/rabbitmq-operators`) and diff against the current one.

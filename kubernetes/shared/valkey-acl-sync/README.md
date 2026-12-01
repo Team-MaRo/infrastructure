@@ -1,5 +1,7 @@
 # valkey-acl-sync
 
+## Purpose
+
 A Kustomize Component: `acl-sync`, which builds a Valkey's users from its users Secrets and loads
 them while it runs, for both Valkeys
 ([`../../components/valkey-cache/README.md`](../../components/valkey-cache/README.md),
@@ -8,7 +10,9 @@ adds the script (`acl-sync.sh`, as the ConfigMap `valkey-acl-sync`), an initCont
 and two volumes to the Valkey's workload (`sidecar.yaml`, patched onto the kustomization's
 Deployment or StatefulSet).
 
-## Why
+## Design
+
+### Why
 
 The apps bring their own users: each a Secret `db-<n>` with one `user <app> <rules>` line, mounted
 with `users` and all other optional `db-1` to `db-15` as one projected volume. Valkey reads users
@@ -17,7 +21,7 @@ restart, and Reloader's `reloadOnCreate` restarted every annotated app whenever 
 restarted (stakater/Reloader#1089; `components/reloader`). And had Valkey read those files
 itself, one app's broken or glued line would have stopped it from starting, for every app on it.
 
-## How it works
+### How it works
 
 - **Valkey reads only an `aclfile`** in an emptyDir in memory (`/run/valkey-local/users.acl`,
   `aclfile` in `valkey.conf`), never the Secrets' files. `acl-sync` writes it, and **every line
@@ -60,12 +64,14 @@ itself, one app's broken or glued line would have stopped it from starting, for 
   `valkey-server`, `valkey-cli`, `sh`), as the
   image's user 999, read-only root. Its memory is on the namespace's defaults.
 
-## When a line is refused
+## Runtime
 
-The app's user keeps the rules of its last good line until the pod is recreated (a container
-restart keeps the emptyDir); a new app - and in a new pod every app with a refused line - gets
-no user at all and cannot use that Valkey. Valkey and every other app are unaffected, at
-runtime and at every start. A refused `default` line is the exception: see above.
+### When a line is refused
+
+The app's user keeps the rules of its last good line until the pod is recreated (a container restart
+keeps the emptyDir); a new app - and in a new pod every app with a refused line - gets no user at
+all and cannot use that Valkey. Valkey and every other app are unaffected, at runtime and at every
+start. A refused `default` line is the exception: see "How it works" under "Design".
 `acl-sync` logs `acl-sync: failed: user <name> in <file> was refused (<Valkey's error>)` every
 15 seconds while it lasts, as it does for a user defined in two files (only the first counts) and
 for a line with quotes or backslashes (Valkey's own parser takes them, `acl-sync` splits on
@@ -77,7 +83,14 @@ Fix the app's `db-<n>` template; the alert clears ten minutes after the last fai
 A sidecar that exits or turns unready on an error was not an option: the pod would drop out of
 its Service, and the whole Valkey with it.
 
-## Using it
+## Decisions
+
+- [0020](../../../docs/adr/0020-valkey-cache-and-state.md) Cache and fast state: two shared Valkey
+  instances instead of Redis or one instance
+
+## Runbooks
+
+### Using it
 
 In the Valkey's `kustomization.yaml`:
 
