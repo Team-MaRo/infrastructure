@@ -46,9 +46,8 @@ Chosen option: "keep both, change them only through overlays".
 - **CoreDNS** gets more than one replica and a disruption budget through a partial Deployment
   that Argo CD applies server-side, owning only `spec.replicas`
   ([`kubernetes/components/coredns/README.md`](../../kubernetes/components/coredns/README.md)).
-  Why: on 2026-11-09 kured drained the node holding the only CoreDNS pod; its replacement waited
-  over three minutes for its image, and cluster DNS was down for about four minutes, failing
-  every job that resolved a name in between.
+  Why: cluster DNS went down for minutes when a drain moved the only CoreDNS pod on 2026-11-09
+  (the incident is in the same README).
 
 ### Consequences
 

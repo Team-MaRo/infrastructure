@@ -50,9 +50,9 @@ spec:
           annotations:
             summary: "{{ $labels.instance }}: {{ $value }} updates have waited over two days."
             description: >-
-              unattended-upgrades should have installed them at 03:30. Check journalctl -u
-              apt-daily-upgrade.service and /var/log/unattended-upgrades/ on the node
-              (ansible/roles/os_updates).
+              unattended-upgrades should have installed them in the night's OS updates. Check
+              journalctl -u apt-daily-upgrade.service and /var/log/unattended-upgrades/ on the
+              node (ansible/roles/os_updates).
         # The package lists are fetched every night; without that, nothing new is seen
         # and NodeUpdatesPending stays silent.
         - alert: NodePackageListsStale
@@ -63,7 +63,7 @@ spec:
           annotations:
             summary: "{{ $labels.instance }}: the package lists were last fetched over two days ago."
             description: >-
-              Check journalctl -u apt-daily.service on the node; the fetch is moved to 03:00 by
+              Check journalctl -u apt-daily.service on the node; the nightly fetch is scheduled by
               ansible/roles/os_updates.
 
         # inotify instances are limited per user, and containerd, k3s and every container

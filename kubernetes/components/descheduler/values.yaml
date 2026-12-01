@@ -30,9 +30,7 @@ deschedulerPolicy:
       pluginConfig:
         - name: DefaultEvictor
           args:
-            # stateful-core pods (the shared databases, OpenBao, the other stateful services) are
-            # never evicted: an evicted MariaDB primary forces an unclean failover and a rebuild
-            # (mariadb/README.md).
+            # stateful-core pods are never evicted (README "What it never evicts").
             priorityThreshold:
               name: stateful-core
             # Only evict a pod that fits on another schedulable node.

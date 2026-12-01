@@ -70,12 +70,11 @@ Traefik runs on the host network
   and the dashboard lists its error. The same names appear in the access log (`RouterName`,
   `ServiceName`) and in the metrics' `router`/`service` labels.
 - **Memory: the request measured, the limit by design** (`resources` in
-  [`helmchartconfig.yaml`](helmchartconfig.yaml), the derivation in the comment beside it). A
-  scanner's burst of requests (1249 in a minute, 2026-10-07) pushed the Traefik on prod-02 past
-  its former limit and got it OOM-killed; the limit does not hold back scheduling. Every ingress
-  node needs the headroom, since any of them can take such a burst. Since the upload scan the
-  limit is sized by the bodies it holds plus one being joined (["Upload scan"](#upload-scan)); the
-  chart sets Go's `GOMEMLIMIT` from the limit.
+  [`helmchartconfig.yaml`](helmchartconfig.yaml), the derivation - a scanner's burst, the upload
+  scan's peak - in the comment beside it). Every ingress node needs the headroom, since any of
+  them can take such a burst. Since the upload scan the limit is sized by the bodies it holds plus
+  one being joined (["Upload scan"](#upload-scan)); the chart sets Go's `GOMEMLIMIT` from the
+  limit.
 - **Only through Cloudflare, with a rate limit per visitor** (Middleware
   `cloudflare-only`, [`../../charts/cloudflare-only/README.md`](../../charts/cloudflare-only/README.md)):
   every route of a name Cloudflare proxies puts this chain first. It admits only Cloudflare's IP
@@ -191,7 +190,8 @@ scan's memory is sized by the first one Traefik builds.
   cost; what keeps that from one address are the limits per address. A small API call holds one
   unit, an upload that only connects none, since a body asks for memory only once its first byte
   has arrived. The pool is 6464 units (404 MiB) per Traefik, room for four bodies of 100 MiB
-  (about Cloudflare's own limit per request) and the chunk that tells a chunked one is too large,
+  (about Cloudflare's own limit per request,
+  [`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md#context)) and the chunk that tells a chunked one is too large,
   shared by however many bodies there are; each piece is counted until Traefik has passed
   it on to the app - a joined multipart body is one piece, so its memory goes back only once it
   has been passed on completely. A body is admitted once its announced size (one unit when it is
@@ -223,10 +223,11 @@ scan's memory is sized by the first one Traefik builds.
   other body is scanned and passed on straight from its pieces. A client that hangs up gives up
   its clamd slot, and its wait for one, at once; while its body is still being read, Go
   notices the hang-up (HTTP/1.1) only at the body's end, so one that disconnects halfway keeps its
-  place until its 10 s of waiting are up. Measured 2026-11-09 in Docker under the cluster's limits
-  (1 GiB, `GOMEMLIMIT` 921 MiB), four 90 MB multipart uploads at once: 535-630 MiB peak with a
-  size header (it varies between runs), 480-550 MiB chunked, all scanned (reserving up front
-  before needed 408 MiB with a size header but scanned only two of four chunked ones); two clients
+  place until its 10 s of waiting are up. Measured 2026-11-09 in Docker under the cluster's limits:
+  four 90 MB multipart uploads at once, with a size header and chunked, all scanned within the
+  limit (the peaks are its derivation, beside `resources` in
+  [`helmchartconfig.yaml`](helmchartconfig.yaml); reserving up front before needed 408 MiB with a
+  size header but scanned only two of four chunked ones); two clients
   trickling chunked uploads no longer make a normal upload `skipped:busy`; and more uploads than
   fit at once are all scanned, the later ones waiting for room; 300 and 400 multipart uploads of
   1 MB at once, each growing its first piece through every step, peaked at 97-253 MiB, all

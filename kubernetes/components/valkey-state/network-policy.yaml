@@ -1,8 +1,7 @@
 ---
 # Valkey only for the apps that use it: port 6379 from namespaces labelled
 # valkey.d3strukt0r.dev/state (each app sets it on its own namespace), the exporter's port from
-# Prometheus. The ACLs would refuse everyone else anyway; this keeps them from even trying.
-# kube-router admits a node's own traffic regardless (components/kube-prometheus-stack).
+# Prometheus; the rest as in components/valkey-cache/network-policy.yaml.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

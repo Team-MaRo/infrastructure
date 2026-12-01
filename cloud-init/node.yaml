@@ -9,6 +9,7 @@ users:
     sudo: ALL=(ALL) NOPASSWD:ALL
     shell: /bin/bash
     ssh_authorized_keys:
+      # The same key as tofu/hcloud/ssh_keys.tf; a new key goes into both.
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMyo6EpbVTkB97J+PgeHxcB3td2knOowuSXckRanvqBL
 
 # Tells cloud-init to write "PasswordAuthentication no" into its own

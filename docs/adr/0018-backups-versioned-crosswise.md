@@ -14,12 +14,8 @@ dumps, and the apps' versioned buckets, all in Object Storage. That protects aga
 app bugs, not against losing the Hetzner account or the provider. A home lab is planned
 ([0006](0006-home-lab-on-proxmox.md)), which needs backups of its own.
 
-The databases' physical backups and point-in-time recovery
-([0048](0048-mariadb-semi-sync.md), [0049](0049-postgres-cloudnative-pg.md)) restore the whole
-server, always into a new instance: getting back one app's database means restoring everything
-beside the live server and copying that database over
-([0016](0016-central-shared-databases.md)), and a physical backup can only be read by the same
-engine and operator.
+The databases' physical backups restore only the whole server
+([0016](0016-central-shared-databases.md)), and can only be read by the same engine and operator.
 
 What do backups protect against, how far do they go, in what forms, and where does the off-site
 copy live?
@@ -50,18 +46,14 @@ Chosen option: "versioned, always deletable, crosswise", decided 2026-11-24, wit
 dumps built on 2026-11-18.
 
 - **Versioning wherever it makes sense**: app buckets are versioned, and only the admin key may
-  delete an old version or change a bucket's rules; the databases keep point-in-time recovery
+  purge their history ([0047](0047-object-storage-buckets.md)); the databases keep point-in-time recovery
   ([`postgres/backups.yaml`](../../kubernetes/components/postgres/backups.yaml),
   [`mariadb/backups.yaml`](../../kubernetes/components/mariadb/backups.yaml)); etcd and OpenBao
   snapshots are locked against their own writers in GOVERNANCE mode, which the admin key can
   bypass. Nothing is in COMPLIANCE mode.
-- **A nightly SQL dump of every database** beside the physical backups: a CronJob per engine
-  dumps each database from the replica over verified TLS
-  ([0050](0050-database-tls-trust-manager.md)) by a read-only user, as `.sql.gz` with its
-  checksum, into the engine's backup bucket. Content only - no `CREATE DATABASE`, `USE` or
-  `\connect`, no owners or grants - so a dump imports into whatever database it is pointed at. A
-  new app's database is dumped from its first night without any change; the physical backups stay
-  the way back for the whole server. Retention and schedule are in the CronJobs
+- **A nightly SQL dump of every database**, content only, beside the physical backups, so one
+  database imports anywhere; the physical backups stay the way back for the whole server. How the
+  dumps are made is in the engines' READMEs
   ([`kubernetes/components/mariadb/README.md`](../../kubernetes/components/mariadb/README.md),
   [`kubernetes/components/postgres/README.md`,
   "Dumping and importing one

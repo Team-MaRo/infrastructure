@@ -35,7 +35,7 @@ say so in the evaluation and prefer caution over lowering anything.
 |---|---|
 | USED NOW / USED MAX | MemTotal - MemAvailable now, and its highest over the window - what the kernel cannot hand out |
 | PODS WS | the pods' working sets on the node |
-| OUTSIDE PODS | USED - PODS WS: k3s, etcd, containerd, the OS. About 3 GB on a server (prod-01..03, etcd), under 1 GB on the worker. Not split per process (those series are not scraped) |
+| OUTSIDE PODS | USED - PODS WS: k3s, etcd, containerd, the OS - several GB on a server (etcd), much less on a worker. Not split per process (those series are not scraped) |
 | REQUESTS/ALLOCATABLE | the scheduler's view: what pods asked for, of what the kubelet offers. `kubectl top nodes` shows memory % of allocatable too, so it reads higher than USED |
 | CPU NOW/P95 | cores busy now and at p95, of the node's cores |
 | DRAIN FITS | whether the other nodes' free allocatable takes this node's requests - what a kured reboot or a drain needs |
@@ -46,12 +46,12 @@ say so in the evaluation and prefer caution over lowering anything.
 |---|---|
 | REQUEST, LIMIT | set now |
 | REAL P95, WS P95, WS MAX | over the window, from the 30 s samples |
-| PEAK | the peak the limit is built on: `k` the kernel's own (`container_memory_max_usage_bytes`, cgroup memory.peak), which no scrape misses - short spikes run 10-30 % above WS MAX; `s` the sampled WS MAX where the kernel's peak sits at the limit - the need is unknown there, at least that limit ([kyverno README, "Default resources"](../../../kubernetes/components/kyverno/README.md#default-resources)) |
+| PEAK | the peak the limit is built on: `k` the kernel's own (`container_memory_max_usage_bytes`, cgroup memory.peak); `s` the sampled WS MAX, because the kernel's peak sits at the limit - why each, in [kyverno README, "Default resources"](../../../kubernetes/components/kyverno/README.md#default-resources) |
 | RULE REQ/LIM | what the sizing rule gives - the limit from PEAK as if that peak were expected; the evaluation decides whether it is. With `s` never below the current limit; `-` for `unmeasured` |
 | VPA | VPA's target (Goldilocks' source) - a second opinion with its own formula (`kubernetes/components/vertical-pod-autoscaler/README.md`); `-` where it has none (operator-owned pods) |
 | CPU P95/MAX | cores |
 | RESTARTS | in the window |
-| FLAG | `oom-killed` (last termination), `unmeasured` (one or two samples per pod - a Job or init step whose peak no scrape sees; keep the last limit that worked), `over-limit-risk` (PEAK above 80 % of the limit - beyond it the near-limit alert fires), `under-requested` (request below the rule), `over-requested` (request above twice the rule), `ok` |
+| FLAG | `oom-killed` (last termination), `unmeasured` (one or two samples per pod - a Job or init step whose peak no scrape sees; the rule for it is in the kyverno README), `over-limit-risk` (PEAK above 80 % of the limit - beyond it the near-limit alert fires), `under-requested` (request below the rule), `over-requested` (request above twice the rule), `ok` |
 
 ## The evaluation (what to add on top)
 

@@ -36,10 +36,8 @@ answers with the real response, while Sablier on Kubernetes can only answer the 
 an HTML waiting page, which breaks API clients (the admin, 2026-09-30). KEDA's HTTP add-on and
 Knative were rejected as too heavy.
 
-It was proven the same day with a throwaway app: asleep after 275 s idle, the first request
-through Traefik held and answered after 3.1 s, Argo CD stayed Synced. The operator and resolver
-use about 24 and 12 MiB
-([`kubernetes/components/kubeelasti/README.md`](../../kubernetes/components/kubeelasti/README.md)).
+It was proven the same day with a throwaway app
+([`kubernetes/components/kubeelasti/README.md`](../../kubernetes/components/kubeelasti/README.md#design)).
 
 **Apps only, never infrastructure**: an app that is a candidate is checked when it moves onto the
 cluster; infrastructure components stay awake.
@@ -49,12 +47,10 @@ cluster; infrastructure components stay awake.
 - Good, because an idle app holds no memory, and wakes in seconds for any client.
 - Good, because the app's Service is never changed and its Deployment has no `replicas` in git, so
   Argo CD and KubeElasti do not fight.
-- Bad, because each sleeping app needs four pieces in its component (Service annotation, a header
-  Middleware, the ElastiService, a health check that does not wake it) - Traefik skips the
-  resolver's endpoints otherwise (KubeElasti#285, open).
-- Bad, because pre-1.0 and from one vendor, with no commit for weeks at the time of adoption; in
-  0.1.30 deleting an ElastiService while its app sleeps leaves the app at zero. HTTP only, and
-  only a Service's first port while asleep.
+- Bad, because each sleeping app needs several pieces in its component
+  ([README, "Design"](../../kubernetes/components/kubeelasti/README.md#design)).
+- Bad, because pre-1.0 and from one vendor, with no commit for weeks at the time of adoption; its
+  known weak spots are in the README's "Risks".
 - Bad, because the first request waits for the app to start.
 
 ## Pros and Cons of the Options

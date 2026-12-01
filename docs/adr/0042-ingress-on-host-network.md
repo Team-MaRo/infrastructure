@@ -36,12 +36,14 @@ servicelb could only forward IPv4
 ([`kubernetes/components/traefik/README.md`, "Why
 the host network"](../../kubernetes/components/traefik/README.md#why-the-host-network)).
 
-- **Ingress nodes** are those labelled `node-role.kubernetes.io/ingress=true` - on 2026-11-30
-  the three servers; workers get no label, no Traefik and no DNS record. The label, the DNS map in
-  `tofu/cloudflare` and a later load balancer's targets must list the same nodes.
+- **Ingress nodes** are those labelled `node-role.kubernetes.io/ingress=true`
+  (`kubectl --context d3strukt0r-prod-admin get nodes -l node-role.kubernetes.io/ingress=true`);
+  workers get no label, no Traefik and no DNS record. The label, the DNS map in `tofu/cloudflare`
+  and a later load balancer's targets must list the same nodes.
 - **`prod.d3strukt0r.dev`** has a proxied A and AAAA record per ingress node; Cloudflare spreads
   requests over them. A service gets a CNAME to it ([0044](0044-domains-registrar-and-dns.md)).
-- Traefik binds 80 and 443 without root (`net.ipv4.ip_unprivileged_port_start = 80`).
+- Traefik binds 80 and 443 without root (`k3s_sysctls` in
+  [`ansible/roles/k3s/defaults/main.yml`](../../ansible/roles/k3s/defaults/main.yml)).
 
 **A Hetzner Load Balancer is not decided**: it is to be decided when the mail plan
 ([0029](0029-mail-split-by-concern.md)) or the first customer-domain login is built. It would fit
@@ -79,10 +81,6 @@ instead of one per node.
   follow servers as they gain or lose the label.
 
 ## More Information
-
-**Next stage (not decided):** a Hetzner Load Balancer with targets by label, on the private
-network, with PROXY protocol trusted at Traefik - to be decided when the mail plan or the first
-customer-domain login is built.
 
 - Hetzner Load Balancers: https://docs.hetzner.com/cloud/load-balancers/overview
 - Hetzner Load Balancer FAQ (PROXY protocol): https://docs.hetzner.com/cloud/load-balancers/faq/

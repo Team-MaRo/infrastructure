@@ -13,13 +13,13 @@ decides the next step, with one command each - no exploration.
 
 ## What a resize is here
 
-- Server types live in `tofu/hcloud/locals.tf` (`servers.<node>.server_type`). Every server has
-  `keep_disk = true`: a resize changes CPU and RAM only. The disk stays at 40 GB, whatever size
-  the type lists (prod-01 as cx43 still has 40 GB), so a downgrade stays possible. It powers the
-  server off and on (prod-01 to cx43, 2026-11-05: `tofu apply` took 2m20s) - an in-place
-  update, never a replacement.
-- prod-01..03 are k3s servers with etcd (three members, quorum two): resize **one at a time**,
-  the next only when the previous is back and Ready. prod-04 is the worker.
+- Server types live in `tofu/hcloud/locals.tf` (`servers.<node>.server_type`). A resize is an
+  in-place update that changes CPU and RAM only and keeps the disk, so a downgrade stays
+  possible (`keep_disk`, `tofu/hcloud/README.md`). It powers the server off and on (prod-01 to
+  cx43, 2026-11-05: `tofu apply` took 2m20s).
+- The servers (role `server` in `locals.tf`) run etcd, three members with quorum two
+  ([0003](../../../docs/adr/0003-three-etcd-servers-plus-agents.md)): resize **one at a time**,
+  the next only when the previous is back and Ready. The agents (role `agent`) hold no etcd.
 - The admin runs `tofu apply`, the switchovers, drain and uncordon (repo rule: changes are the
   admin's). The agent edits `locals.tf`, runs `tofu fmt`/`validate`/`plan`, and checks.
 
@@ -30,7 +30,7 @@ decides the next step, with one command each - no exploration.
 ```
 
 It stops with `PREFLIGHT FAILED` when a read fails or comes back empty - then nothing it printed
-counts. Otherwise it shows: whether the type is orderable in nbg1, every node's Ready state and
+counts. Otherwise it shows: whether the type is orderable in the node's location (nbg1), every node's Ready state and
 whether it is due for a kured reboot (and a stale kured mark to remove), the database
 primaries and which instance to switch to, the pods on the node (volume pods marked), disruption
 budgets that allow no eviction, memory requests against allocatable per node with an estimate for
@@ -38,8 +38,8 @@ the new type, the kured lock and the time.
 
 **Stop and say why** - and hand over no commands - if:
 
-- `orderable in nbg1: NO` (or `not offered`). Nothing to do until hetzner-watch's ntfy message
-  says `server-type/<type>/nbg1: not orderable -> orderable`; then
+- `orderable in <location>: NO` (or `not offered`). Nothing to do until hetzner-watch's ntfy message
+  says `server-type/<type>/<location>: not orderable -> orderable`; then
   run the preflight again. It watches only the types in `WATCH_SERVER_TYPES` in
   `kubernetes/components/hetzner-watch/cronjob.yaml` (comma-separated, e.g. `cx43,cx53`) - offer
   to add the type there, or the message never comes.
@@ -101,16 +101,16 @@ Only include a switchover when the preflight shows that primary on the node.
    Drain only once `PRIMARY` shows `mariadb-<other>` and it is Ready: a drain during the switch
    can evict the operator itself (prod-02, 2026-11-05: the switch took a minute longer, finished by
    the operator's new pod).
-4. **Drain** (volume pods - OpenBao, valkey-state, Loki, Tempo - pause while their volume moves):
+4. **Drain** (the pods the preflight marks with `*` pause while their volume moves):
    ```sh
    kubectl --context d3strukt0r-prod-admin drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=15m
    ```
-5. **Resize** - check availability once more right before (it can vanish within the hour: CX43
-   was orderable for prod-01 and gone 20 minutes later for prod-02, 2026-11-05). `[false]`: do
+5. **Resize** - check availability once more right before (it can vanish within minutes,
+   `kubernetes/components/hetzner-watch/README.md`). `[false]`: do
    **not** apply - the apply would power the server off and then fail; uncordon (step 6) and wait
    for hetzner-watch. `[true]`: apply, and answer `yes` after checking the plan matches section 2:
    ```sh
-   hcloud --context d3strukt0r-infrastructure server-type describe <type> -o json | jq '[.locations[] | select(.name=="nbg1") | .available]'
+   hcloud --context d3strukt0r-infrastructure server-type describe <type> -o json | jq --arg l "$(hcloud --context d3strukt0r-infrastructure server describe <node> -o json | jq -r .location.name)" '[.locations[] | select(.name==$l) | .available]'
    cd ~/Projects/infrastructure/tofu/hcloud && tofu apply
    ```
    **If it fails with `resource_unavailable`**: the server is already **off** and still the old
@@ -149,13 +149,14 @@ A pod starting elsewhere does not block the resize; one Pending for lack of room
   MariaDB (`kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb`) healthy; Argo CD apps
   Synced/Healthy; no new alerts.
 - The resize was a reboot outside kured: if the node still carries kured's mark
-  `weave.works/kured-reboot-in-progress`, it is stale now (the reboot it asked for happened) -
-  hand over its removal:
+  `weave.works/kured-reboot-in-progress`, it is stale now (the reboot it asked for happened; why
+  it stays: [kured README](../../../kubernetes/components/kured/README.md)) - hand over its
+  removal:
   ```sh
   kubectl --context d3strukt0r-prod-admin annotate node <node> weave.works/kured-reboot-in-progress-
   ```
-- Docs in the same change: the server-type line in `tofu/hcloud/README.md`, and the per-node
-  memory figures in `ansible/roles/k3s/README.md`. A bigger server may want a larger
+- Docs in the same change: re-measure the per-node memory figures in
+  `ansible/roles/k3s/README.md` and date them. A bigger server may want a larger
   `kubeReserved` (its reasoning is in that README) - mention it, don't change it on the side.
 - Commit (on the admin's go, per the commit rules): `feat: resize <node> to <type>` or
   `feat: scale <node> down to <type>`.

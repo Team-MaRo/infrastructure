@@ -47,8 +47,8 @@ because:
 - A closed exception only after researching the alternatives.
 
 Applied to notifications: alerts and messages go through self-hostable services (ntfy, email,
-Matrix), never Telegram, Discord or Slack. Hosted ntfy.sh is the exception because alerts must
-not depend on the cluster they report on; it moves to the home lab.
+Matrix), never Telegram, Discord or Slack. Hosted ntfy.sh is a bridge
+([0056](0056-alert-delivery-ntfy.md)).
 
 No deeper coupling to Cloudflare than DNS and its proxy, since DNS may move in-house one day
 ([0033](0033-own-dns-eventually.md)).

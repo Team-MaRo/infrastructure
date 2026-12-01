@@ -1,14 +1,10 @@
 ---
 # Matomo's database in the shared MariaDB: its reports, users, sites and plugin settings - all of
-# Matomo that must survive, since its pod keeps nothing. mariadb-operator requires a User, its
-# password Secret, a Grant and a Database to be in the MariaDB's namespace, so these objects live
-# in mariadb although this component deploys them. The password comes from OpenBao
+# Matomo that must survive, since its pod keeps nothing. Why these objects live in mariadb and carry
+# cleanupPolicy Skip: components/mariadb/README.md, "Adding an app". The password comes from OpenBao
 # secret/mariadb-apps/matomo; Matomo reads the same value in its own namespace.
 # 1Password "MariaDB | Prod | matomo"
 #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=y25mk6eqqqqgbxub7ikgodomdi&h=my.1password.com
-#
-# cleanupPolicy Skip on all three: the operator's default (Delete) would drop the database and
-# the user when this component is removed.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

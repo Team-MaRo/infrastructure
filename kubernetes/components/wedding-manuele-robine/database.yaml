@@ -1,14 +1,10 @@
 ---
-# The app's database in the shared MariaDB ("Adding an app" in kubernetes/components/mariadb).
-# mariadb-operator requires a User, its password Secret, a Grant and a Database to be in the
-# MariaDB's namespace, so these objects live in mariadb although this component deploys them. The
-# password comes from OpenBao secret/mariadb-apps/wedding-manuele-robine; the API reads the same
-# value in its own namespace. Database and user names take underscores, MariaDB's own spelling.
+# The app's database in the shared MariaDB; why these objects live in mariadb and carry
+# cleanupPolicy Skip: components/mariadb/README.md, "Adding an app". The password comes from OpenBao
+# secret/mariadb-apps/wedding-manuele-robine; the API reads the same value in its own namespace.
+# Database and user names take underscores, MariaDB's own spelling.
 # 1Password "MariaDB | Prod | wedding-manuele-robine"
 #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=w7e6ngluqweynmirg2om57ukom&h=my.1password.com
-#
-# cleanupPolicy Skip on all three: the operator's default (Delete) would drop the database and
-# the user when this component is removed.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

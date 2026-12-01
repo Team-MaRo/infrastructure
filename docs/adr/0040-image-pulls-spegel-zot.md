@@ -36,21 +36,16 @@ form described here on 2026-11-19.
 
 ## Decision Outcome
 
-Chosen option: "zot, with Spegel between the nodes". Every pull goes, in order
-([`ansible/roles/k3s/README.md`, "Pulling through
-zot"](../../ansible/roles/k3s/README.md#pulling-through-zot)):
-
-1. **the node's own Spegel** - manifests and layers **by digest** from another node that has them;
-   it answers every tag with 404;
-2. **zot**, `registry.d3strukt0r.dev` - every tag, checked against upstream on each request, so a
-   floating tag resolves to its current image;
-3. **the origin registry**, which k3s always tries last.
+Chosen option: "zot, with Spegel between the nodes". Each pull tries the node's own Spegel by
+digest, then zot for every tag, then the origin registry ("How a pull goes" in
+[`kubernetes/components/spegel/README.md`](../../kubernetes/components/spegel/README.md#how-a-pull-goes);
+[`ansible/roles/k3s/README.md`, "Pulling through
+zot"](../../ansible/roles/k3s/README.md#pulling-through-zot)).
 
 zot, because it is one Go program with logins, per-repository rights, a mirror of several
 registries and its own garbage collection, and no database. Distribution has no real login model,
 needs one instance per mirrored registry and collects garbage only offline; Harbor needs about ten
-containers, PostgreSQL and Redis - too much for four small nodes (research 2026-10-28,
-[`kubernetes/components/zot/README.md`](../../kubernetes/components/zot/README.md)).
+containers, PostgreSQL and Redis - too much for four small nodes (research 2026-10-28).
 
 Our own Spegel, not k3s's embedded registry, because k3s's built-in Spegel answers every tag
 except `latest` from whichever node has it, without asking upstream - by design, with no setting
@@ -69,7 +64,7 @@ a filter that refuses tags
 - Good, because tags always come from zot, so floating tags move.
 - Bad, because zot is one replica; images only in our registry cannot be pulled by a node that
   lacks them while zot is down.
-- Bad, because Spegel asks for no login: any pod that reaches a node's port 30020 can read our
+- Bad, because Spegel asks for no login: any pod that reaches a node's Spegel port can read our
   images by digest. Accepted while our images hold no secrets.
 - Bad, because Spegel needs root and host paths (on the Pod Security exemption list,
   [0012](0012-pod-security-restricted.md)).

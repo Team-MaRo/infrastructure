@@ -106,13 +106,9 @@ spec:
               : > mu-plugins/vulnerability-check/installed.txt
               grep -v '^#' /config/plugins.txt | while read -r kind slug range; do
                 [ -n "$kind" ] || continue
-                # Without a version, downloads.wordpress.org serves the development version (trunk),
-                # not the release - Jetpack and Yoast ran pre-releases that way (2026-10-22). The API
-                # names the release and lists every version, from which plugin-version.php picks
-                # the one the range allows. A plugin wordpress.org closed has none (404); it keeps
-                # running from trunk with a warning rather than keeping the site from starting. Any
-                # other failure of the API stops the start, or an outage would put every site on
-                # trunk.
+                # The release the range allows, from the API's list (plugin-version.php), never the
+                # unversioned download (trunk); a closed plugin (404) runs from trunk with a
+                # warning, any other API failure stops the start (README "Design").
                 version=
                 code=$(curl -sSL --retry 3 -o /tmp/info.json -w '%{http_code}' "https://api.wordpress.org/${kind}s/info/1.2/?action=${kind}_information&request%5Bslug%5D=$slug&request%5Bfields%5D%5Bversions%5D=1")
                 if [ "$code" = 200 ]; then
@@ -267,8 +263,8 @@ spec:
         - name: php-fpm
           image: wordpress:7-php8.5-fpm
           imagePullPolicy: Always
-          # All containers get the stop signal at once, while Traefik still sends requests to the
-          # pod for a moment; each keeps serving 10 s more, so the pod leaves the endpoints first.
+          # Traefik still routes to the pod for a moment after the stop signal (measured 8 s), so
+          # each container keeps serving 10 s more (README "Runtime", "A drain before stopping").
           lifecycle: &drain
             preStop:
               sleep:
@@ -303,8 +299,7 @@ spec:
               subPath: php-fpm.conf
               readOnly: true
         {{- if .Values.pageCache.enabled }}
-        # The page cache in front of nginx (files/default.vcl, README "Page cache"); the Service
-        # sends every request here, it passes what is not for the cache to nginx on localhost.
+        # The page cache in front of nginx (files/default.vcl, README "Page cache").
         - name: varnish
           image: varnish:9.1
           imagePullPolicy: Always
@@ -320,8 +315,7 @@ spec:
           # cannot take the container's; transit_buffer lets Varnish read only 1M ahead of the
           # visitor instead of holding a whole file - without it a 200 MB download broke off at 33 MB
           # once Transient was full (tested 2026-10-22). Fewer idle threads than the default 100.
-          # Static files go to a storage of their own (files/default.vcl), a file on the emptyDir: on
-          # disk and in the kernel's file cache, not the container's own memory.
+          # Static files: a file on the emptyDir (README "Page cache").
           args: ["-s", "Transient=malloc,64M", "-s", "static=file,/var/lib/varnish/static,{{ .Values.pageCache.staticSizeMiB }}M", "-p", "transit_buffer=1M", "-p", "thread_pool_min=20"]
           securityContext:
             runAsUser: 1000
@@ -436,10 +430,8 @@ spec:
             # The default (10g) would outgrow the pod's ephemeral storage and get it evicted.
             - name: PROXY_CACHE_MAX_SIZE
               value: 256m
-            # Its cache key leaves out the query string, so a file rewritten under the same name
-            # stays old for as long as it caches, whatever ?ver= the site sends. With the page cache,
-            # Varnish keeps the files (by their full URL) and this keeps nothing - otherwise it would
-            # hand Varnish the old file under the new URL; without, a minute.
+            # Its cache key leaves out ?ver=, so with the page cache, which keeps the files by their
+            # full URL, it keeps nothing; without, a minute (README "Design", uploads).
             - name: PROXY_CACHE_VALID_OK
               value: {{ ternary "0" "1m" .Values.pageCache.enabled | quote }}
           securityContext:

@@ -4,8 +4,8 @@ kind: Deployment
 metadata:
   name: valkey-cache
   annotations:
-    # A new image under the same tag rolls it out (components/keel): Valkey's 9.1 line
-    # (kustomization.yaml) and the exporter's latest.
+    # A new image under the same tag rolls it out (components/keel): Valkey's line (the tag in
+    # kustomization.yaml) and the exporter's latest.
     keel.sh/policy: force
     keel.sh/matchTag: "true"
     keel.sh/trigger: poll

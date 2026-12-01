@@ -49,6 +49,12 @@ instead of maintaining them, and needs no tooling beyond a link check.
 - A **decision** with its alternatives lives in a record in this directory; READMEs link it.
 - Links point at files and headings, never at line numbers.
 
+**One deliberate exception**: the table in ["The night's maintenance
+order"](../../AGENTS.md#the-nights-maintenance-order) keeps its times (decided 2026-12-01). It is
+the coordination view where a new night job is fitted in, which a list of links cannot show. Its
+times are copies of the schedules in the owners' files, which stay the source; whoever changes a
+schedule updates its row.
+
 ### Consequences
 
 - Good, because a changed value touches only its YAML; a README changes only when design, a

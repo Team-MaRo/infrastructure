@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read-only report: how close each namespace's cloudflare-only rate limit comes to refusing its
 # traffic. Changes nothing.
-# Usage: rate-limits.sh [namespace] [--since 7d]     --since: <n>d or <n>h, at most Tempo's 30 days
+# Usage: rate-limits.sh [namespace] [--since 7d]     --since: <n>d or <n>h, at most Tempo's retention
 set -euo pipefail
 
 ns_filter= since=7d

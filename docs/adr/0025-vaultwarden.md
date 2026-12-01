@@ -91,8 +91,9 @@ Design decided before the build (2026-11-19 to 2026-11-24), to be written into i
 README when built:
 
 - Attachments (used heavily) and file Sends in Object Storage through our own image built with
-  the `s3` feature, no volume; attachments capped at 100 MB (Cloudflare's free upload limit and
-  the upload scan, [0015](0015-cloudflare-only-and-upload-scan.md)).
+  the `s3` feature, no volume; attachments capped at what Cloudflare's proxy accepts in one
+  request ([`tofu/cloudflare/README.md`](../../tofu/cloudflare/README.md#context)) and the upload
+  scan takes ([0015](0015-cloudflare-only-and-upload-scan.md)).
 - Push notifications through Bitwarden's EU relay.
 - One organisation for the family with a collection per shared 1Password vault; each private
   vault into its owner's account; members invited by email (needs SMTP); the organisation's

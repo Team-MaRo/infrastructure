@@ -65,7 +65,8 @@ Chosen option: "registrar checked, not managed; DNS in OpenTofu per account".
 - Bad, because the Infomaniak correction uses a third-party provider (`terracurl`) whose first
   download was not signature-verified; its hash is pinned since.
 - Bad, because most of Cloudflare's zone settings, page rules, WAF and Workers stay in the
-  dashboard; only six security and TLS settings are managed.
+  dashboard; only a few security and TLS settings are managed
+  ([`settings.tf`](../../tofu/cloudflare/settings.tf)).
 
 ## Pros and Cons of the Options
 

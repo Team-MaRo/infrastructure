@@ -58,8 +58,8 @@ LimitRanges.
   `container_memory_working_set_bytes - container_memory_total_active_file_bytes` - anonymous,
   shared and kernel memory, what the kernel cannot reclaim without swap (PHP's OPcache,
   Postgres' `shared_buffers` included) - rounded up to 16 MiB. The limit is the highest
-  **expected** working set ÷ 0.8 (x 1.25), rounded up to 32 MiB, so the expected peak sits at 80 % of the limit, where `ContainerMemoryNearLimit` starts warning (user decision, 2026-11-18; until then
-  also at least twice the working set's p95, which left most containers at half their limit).
+  **expected** working set ÷ 0.8 (x 1.25), rounded up to 32 MiB, so the expected peak sits at 80 % of the limit, where `ContainerMemoryNearLimit` starts warning (user decision, 2026-11-18; the rule before is
+  in [0011](../../../docs/adr/0011-memory-sizing.md)).
   Expected means a peak the software genuinely has - a backup, a heavy query or trace lookup,
   wp-cli at a start - never a memory leak or a bug: those are what a limit is there to reveal
   (an OOM kill, `ContainerMemoryNearLimit`), so a peak like that is investigated, not sized
@@ -82,8 +82,8 @@ LimitRanges.
   the value gives the real-memory p95, the working set's p95 and peak, and the window they come
   from. A
   container that holds data by design sizes its limit from that design instead, the derivation
-  in the comment (Traefik: up to 404 MiB of upload bodies for the upload scan, plus one being
-  joined). An OOM kill means raising that limit - `kubectl --context d3strukt0r-prod-admin get pod`
+  in the comment (Traefik: its upload bodies for the upload scan, see
+  [its README](../traefik/README.md#upload-scan)). An OOM kill means raising that limit - `kubectl --context d3strukt0r-prod-admin get pod`
   shows the restarts, `kubectl --context d3strukt0r-prod-admin describe pod` the `OOMKilled`
   reason.
 - **Requests from real memory, not the working set** (user decision, 2026-11-02): file cache
@@ -93,8 +93,7 @@ LimitRanges.
   eviction by the working set, cache included, against their request, so a cache-heavy pod
   counts as above its request first - but only when a node really runs out of memory.
 - **p95, not p99** (user decision, 2026-11-02;
-  [0011](../../../docs/adr/0011-memory-sizing.md)). A container above its request is neither
-  slowed nor killed; it only goes first if a node runs out of memory.
+  [0011](../../../docs/adr/0011-memory-sizing.md), with what it costs).
 - **A few namespaces are left out** (the policy's `matchConditions` in
   [`default-resources.yaml`](default-resources.yaml), the reason for each beside it). Infrastructure
   is covered like any app - a component that needs more than the defaults sets its own values,
@@ -121,6 +120,14 @@ LimitRanges.
   another such role.
 - The policy was tested offline with the Kyverno CLI (`kyverno apply <policy> --resource
   <namespaces>`), which is the quickest way to try a change before pushing.
+- **Compare requests with the pods' memory, not the node's.** Freelens' node tooltip shows
+  both: "Memory" is the pods' own use (its percentage is of the allocatable memory), "Usage" -
+  and the bar in the node list - is the whole node, including k3s, etcd and containerd outside
+  the pods: several GiB on each server, about one on a worker without etcd (2026-11-30). The goal
+  is "Requests" slightly over "Memory"; "Usage" over "Requests" is expected. The memory outside
+  the pods is covered by the kubelet's `kubeReserved`, never by pod requests
+  ([`ansible/roles/k3s/README.md`, "Memory: eviction and reservation for
+  k3s"](../../../ansible/roles/k3s/README.md#memory-eviction-and-reservation-for-k3s)).
 
 ### Allowed registries
 

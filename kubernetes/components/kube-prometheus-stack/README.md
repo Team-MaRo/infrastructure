@@ -126,11 +126,14 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   Grafana). ntfy's built-in `alertmanager` template formats the message. The URLs and token
   are assembled by the ExternalSecret `alertmanager-ntfy` from OpenBao `secret/ntfy` and read
   through `url_file`/`credentials_file`, so the topic - the secret on the free plan - never
-  enters git or the Alertmanager config.
+  enters git or the Alertmanager config. Gatus, hetzner-watch and Keel's update messages go to
+  the same topic directly, each with its own priority in its own configuration (Gatus' sits
+  between the two), so the phone sees more than two levels; moving or renaming the topic means
+  changing all of them.
 - **Inhibit rules** silence an alert another explains: a higher severity of the same alert the
-  lower ones, a volume's higher usage level its lower ones, and `ClamavDown` the upload scan's
-  `UploadScanRefusing` (clamd down refuses every scanned upload - one page, not two) and
-  `ClamavPublishedVersionUnknown` (a dead clamav pod also stops reading ClamAV's version).
+  lower ones, a volume's higher usage level its lower ones, and `ClamavDown` the alerts it
+  causes; each rule's reason is the comment beside it in [`values.yaml`](values.yaml)
+  (`alertmanager.config.inhibit_rules`).
 - **The Watchdog heartbeat**: the chart's always-firing `Watchdog` alert is routed to Gatus
   (receiver `watchdog`, the token from OpenBao `secret/gatus` through the ExternalSecret
   `alertmanager-ntfy`). Gatus alerts when the heartbeat stops arriving - Alertmanager down,
@@ -171,8 +174,7 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   controller-runtime's `workqueue_longest_running_processor_seconds`, from every operator that
   exports it: mariadb-operator, CloudNativePG, External Secrets, trust-manager, Argo CD (and the
   API server). Normal passes take seconds, at most 17 s over 2026-10-23..11-02; mariadb-operator
-  hung for about 3.3 hours at a time from 2026-10-29 until its restart on 2026-11-02
-  ([`../mariadb-operator/README.md`, "The operator is
+  once hung for hours at a time ([`../mariadb-operator/README.md`, "The operator is
   stuck"](../mariadb-operator/README.md#the-operator-is-stuck)). Not covered, since they do not
   export it: Kyverno, cert-manager, the Prometheus operator, KubeElasti, Reloader and Keel.
 - **"Failed to send" leaves out the heartbeat** (`rules.yaml`, 2026-11-17): the chart's
@@ -217,9 +219,8 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   worker), `PhpFpmNoIdleWorker` (all busy) and `PhpFpmStatusDown` (php-fpm's status pool,
   which answers even while every worker is busy, does not answer; only the endpoint `metrics`,
   since a WordPress site's vulnerability check is scraped under the same job as `wordpress`).
-  A slow
-  spell like arepazo's (2026-10-11, every request 6-9 s for 2.5 hours) shows up as the first
-  two; what the workers wait on is in the app's slow log. php-fpm does not report its pool
+  A slow spell like arepazo's ([its README](../arepazo/README.md#what-is-particular-to-it)) shows
+  up as the first two; what the workers wait on is in the app's slow log. php-fpm does not report its pool
   size (`pm.max_children`), so neither alerts nor dashboard assume one: "no idle worker" is
   "at the limit", whatever the limit. The dashboard "php-fpm" (below) shows both.
 - **WordPress' vulnerability check** (`wordpress.yaml`; the metrics come from each site's daily

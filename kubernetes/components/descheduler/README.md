@@ -13,13 +13,12 @@ replacements on the empty one.
 
 - **No CPU limit; memory from the namespace's defaults** (Kyverno's LimitRange,
   [`default-resources.yaml`](../kyverno/default-resources.yaml)) instead of the chart's CPU limit
-  and memory. Its runs last 3-7 s, shorter than the 30 s
-  scrape, so they cannot be measured; never OOM-killed on the defaults over 14 days, so it stays on
-  them until a kill says otherwise.
+  and memory; why the defaults suffice is the comment beside `resources` in
+  [`values.yaml`](values.yaml).
 - **`seccompProfile: RuntimeDefault`** in the pod's security context: the restricted Pod Security
   Standard requires it and the chart leaves it out.
-- **No priority class** instead of the chart's `system-cluster-critical`: a job that runs once a
-  day needs none.
+- **No priority class** instead of the chart's `system-cluster-critical` (the reason beside
+  `priorityClassName` in [`values.yaml`](values.yaml)).
 - **No metrics, no alert of its own**: in CronJob mode it serves no metrics; a failed run raises
   kube-prometheus-stack's default `KubeJobFailed`.
 
@@ -41,11 +40,11 @@ replacements on the empty one.
 
 ### What it does
 
-- **A CronJob once a night** (`schedule` and `timeZone` in [`values.yaml`](values.yaml)), late
-  enough after the end of kured's window ([`../kured/README.md`](../kured/README.md)) for a drain
-  that started just before it to finish, and still at night - the times are "The night's
-  maintenance order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order). It looks
-  at the nodes once, evicts, and exits. Never during the day. (Until 2026-11-23 it ran at 06:30,
+- **A CronJob once a night** (`schedule` and `timeZone` in [`values.yaml`](values.yaml), the
+  reason for the time beside them), after the end of kured's window
+  ([`../kured/README.md`](../kured/README.md)) - the times are "The night's maintenance order" in
+  [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order). It looks at the nodes once,
+  evicts, and exits. Never during the day. (Until 2026-11-23 it ran at 06:30,
   and its moves took the single-replica sites offline in the morning, below.)
 - **Only `LowNodeUtilization`.** The values replace the chart's profile, which would also
   evict for duplicates, restarts, affinity and taints. It counts **requests**, as the scheduler
@@ -72,9 +71,9 @@ replacements on the empty one.
 
 A single-replica app is down from its eviction until its new pod is Ready, the same gap the
 night's drain gave it. For a WordPress site that is minutes, not seconds - its init containers
-copy WordPress and install the plugins first: on 2026-11-23 arepazo was down 2 min 23 s,
-robines-portfolio about a minute, and Jetpack's uptime check mailed "offline". That
-is why the run is in the night.
+copy WordPress and install the plugins first. That is why the run is in the night (what a
+morning run did is under "Rebalancing in the morning" in
+[0059](../../../docs/adr/0059-night-maintenance-order.md#rebalancing-in-the-morning-or-not-at-all)).
 
 ## Runbooks
 

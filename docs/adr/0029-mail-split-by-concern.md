@@ -87,15 +87,13 @@ throughput, not with stored mailboxes; reputation, the legal duties and support 
 ### All-in-one suite
 
 - Good, because one install, the pieces already wired together.
-- Bad, because mailcow needs several GiB of memory; Mailu and docker-mailserver are Postfix and
-  Dovecot stacks (below); Mail-in-a-Box wants a whole machine - rejected (2026-10-05).
+- Bad, because mailcow needs 6-8 GiB of memory; Mailu and docker-mailserver are Postfix and
+  Dovecot stacks (below); Mail-in-a-Box wants a whole machine; Maddy's IMAP is beta - rejected
+  (2026-10-05).
 
 ### Postfix and Dovecot
 
-- Good, because the most proven stack there is.
-- Bad, because open-source Dovecot has no S3 storage (that is Dovecot Pro) and dropped
-  replication in 2.4, Postfix's queue needs a volume to be safe, and Postfix's master runs as
-  root - rejected for volumes and Pod Security (2026-10-05, re-researched 2026-11-13).
+- Rejected for volumes and Pod Security ([0074](0074-stalwart-alone.md)).
 
 ### Customer mailboxes from the start
 

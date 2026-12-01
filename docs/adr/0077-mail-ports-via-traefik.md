@@ -33,15 +33,15 @@ How does mail traffic get into the cluster?
 Chosen option: "Traefik TCP entry points", decided 2026-11-19. Traefik gets TCP entry points for
 25, 465, 587 and 993 and routes them to Stalwart with PROXY protocol v2, so Stalwart sees the
 client's address; TLS on 465 and 993 passes through to Stalwart, 25 and 587 (STARTTLS) are plain
-TCP routes (Traefik cannot route STARTTLS by name). The firewall opens the ports, the MX names the
-ingress nodes, and every ingress node's IP gets reverse DNS for the mail host, no pinning of
-outgoing mail to one node (2026-11-24; which nodes are ingress nodes:
-[`kubernetes/components/traefik/README.md`, "How
-it is set up"](../../kubernetes/components/traefik/README.md#how-it-is-set-up)).
+TCP routes (Traefik cannot route STARTTLS by name). The firewall opens the ports and the MX names the
+ingress nodes (which nodes those are: [`kubernetes/components/traefik/README.md`, "How it is set
+up"](../../kubernetes/components/traefik/README.md#how-it-is-set-up)); outgoing mail is not pinned
+to one node (2026-11-24).
 
-Open until it is built: outgoing mail leaves from the node that runs the sending pod, and not
-every node is an ingress node. Either the sending pods run only on ingress nodes, or every node's
-address gets a PTR - to be settled when the mail server is built.
+Open until it is built - which addresses get reverse DNS for the mail host: outgoing mail leaves
+from the node that runs the sending pod, and not every node is an ingress node. Either the sending
+pods run only on ingress nodes and their addresses get a PTR, or every node's address gets one -
+to be settled when the mail server is built.
 
 ### Consequences
 
@@ -59,8 +59,7 @@ address gets a PTR - to be settled when the mail server is built.
 ### Hetzner Load Balancer
 
 - Good, because one address, health checks, and one PTR for sending.
-- Bad, because a monthly cost - a later option, decided when the mail plan or a customer-domain
-  login needs it.
+- Bad, because a monthly cost - a later option ([0042](0042-ingress-on-host-network.md)).
 
 ### Stalwart on a node's host network (researched 2026-11-30 for this record)
 

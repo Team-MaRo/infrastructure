@@ -2,8 +2,9 @@
 # The upload-scan plugin's tests, compiled and under Go's interpreter (Yaegi) - pinned to the Yaegi
 # in the go.mod of the Traefik that runs: the tag override in
 # kubernetes/components/traefik/helmchartconfig.yaml, or k3s's bundled Traefik without one -, on
-# every push and pull request that touches it - the same paths and runs as .githooks/test-upload-scan,
-# which only runs where it is enabled (kubernetes/components/traefik/README.md, "Upload scan").
+# every push and pull request that touches it. .githooks/test-upload-scan runs the same tests on the
+# same paths, without the race detector and only where it is enabled
+# (kubernetes/components/traefik/README.md, "Upload scan"); it reads the Yaegi version from here.
 name: upload-scan
 
 on:

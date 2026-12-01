@@ -20,8 +20,9 @@ manifests fit together is in [`kubernetes/README.md`](../../README.md).
   stays empty.
 - **The controller logs at `-v0`**: at `2` it reports every namespace's VPA count and every pod
   added or deleted, ~23,000 lines a day. Errors stay, among them bug #893 below. Jobs and CronJobs get none
-  (`ignore-controller-kind`): the recommender loses short-lived pods' history
-  (kubernetes/autoscaler#10211), and the Grafana dashboard covers them.
+  (`ignore-controller-kind`): the recommender loses short-lived pods' history (why: "Open bugs"
+  in [`../vertical-pod-autoscaler/README.md`](../vertical-pod-autoscaler/README.md#open-bugs-that-bear-on-the-numbers)),
+  and the Grafana dashboard covers them.
 - **Nothing changes a pod**: `Off` makes VPA only recommend, and the VPA updater and admission
   controller are not installed.
 - **The VPA objects are not in git.** The controller owns them; Argo CD does not track them, and
@@ -75,8 +76,10 @@ Next to them it shows what is set now - **as written in the workload**, so a con
 on the namespace's defaults (Kyverno's LimitRange,
 [`default-resources.yaml`](../kyverno/default-resources.yaml), adds them when the pod is created)
 shows "Not Set" here; the Grafana dashboard reads the running pods and shows the real values. The
-bounds are wide while the recommender's history is short (about 8 days to settle), and it reads the working set, file cache included, so cache-heavy
-containers come out higher than our rule. Our values still come from the rule; Goldilocks is the
+bounds are wide while the recommender's history is short ("History in checkpoints" in
+[`../vertical-pod-autoscaler/README.md`](../vertical-pod-autoscaler/README.md#design)), and it
+reads the working set, file cache included, so cache-heavy containers come out higher than our
+rule. Our values still come from the rule; Goldilocks is the
 second opinion.
 
 ### Removing it

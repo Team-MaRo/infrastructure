@@ -2,7 +2,8 @@
 # k3s's embedded etcd serves its metrics on each server's private IP, port 2381
 # (etcd-expose-metrics in ansible/roles/k3s). Scraped directly, since the chart's way needs
 # an Endpoints object Argo CD does not manage. The job name matches the chart's etcd rules
-# and dashboard. A new server node is one more target here.
+# and dashboard. The IPs are the servers' private_ip in tofu/hcloud/locals.tf; a new server node
+# is one more target here.
 #
 # The node name goes into instance itself, not into a label of its own: the chart's etcd alerts
 # count members by grouping without (instance), so any other per-target label would make each

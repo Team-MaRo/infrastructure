@@ -1,11 +1,7 @@
 ---
-# The site's database in the shared MariaDB. mariadb-operator requires a User, its password Secret,
-# a Grant and a Database to be in the MariaDB's namespace, so these objects live in mariadb
-# although this chart deploys them. The password is the one WordPress reads as
-# WORDPRESS_DB_PASSWORD, from the entry the site's values name for it (secrets).
-#
-# cleanupPolicy Skip on all three: the operator's default (Delete) would drop the database and the
-# user when the site is removed.
+# The site's database in the shared MariaDB; why these objects live in mariadb and carry
+# cleanupPolicy Skip: components/mariadb/README.md, "Adding an app". The password is the one
+# WordPress reads as WORDPRESS_DB_PASSWORD, from the entry the site's values name for it (secrets).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

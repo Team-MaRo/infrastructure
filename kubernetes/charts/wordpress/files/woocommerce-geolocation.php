@@ -4,12 +4,10 @@
  * Description: Finds a visitor's country from Cloudflare's header or a country database in the pod, never from the uploads bucket or an outside service.
  */
 
-// WooCommerce's own order (class-wc-geolocation.php): a proxy's country header, then its MaxMind
-// integration - whose database it keeps under the uploads, so in the bucket: a request to S3 and a
-// read of the file on every lookup, 0.3-0.6 s per request without the header (2026-11-05) - then
-// ipinfo.io or api.country.is, handing the visitor's address to a third party. This answers first,
-// which ends the search: Cloudflare's CF-IPCountry, else DB-IP's country database in the pod
-// (templates/cronjob-geoip.yaml, copied at every start), else no country.
+// Answers before WooCommerce's own lookup (class-wc-geolocation.php), whose MaxMind database in
+// the bucket cost 0.3-0.6 s per request without the header (2026-11-05), and which then asks a
+// third party (README "WooCommerce"). Cloudflare's CF-IPCountry, else DB-IP's database in the
+// pod, else no country.
 const GEOLOCATION_DATABASE = '/var/lib/geoip/dbip-country-lite.mmdb';
 
 add_filter(

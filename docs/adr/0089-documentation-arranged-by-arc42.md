@@ -83,9 +83,8 @@ directory already fit, and it is meant to be tailored rather than filled in comp
 
 ## More Information
 
-- Applied on 2026-12-01 in the same pass as the clean-up of copies
-  ([0001](0001-one-fact-one-home.md)): a376a52, 45ea894 and 2129e93 (link check, anchors, one
-  home per fact), then 2fe4b19 to b829339 (every README arranged by arc42 and trimmed).
+- Applied on 2026-12-01 in the same pass as the clean-up of copies; the commits are listed in
+  [0001](0001-one-fact-one-home.md), "More Information".
 - arc42: https://arc42.org/overview, its documentation: https://docs.arc42.org/
 - C4 model: https://c4model.com/
 - Diátaxis: https://diataxis.fr/

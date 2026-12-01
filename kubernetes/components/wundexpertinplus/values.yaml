@@ -2,7 +2,7 @@
 # wundexpertinplus, the old WordPress site of Wund Expertin Plus at old.wundexpertinplus.com
 # (wundexpertinplus.com itself is a Cloudflare Worker), from the chart kubernetes/charts/wordpress
 # (README). Only what differs from the chart's defaults. Brought back as it ran on prod-old until
-# 2026-05-19; the clean-up follows (README "Next").
+# 2026-05-19 (README "Purpose").
 
 hosts:
   - old.wundexpertinplus.com
@@ -16,13 +16,11 @@ plugins:
   - wordpress-seo
   - wp-mail-smtp
   - wpforms-lite
-  # The consent banner and the API Matomo's tracking reads it through (the chart's README "Web
-  # analytics").
+  # The consent banner and the WP Consent API (chart README "Web analytics").
   - wpconsent-cookies-banner-privacy-suite
   - wp-consent-api
-  # Connect Matomo: Matomo's reports in wp-admin, read with the view-only user
-  # wundexpertinplus-reports. Its own tracking stays off - the chart's mu-plugin counts (README
-  # "Counted in Matomo").
+  # Connect Matomo: reports in wp-admin, read with the view-only user wundexpertinplus-reports;
+  # its own tracking off (chart README "Web analytics").
   - wp-piwik
 themes:
   - customify
@@ -35,8 +33,8 @@ languages:
 matomo:
   siteId: 4
 
-# wp-cli in the init container plugins. Over 2026-11-16..30: real memory (working set minus active
-# file cache) p95 184 MiB, the request; the limit is the chart's, sized by PHP's memory_limit.
+# wp-cli in the init container plugins: real memory p95 184 MiB over 2026-11-16..30, the request;
+# the limit is the chart's.
 wpCli:
   resources:
     requests:
@@ -60,9 +58,7 @@ oidc:
 mcp:
   clientId: "400934183486161647"
 
-# Every secret the site reads: per entry in the secret store (key), which of its fields become
-# which environment variable (env), with the 1Password item the entry comes from. They reach the
-# WordPress containers through the Secret web (charts/wordpress, README "Secrets").
+# Every secret the site reads, each entry with its 1Password item (chart README "Secrets").
 secrets:
   # 1Password "MariaDB | Prod | wundexpertinplus"
   #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=iuehqp5c4rhsnawqp5zhvjwgty&h=my.1password.com

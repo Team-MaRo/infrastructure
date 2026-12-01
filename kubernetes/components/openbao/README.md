@@ -43,8 +43,8 @@ Secrets policy and role and the Zitadel login for admins; see
   the 30 s samples miss
   ([sizing rule](../kyverno/README.md#default-resources)).
 - The injector is off; secrets reach workloads through External Secrets.
-- **The UI and API are public at `https://openbao.d3strukt0r.dev`** (user decision; the chart's
-  Ingress, its certificate created by cert-manager from the Ingress annotation in `values.yaml`,
+- **The UI and API are public at `https://openbao.d3strukt0r.dev`** (the trade-off:
+  [0051](../../../docs/adr/0051-openbao-single-replica.md); the chart's Ingress, its certificate created by cert-manager from the Ingress annotation in `values.yaml`,
   TLS ending at Traefik).
 
 ### The static seal
@@ -66,7 +66,8 @@ the new key alongside the old one (`previous_key`), never replacing it.
   once and never edited, while the root token will be revoked and regenerated. There is no
   automation for this on purpose: it happens once per storage lifetime and its output must go
   straight into 1Password.
-- **The root token stays the break-glass login** (user decision), kept only in 1Password - not
+- **The root token stays the break-glass login**
+  ([0051](../../../docs/adr/0051-openbao-single-replica.md)), kept only in 1Password - not
   in any tfvars day to day. The recovery keys (reusable Shamir shares, 3 of 5) can generate a new
   one (`bao operator generate-root`); with the static seal they unseal nothing.
 

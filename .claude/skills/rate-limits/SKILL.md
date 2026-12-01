@@ -22,8 +22,8 @@ This skill measures; changing a limit follows that README.
 ```
 
 Read-only. Without a namespace it covers every namespace with a `cloudflare-rate-limit`; `--since`
-takes `<n>d` or `<n>h` (default 7d, at most the 30 days Tempo and Loki keep). The whole cluster
-over 7 days takes about 3 minutes - Tempo answers the searches largely one at a time, so asking
+takes `<n>d` or `<n>h` (default 7d, at most the retention in Tempo's and Loki's `values.yaml`).
+The whole cluster over 7 days takes about 3 minutes - Tempo answers the searches largely one at a time, so asking
 for four namespaces at once (as the script does) hardly shortens it; one namespace takes 20-60 s.
 Say so before starting it, and run one namespace when the question is about one app.
 
@@ -64,7 +64,7 @@ Two simplifications, both on the safe side - the real usage is lower:
   Zitadel); its log (`kubectl --context d3strukt0r-prod-admin -n oauth2-proxy logs deploy/oauth2-proxy`)
   shows the probed paths.
 - **After raising a limit** whose sizing used a single session: run it again once more use has
-  accumulated, and lower it towards 80 % if there is room (Grafana and the wedding site went
-  100/500 -> 50/300 and 50/1000 -> 50/300 that way).
+  accumulated, and lower it towards 80 % if there is room (by 2026-11-18 Grafana went from
+  100/500 and the wedding site from 50/1000 to 50/300 that way).
 - Present the table as the script prints it, then one line per `refusing` or `tight` row with
   what it means.

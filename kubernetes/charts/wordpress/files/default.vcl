@@ -1,9 +1,6 @@
 vcl 4.1;
-# The page cache in front of nginx, in the same pod (README "Page cache"). It keeps what an
-# anonymous visitor sees; everything personal - logged in, a cart, wp-admin, checkout, the REST
-# API with MCP - goes straight through (pass). WordPress empties it on every save through Proxy
-# Cache Purge, which sends PURGE to 127.0.0.1:6081 (files/page-cache.php). Static files are kept
-# too, in their own storage.
+# The page cache in front of nginx, in the same pod: what an anonymous visitor sees, emptied by
+# WordPress through PURGE (README "Page cache").
 
 import std;
 import header;

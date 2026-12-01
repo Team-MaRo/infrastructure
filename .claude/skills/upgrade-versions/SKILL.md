@@ -34,7 +34,8 @@ only this location's. Read the flags:
   the script, not worked around.
 
 Running and git differ for a reason worth one sentence each: a chart range that already took a
-patch, k3s upgraded by system-upgrade-controller past `k3s_version` (that pin only bootstraps),
+patch, k3s upgraded by system-upgrade-controller past `k3s_version` (that pin only bootstraps,
+[`system-upgrade-controller/README.md`](../../../kubernetes/components/system-upgrade-controller/README.md)),
 Keel's digest. Anything else is drift - say so before upgrading.
 
 Present the table's non-`ok` rows grouped by urgency (advisories first) when asked "what's
@@ -92,4 +93,4 @@ then check): pods on the new version and Ready without restarts, Argo CD Synced/
 component's own check from its README, and whatever depends on it (logins after an identity or
 database change). A user-facing check the admin has to do (a login) is asked for by name.
 
-Then the roadmap's audit item, and the next component from step 1.
+Then the next component from step 1.

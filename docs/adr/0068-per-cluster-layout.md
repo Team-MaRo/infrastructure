@@ -50,11 +50,17 @@ on it.
   "Decisions"](../../kubernetes/components/argocd/README.md#decisions)).
 - **Names are per cluster already**: servers, network, placement group, firewall, Hetzner label,
   Ansible group and kubeconfig all say `prod`, so a second cluster's nodes cannot leak into it.
-- **Single-cluster until a second cluster comes** (what a second cluster would need,
-  AGENTS.md): a second inventory source and `group_vars` per cluster; copies or a restructuring of the playbooks that name
-  `prod-01` ([`ansible/README.md`, "The selection
-  model"](../../ansible/README.md#the-selection-model)); per-cluster maps (or a local module) for
-  `tofu/hcloud`'s network, placement group and firewall, with a `moved` block per address.
+- **Single-cluster until a second cluster comes.** What that one would need:
+  - **Inventory**: `inventories/hcloud.yml` selects `cluster=prod` into the `prod` group. A second
+    cluster is a second source file selecting `cluster=<name>` into its own group, with its own
+    `group_vars/<name>.yml` (`cluster_name`, `k3s_init_node`, `admin_kubeconfig`); its nodes
+    cannot leak into `prod`, because the label differs
+    ([`ansible/README.md`, "The selection model"](../../ansible/README.md#the-selection-model)).
+  - **Playbooks**: `prod.yml`, `kubeconfig.yml` and `argocd.yml` name `prod-01` literally in their
+    host patterns, so each cluster needs its own copies or the plays need restructuring.
+  - **`tofu/hcloud/`** has one network, placement group and firewall, all for `prod`, as single
+    resources. A second cluster in the same project means turning those into per-cluster maps (or
+    a local module), with a `moved` block per address.
 
 ### Consequences
 
@@ -87,7 +93,6 @@ on it.
 
 ## More Information
 
-- [AGENTS.md, "What a second cluster would need"](../../AGENTS.md#what-a-second-cluster-would-need)
 - [`kubernetes/README.md`, "Layout"](../../kubernetes/README.md#layout)
 - Argo CD cluster bootstrapping (app of apps):
   https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/

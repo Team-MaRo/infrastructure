@@ -5,10 +5,8 @@
 # 1Password "Hetzner | Prod CSI"
 #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=un5urgife7qtuyxfmqcsmf2otm&h=my.1password.com
 
-# Upstream leaves reclaimPolicy at Delete, so deleting a PVC deletes its Hetzner Volume. Hetzner
-# keeps no backups of volumes, and Argo CD prunes whatever leaves git - one bad commit would take
-# a database with it. With Retain the PV turns Released and the volume stays (and is billed) until
-# it is deleted by hand. reclaimPolicy cannot be changed on an existing StorageClass.
+# Retain instead of upstream's Delete: a deleted PVC keeps its volume (docs/adr/0017, README "A
+# volume is not node storage").
 storageClasses:
   - name: hcloud-volumes
     defaultStorageClass: true

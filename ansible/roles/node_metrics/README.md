@@ -29,9 +29,10 @@ labels"](../k3s/README.md#kernel-parameters-and-node-labels)). The prometheus-co
 series in Prometheus, and needs Python's prometheus_client.
 
 The script writes to a temporary file and renames it, so node-exporter never reads half a file.
-Alerts (kube-prometheus-stack `rules.yaml`): `NodeInotifyInstancesHigh` at 80 % of the limit
-for a user, and `NodeTextfileStale` when a file has not been rewritten for 10 minutes (the
-timer stopped).
+Alerts (thresholds in
+[`rules.yaml`](../../../kubernetes/components/kube-prometheus-stack/rules.yaml)):
+`NodeInotifyInstancesHigh` when a user nears the limit, and `NodeTextfileStale` when a file has
+not been rewritten for a while (the timer stopped).
 
 ### Pending apt updates
 
@@ -53,11 +54,12 @@ the timers of all its collectors; the four for hardware the nodes do not have (i
 mellanox-hca-temp, nvme, smartmon) are masked before the install, or they would fail every run
 and `NodeSystemdServiceFailed` would report them.
 
-Alerts (kube-prometheus-stack `rules.yaml`): `NodeUpdatesPending` when updates from `stable` or
-`stable-security` - the origins unattended-upgrades installs from - have waited 48 hours
-(`stable-updates` stays pending until Debian's next point release, so it is left out),
-`NodePackageListsStale` when the lists were not fetched for two days, and `NodeTextfileStale`
-when `apt.prom` was not rewritten for 40 minutes.
+Alerts (thresholds in
+[`rules.yaml`](../../../kubernetes/components/kube-prometheus-stack/rules.yaml)):
+`NodeUpdatesPending` when updates from `stable` or `stable-security` - the origins
+unattended-upgrades installs from - have waited too long (`stable-updates` stays pending until
+Debian's next point release, so it is left out), `NodePackageListsStale` when the lists were not
+fetched for too long, and `NodeTextfileStale` when `apt.prom` was not rewritten.
 
 ## Decisions
 

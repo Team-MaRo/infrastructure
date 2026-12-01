@@ -23,13 +23,11 @@ plugins:
   - wordpress-seo
   - wp-mail-smtp
   - wpforms-lite
-  # The consent banner and the API Matomo's tracking reads it through (the chart's README "Web
-  # analytics").
+  # The consent banner and the WP Consent API (chart README "Web analytics").
   - wpconsent-cookies-banner-privacy-suite
   - wp-consent-api
-  # Connect Matomo: Matomo's reports in wp-admin, read with the view-only user
-  # robines-portfolio-reports. Its own tracking stays off - the chart's mu-plugin counts (README
-  # "Counted in Matomo").
+  # Connect Matomo: reports in wp-admin, read with the view-only user robines-portfolio-reports;
+  # its own tracking off (chart README "Web analytics").
   - wp-piwik
 themes:
   - mintraro
@@ -43,8 +41,8 @@ languages:
 matomo:
   siteId: 2
 
-# wp-cli in the init container plugins. Over 2026-11-16..30: real memory (working set minus active
-# file cache) p95 168 MiB, the request; peak 258 MiB ÷ 0.8, the limit.
+# wp-cli in the init container plugins: real memory p95 168 MiB over 2026-11-16..30, the request;
+# peak 258 MiB ÷ 0.8, the limit.
 wpCli:
   resources:
     requests:
@@ -80,9 +78,7 @@ nginx:
   # which its page overlay puts into the page (the chart's README, "Web analytics").
   contentSecurityPolicy: "default-src * data: 'unsafe-eval' 'unsafe-inline'; frame-src blob: 'self' https://platform.twitter.com https://www.youtube.com/ https://www.youtube-nocookie.com/ https://matomo.d3strukt0r.dev; worker-src blob:"
 
-# Every secret the site reads: per entry in the secret store (key), which of its fields become
-# which environment variable (env), with the 1Password item the entry comes from. They reach the
-# WordPress containers through the Secret web (charts/wordpress, README "Secrets").
+# Every secret the site reads, each entry with its 1Password item (chart README "Secrets").
 secrets:
   # 1Password "MariaDB | Prod | robines-portfolio"
   #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=swneckmu7nc3tkxv5c2njudv2q&h=my.1password.com

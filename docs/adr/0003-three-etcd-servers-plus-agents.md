@@ -21,7 +21,7 @@ The three servers were installed on 2026-09-22; the first worker joined as a k3s
 ## Decision Drivers
 
 - Some high availability, so maintenance disturbs as little as possible.
-- It is a hobby: cost matters (about 60 EUR a month on 2026-11-30).
+- It is a hobby: cost matters ([0002](0002-k3s-on-hetzner-cloud.md)).
 - etcd keeps its quorum through a reboot or an upgrade of one node.
 
 ## Considered Options
@@ -47,9 +47,7 @@ it - while keeping the bill at a hobby's size.
   label `role=agent` puts a node into `prod_agents`; it must never run as a server, so etcd stays
   at three members ([`ansible/roles/k3s/README.md`,
   "Workers"](../../ansible/roles/k3s/README.md#workers)).
-- Only one node is restarted or upgraded at a time; the night's windows never overlap, so two
-  etcd members are never down at once ([AGENTS.md, "The night's maintenance
-  order"](../../AGENTS.md#the-nights-maintenance-order)).
+- Only one node is restarted or upgraded at a time ([0059](0059-night-maintenance-order.md)).
 
 ### Consequences
 

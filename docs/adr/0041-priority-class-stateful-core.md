@@ -54,8 +54,7 @@ Which pods carry it is not listed here ([0001](0001-one-fact-one-home.md)):
   make a database safe.
 - Bad, because a database that does not fit after a drain waits instead of making room.
   Preemption is worth reconsidering only once a drained node's pods always fit elsewhere.
-- The Application has no finalizer: a pod naming a class that does not exist is refused at
-  creation.
+- The Application has no finalizer ([0060](0060-argo-cd-finalizer.md)).
 
 ## Pros and Cons of the Options
 

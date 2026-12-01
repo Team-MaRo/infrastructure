@@ -86,9 +86,9 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   MonsterInsights and Google Analytics for WooCommerce were deactivated, their options, table and
   scheduled tasks deleted by hand (their own uninstall fails outside wp-admin), and they left the
   plugin list. Matomo's orders and revenue are checked against WooCommerce's own reports; the
-  history is in Matomo too: Google Analytics' from 2021-09-25 to 2026-10-20 ([Matomo's README,
-  "Google Analytics history"](../matomo/README.md#google-analytics-history)), Matomo's own visits
-  from 2026-10-21 on (tracking, and the nginx log for the first days); Matomo drops the URL
+  history is in Matomo too ([Matomo's README, "Google Analytics
+  history"](../matomo/README.md#google-analytics-history)), Matomo's own visits from tracking and
+  the nginx log for the first days; Matomo drops the URL
   parameter `key` here, the order key in WooCommerce's thank-you URLs. **Reports in wp-admin** from
   Connect Matomo, with Matomo's user `arepazo-reports` (1Password
   [`Matomo | Prod | arepazo-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6swvhnxx6ohlzfsrnvi7nfbbz4&h=my.1password.com)).
@@ -168,6 +168,9 @@ the pod (`components/reloader`).
   sites: Claude over MCP, logged in through Single Sign-On
 - [0080](../../../docs/adr/0080-postal-for-app-mail.md) Apps' outgoing mail without a hosted
   relay's limits: Postal, mailomat only as a bridge
+
+**No second factor required in the Zitadel organisation Arepazo** (user decision, 2026-11-20):
+the shop's customers log in there; for the owner a second factor is voluntary.
 
 ## Runbooks
 

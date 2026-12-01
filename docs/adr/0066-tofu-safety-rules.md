@@ -15,7 +15,7 @@ afterwards"](../../tofu/hcloud/README.md#everything-was-created-by-hand-and-adop
 Adopted resources are where a config most easily differs from reality, and a plan that replaces a
 server replaces an etcd member. The server types are cost-optimised with limited availability: a
 released server may not be creatable again (a resize of `prod-02` has failed for lack of capacity
-since 2026-11-05).
+since 2026-11-05, [`tofu/hcloud/README.md`](../../tofu/hcloud/README.md#resizing-inside-the-placement-group)).
 
 What rules keep OpenTofu from destroying what it manages?
 
@@ -41,19 +41,17 @@ The rules came with the first OpenTofu commit on 2026-09-21; the apply rule was 
 Chosen option: "import blocks, never destroy, apply only the change made, two layers of
 protection".
 
-- **Adoption goes through `import` blocks** in the module's `imports.tf`, not `tofu import` CLI
-  calls, so it stays reviewable in git.
+- **Adoption goes through `import` blocks**, so it stays reviewable in git.
 - **Never `tofu destroy`.**
-- **Never apply a plan that does more than the change made**: without a change it is
-  `0 to add, 0 to change, 0 to destroy`; with one, exactly the resources and attributes edited.
-  Anything else - another resource, `forces replacement`, `will be destroyed` - is a bug in the
-  config: fix it and plan again.
-- **Destroy protection is two-layered** on the servers: `delete_protection` and
-  `rebuild_protection` in the Hetzner API (the provider defaults both to `false`, so they are set
-  explicitly), and `prevent_destroy` in OpenTofu on servers, network and subnet, so a plan that
-  would destroy or replace one fails instead. Retiring a node means removing that line first,
-  deliberately. `prevent_destroy` does not block in-place updates, so a resize still works.
-- Applies are the admin's to run, not an agent's (AGENTS.md).
+- **Never apply a plan that does more than the change made**; anything else is a bug in the
+  config.
+- **Destroy protection is two-layered** on the servers: in the Hetzner API and in OpenTofu
+  (`prevent_destroy`), so a plan that would destroy or replace one fails instead.
+- Applies are the admin's to run, not an agent's.
+
+The rules as they apply are "Rules" in [`tofu/README.md`](../../tofu/README.md#rules); the
+protection's settings are "Destroy protection is two-layered" in
+[`tofu/hcloud/README.md`](../../tofu/hcloud/README.md#destroy-protection-is-two-layered).
 
 ### Consequences
 
