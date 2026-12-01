@@ -3,9 +3,10 @@
 ## Purpose
 
 The community mariadb-operator, which runs the apps' database
-(`kubernetes/clusters/prod/mariadb-operator*.yaml`, charts pinned, values in this directory): a
-primary and one replica with automatic failover, on 2 volumes (user decision, 2026-09-28). The
-instance itself, its backups and runbooks are in [`../mariadb/README.md`](../mariadb/README.md).
+(`kubernetes/clusters/prod/mariadb-operator*.yaml`, charts on a patch range, values in this
+directory): a primary and one replica with automatic failover, on 2 volumes (user decision,
+2026-09-28). The instance itself, its backups and runbooks are in
+[`../mariadb/README.md`](../mariadb/README.md).
 How the cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
 ## Design

@@ -6,16 +6,17 @@
 and installs security and stable updates every day, from Debian and Debian-Security. This
 role only moves *when*: it moves `apt-daily-upgrade.timer` (Debian's default is 06:00 on the
 node's clock plus up to an hour) with a drop-in,
-`/etc/systemd/system/apt-daily-upgrade.timer.d/50-ansible.conf`, to 03:30 Zurich time (plus
-up to 15 minutes; both in [`defaults/main.yml`](defaults/main.yml)), after the k3s upgrade
-window and before kured's reboot window - see "The night's maintenance order" in
-[`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
+`/etc/systemd/system/apt-daily-upgrade.timer.d/50-ansible.conf`, into the night in Zurich time
+(the time and its random delay in [`defaults/main.yml`](defaults/main.yml)), after the k3s
+upgrade window and before kured's reboot window - the times are "The night's maintenance order"
+in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 systemd evaluates the time zone in `OnCalendar` itself.
 
 ## Runtime
 
-- **The package lists are fetched at 03:00** (plus up to 5 minutes), once a day:
-  `apt-daily.timer`, with a drop-in of the same shape. unattended-upgrades installs only what
+- **The package lists are fetched once a night**, shortly before the install run:
+  `apt-daily.timer`, with a drop-in of the same shape (its time also in
+  [`defaults/main.yml`](defaults/main.yml)). unattended-upgrades installs only what
   the last fetch found, and Debian fetches twice a day at random times. So each node installed
   from lists of a different age: kernel 6.12.113 reached prod-03 a night before the others (2026-10-17). Fetched within the same few
   minutes, the lists bring every node to the same state each night, and kured reboots all

@@ -87,9 +87,8 @@ kubernetes/
     ├── argocd-integrations/   # what Argo CD needs from other components' CRDs
     │   ├── kustomization.yaml
     │   └── external-secrets.yaml  # the GitHub webhook secret
-    ├── hcloud-csi/            # Hetzner's CSI driver, pinned
-    │   ├── kustomization.yaml
-    │   └── patches/           # reclaimPolicy Retain, memory per container
+    ├── hcloud-csi/            # Hetzner's CSI driver, its Helm chart on a patch range
+    │   └── values.yaml        # Helm values: reclaimPolicy Retain, memory per container
     ├── openbao/
     │   ├── values.yaml        # Helm values: one replica, Raft storage, static seal, Ingress
     │   └── kustomization.yaml
@@ -106,11 +105,13 @@ kubernetes/
     │   └── plugins/upload-scan/   # our Traefik plugin: uploads to clamd (Go, with tests);
     │                              # compare/ checks it against PHP
     ├── cert-manager/
-    │   ├── kustomization.yaml     # pinned release manifest
+    │   ├── values.yaml            # Helm values (chart on a patch range)
+    │   ├── kustomization.yaml
     │   ├── external-secret.yaml   # the two Cloudflare tokens from OpenBao
     │   └── cluster-issuers.yaml   # letsencrypt-staging and letsencrypt
     ├── kured/
-    │   └── kustomization.yaml     # pinned release manifest plus the reboot window
+    │   ├── values.yaml            # Helm values (chart on a patch range): the reboot window
+    │   └── kustomization.yaml
     ├── descheduler/
     │   ├── values.yaml            # Helm values: the morning schedule, only LowNodeUtilization, protections
     │   ├── kustomization.yaml

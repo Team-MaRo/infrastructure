@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Metrics and alerts (`kubernetes/clusters/prod/kube-prometheus-stack.yaml`, chart pinned, values
-and extra manifests in this directory): Prometheus, Alertmanager and Grafana in `monitoring` - an
-ordinary namespace, not PSA-exempt. The LimitRange's defaults
+Metrics and alerts (`kubernetes/clusters/prod/kube-prometheus-stack.yaml`, chart on a patch range,
+values and extra manifests in this directory): Prometheus, Alertmanager and Grafana in
+`monitoring` - an ordinary namespace, not PSA-exempt. The LimitRange's defaults
 ([`kyverno/default-resources.yaml`](../kyverno/default-resources.yaml)) cover what the values
 leave out; they set memory for the containers that need more - Prometheus, Grafana and its
 sidecars, kube-state-metrics, the operator and the config reloaders - and for Alertmanager,
@@ -257,8 +257,8 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
     It reads the series of `memory-sizing.yaml`, recording rules that fold a workload's pods into
     one series and map pods to workloads with the chart's kubernetes-mixin rule
     `namespace_workload_pod:kube_pod_owner:relabel`; a p95 over two weeks of the raw join would
-    load Prometheus. Recorded since 2026-11-13, so until two weeks later the 14-day window holds
-    less than it says.
+    load Prometheus. Recorded since 2026-11-13, so the 14-day window is full from 2026-11-27 on;
+    the 21-day one from 2026-12-04.
 
   A dashboard changed in Grafana's UI is lost on restart: change the JSON instead (Grafana's
   "Export" gives it).

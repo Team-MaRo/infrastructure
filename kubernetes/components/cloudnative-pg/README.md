@@ -4,12 +4,13 @@
 
 The operator running the shared PostgreSQL for every app that only supports it - Zitadel
 first - the counterpart of the shared MariaDB (user decision, 2026-09-29)
-(`kubernetes/clusters/prod/cloudnative-pg.yaml`, both charts pinned, values in this directory):
-a primary and a replica on two volumes, like MariaDB, built small while prod-03 waits for its
-resize. The operator runs in `cnpg-system` (two replicas, one active), next to the Barman Cloud
-plugin, which ships backups and WAL to `d3strukt0r-prod-postgres-backups`. The instance itself,
-its backups and runbooks are in [`../postgres/README.md`](../postgres/README.md). How the
-cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
+(`kubernetes/clusters/prod/cloudnative-pg.yaml`, both charts on a patch range, values in this
+directory): a primary and a replica on two volumes, like MariaDB, built small while prod-02
+waits for its resize ([`tofu/hcloud/README.md`](../../../tofu/hcloud/README.md)). The operator
+runs in `cnpg-system` (two replicas, one active), next to the Barman Cloud plugin, which ships
+backups and WAL to `d3strukt0r-prod-postgres-backups`. The instance itself, its backups and
+runbooks are in [`../postgres/README.md`](../postgres/README.md). How the cluster's manifests
+fit together is in [`kubernetes/README.md`](../../README.md).
 
 ## Design
 

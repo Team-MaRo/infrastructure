@@ -1,4 +1,4 @@
-# Helm values for the vertical-pod-autoscaler chart; the chart version is pinned in the cluster's
+# Helm values for the vertical-pod-autoscaler chart; the chart's patch range is in the cluster's
 # Application. Only what differs from the chart's and VPA's defaults is set.
 
 # The chart sets only runAsNonRoot and the UID; restricted Pod Security wants the rest.

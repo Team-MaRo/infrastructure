@@ -5,8 +5,8 @@
 Kubernetes places a pod once and never moves it. After a night with reboots, the pods kured's
 drains moved stay where they landed, and the last node rebooted comes back holding little more
 than its DaemonSets. The descheduler (kubernetes-sigs, `kubernetes/clusters/prod/descheduler.yaml`,
-the chart pinned there, values in this directory, namespace `descheduler`) runs once a morning
-and evicts pods from full nodes; the scheduler, which prefers the emptiest node, puts their
+the chart's patch range there, values in this directory, namespace `descheduler`) runs once a
+morning and evicts pods from full nodes; the scheduler, which prefers the emptiest node, puts their
 replacements on the empty one.
 
 ## Design
@@ -41,12 +41,12 @@ replacements on the empty one.
 
 ### What it does
 
-- **A CronJob at 05:50 Zurich time** (`schedule` and `timeZone` in [`values.yaml`](values.yaml)),
-  20 minutes after the end of kured's window ([`../kured/README.md`](../kured/README.md)) for a
-  drain that started just before it, and still at night - see "The night's maintenance order" in
-  [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order). It looks at the nodes once,
-  evicts, and exits. Never during the day. (Until 2026-11-23 it ran at 06:30, and its moves took the
-  single-replica sites offline in the morning, below.)
+- **A CronJob once a night** (`schedule` and `timeZone` in [`values.yaml`](values.yaml)), late
+  enough after the end of kured's window ([`../kured/README.md`](../kured/README.md)) for a drain
+  that started just before it to finish, and still at night - the times are "The night's
+  maintenance order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order). It looks
+  at the nodes once, evicts, and exits. Never during the day. (Until 2026-11-23 it ran at 06:30,
+  and its moves took the single-replica sites offline in the morning, below.)
 - **Only `LowNodeUtilization`.** The values replace the chart's profile, which would also
   evict for duplicates, restarts, affinity and taints. It counts **requests**, as the scheduler
   does, not live usage: a node below the low mark in all of CPU, memory and pod count receives

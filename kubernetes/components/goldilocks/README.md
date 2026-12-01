@@ -3,10 +3,11 @@
 ## Purpose
 
 Goldilocks shows the VPA recommender's view of each container's requests and limits at
-`https://goldilocks.d3strukt0r.dev`, behind the Zitadel gate (`kubernetes/clusters/prod/goldilocks.yaml`,
-the chart pinned there, values and manifests in this directory, namespace `goldilocks`). From
-Fairwinds. It is one of three views on memory sizing: our own rule in Grafana's dashboard "Memory
-sizing" ([`../kube-prometheus-stack/README.md`](../kube-prometheus-stack/README.md)), and VPA's
+`https://goldilocks.d3strukt0r.dev`, behind the Zitadel gate
+(`kubernetes/clusters/prod/goldilocks.yaml`, the chart's patch range there, values and manifests
+in this directory, namespace `goldilocks`). From Fairwinds. It is one of three views on memory
+sizing: our own rule in Grafana's dashboard "Memory sizing"
+([`../kube-prometheus-stack/README.md`](../kube-prometheus-stack/README.md)), and VPA's
 numbers, which Goldilocks displays and the recommender computes
 ([`../vertical-pod-autoscaler/README.md`](../vertical-pod-autoscaler/README.md)). How the cluster's
 manifests fit together is in [`kubernetes/README.md`](../../README.md).

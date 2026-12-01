@@ -38,7 +38,8 @@ component or role); update it in the same change.** The index is at the end of t
 Once per clone, turn on the repo's git hooks (`.githooks/`: the pre-commit hook tests Traefik's
 upload-scan plugin when a commit touches it; GitHub Actions runs the same tests on every push,
 `.github/workflows/upload-scan.yml`). The same hook refuses a broken relative link in a
-staged Markdown file (`.githooks/check-markdown-links`, `--all` checks every file). It replaces
+staged Markdown file (`.githooks/check-markdown-links`, `--all` checks every file; the workflow
+`.github/workflows/markdown-links.yml` runs it with `--all` on every push). It replaces
 `.git/hooks` - Git LFS's hooks there stop running, harmless while the repo has no LFS files:
 
 ```sh
@@ -268,7 +269,7 @@ All times are Europe/Zurich; the nodes' clocks stay on UTC.
 | 05:50 | pods moved back onto a node the reboots left empty (descheduler; moves pods, never touches a node - a moved single-replica site is down for minutes, so this stays in the night) |
 | 05:55 | WordPress sites restarted where a plugin or theme has a newer release its range allows and the running pod has not installed it - one the reboots or the descheduler restarted is not restarted again (CronJob `plugin-updates`, from the sites' own check at 00:45; restarts a pod, never touches a node - a rolling update of 1-2.5 minutes, the site stays up; a stuck rollout keeps the old pod serving) |
 
-Each window is described with its owner: etcd snapshots in
+Each window's schedule is in its owner's files; its README says what it does: etcd snapshots in
 [`kubernetes/clusters/prod/etcd-snapshots/README.md`](kubernetes/clusters/prod/etcd-snapshots/README.md),
 k3s upgrades in
 [`kubernetes/components/system-upgrade-controller/README.md`](kubernetes/components/system-upgrade-controller/README.md),

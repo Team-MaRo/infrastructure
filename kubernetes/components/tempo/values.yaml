@@ -1,4 +1,4 @@
-# Helm values for Tempo (single binary); the chart version is pinned in the cluster's
+# Helm values for Tempo (single binary); the chart's patch range is in the cluster's
 # Application. One Tempo in monolithic mode, traces in Object Storage, 30 days.
 tempo:
   reportingEnabled: false

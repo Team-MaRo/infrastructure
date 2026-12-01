@@ -26,7 +26,7 @@ beside it: the manifest sets none, and `system-upgrade` has no LimitRange
   to downgrade - the Job fails with `Current … is higher` and leaves the node cordoned. Since
   2026-11-11 a minor arrives by itself; the Hetzner CSI driver's support for it is checked when
   `stable` moves ("Moving to the next minor" under "Runbooks") - its CI lagged by one before.
-- **Window 02:30-03:30 Europe/Zurich, daily** (`window` in [`plan.yaml`](plan.yaml)), after the
+- **A nightly window** (`window` in [`plan.yaml`](plan.yaml)), after the
   scheduled etcd snapshot, so each upgrade starts with a fresh snapshot in Object Storage, and
   before the OS updates (the other windows: "The night's maintenance order" in
   [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order)). The channel is polled every 15

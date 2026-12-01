@@ -1,4 +1,4 @@
-# Helm values for Loki; the chart version is pinned in the cluster's Application. One Loki in
+# Helm values for Loki; the chart's patch range is in the cluster's Application. One Loki in
 # monolithic mode, logs in Object Storage, 30 days.
 loki:
   # One tenant: nothing sends an X-Scope-OrgID header, and nothing needs to.

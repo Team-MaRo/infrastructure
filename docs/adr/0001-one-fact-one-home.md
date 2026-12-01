@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-30
 decision-makers: [D3strukt0r]
 ---
@@ -56,7 +56,8 @@ instead of maintaining them, and needs no tooling beyond a link check.
 - Good, because copies can no longer disagree.
 - Bad, because a document read on its own says less: the details are a link away.
 - Bad, because a renamed file or heading breaks links - which the link check under
-  "Confirmation" catches before the commit.
+  "Confirmation" catches: a renamed file always, a renamed heading only when a file linking it is
+  checked too, which `--all` and the GitHub Actions workflow do.
 
 ### Confirmation
 
@@ -66,7 +67,9 @@ anchor, that the commit will not have. It reads everything from the index, so a 
 judged as it will be committed; a commit that deletes or renames a file checks every `.md` file,
 and `--all` does so by hand. A heading renamed in one file is caught only when a file linking it
 is checked too. Links inside code are skipped, and so are placeholders (a target with `<`/`>`,
-or the bare word `link`).
+or the bare word `link`). The workflow
+[`markdown-links.yml`](../../.github/workflows/markdown-links.yml) runs `--all` on every push and
+pull request that touches Markdown, so a clone without the hook is checked too.
 
 ## Pros and Cons of the Options
 
@@ -82,6 +85,8 @@ or the bare word `link`).
 
 ## More Information
 
-The clean-up of the existing copies follows this record, after the other records exist so the
-READMEs can link them. How the documentation is arranged - one overview and the same headings in
-every README - is a decision of its own: [0089](0089-documentation-arranged-by-arc42.md).
+Applied on 2026-12-01 together with [0089](0089-documentation-arranged-by-arc42.md): the link
+check (a376a52), anchors in README links (45ea894), the clean-up of copies (2129e93) and the
+READMEs rearranged and trimmed (2fe4b19 to b829339). How the documentation is arranged - one
+overview and the same headings in every README - is a decision of its own:
+[0089](0089-documentation-arranged-by-arc42.md).

@@ -75,8 +75,9 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   an E-Mail item): the state keeps only `password_hash`, so a plan shows when it changed. Zitadel
   stores it encrypted in its own database; nothing on the cluster needs it. To rotate: "Eigenes
   Passwort setzen" in mailomat with a new 1Password value, the new line into the tfvars (the command
-  in `terraform.tfvars.example`, which escapes what HCL reads specially), apply. The mailomat plan's
-  200 mails a month are shared with the websites.
+  in `terraform.tfvars.example`, which escapes what HCL reads specially), apply. Zitadel shares
+  mailomat's sending limit with every app
+  ([`kubernetes/components/mailomat-watch/README.md`](../../kubernetes/components/mailomat-watch/README.md#why)).
 
 ### WordPress sites
 

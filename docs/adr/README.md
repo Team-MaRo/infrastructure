@@ -97,7 +97,7 @@ Chosen option: "...", because ...
 
 **Principles and conventions**
 
-- [0001](0001-one-fact-one-home.md) Facts duplicated across the docs: one home per fact, links everywhere else (proposed)
+- [0001](0001-one-fact-one-home.md) Facts duplicated across the docs: one home per fact, links everywhere else
 - [0007](0007-self-sufficient-open-source.md) Which software and services the cluster may depend on: self-hosted, source available, open source preferred
 - [0008](0008-as-little-manual-care-as-possible.md) One part-time admin: self-healing by design over manual runbooks
 - [0009](0009-versions-update-themselves.md) Keeping versions current: each tool's own update mechanism instead of hand-bumped pins
@@ -112,7 +112,7 @@ Chosen option: "...", because ...
 - [0066](0066-tofu-safety-rules.md) Keeping OpenTofu from destroying adopted resources: import blocks, no destroy, apply only the change made
 - [0067](0067-public-and-private-repo.md) Keeping private things out of a public GitOps repository: a private sibling synced by the same Argo CD
 - [0068](0068-per-cluster-layout.md) Preparing for a second cluster: per-cluster layout only where Argo CD paths are live
-- [0089](0089-documentation-arranged-by-arc42.md) Finding the same content in the same place: documentation arranged by arc42 (proposed)
+- [0089](0089-documentation-arranged-by-arc42.md) Finding the same content in the same place: documentation arranged by arc42
 
 **Platform and nodes**
 

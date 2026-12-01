@@ -3,8 +3,8 @@
 ## Purpose
 
 Rolls a workload out when a new image is pushed under the floating tag it runs (`:latest`,
-`:nginx-latest`, `:1`, ...), without a commit (`kubernetes/clusters/prod/keel.yaml`, the chart
-pinned there, values and manifests in this directory, namespace `keel`). How the cluster's
+`:nginx-latest`, `:1`, ...), without a commit (`kubernetes/clusters/prod/keel.yaml`, the chart's
+patch range there, values and manifests in this directory, namespace `keel`). How the cluster's
 manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
 ### Why
