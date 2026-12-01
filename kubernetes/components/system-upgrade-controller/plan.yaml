@@ -35,8 +35,8 @@ spec:
 ---
 # Every worker (k3s agent: no control-plane label), after all servers - the prepare step waits
 # until the server Plan has finished, so a worker never runs newer than the servers (Kubernetes'
-# skew policy allows the kubelet to be older, not newer). Same channel and window, cordoned
-# but not drained, for the same reason as above.
+# skew policy allows the kubelet to be older, not newer). Cordoned but not drained, for the same
+# reason as above. Channel and window are the server Plan's, copied by kustomization.yaml.
 apiVersion: upgrade.cattle.io/v1
 kind: Plan
 metadata:
@@ -58,10 +58,3 @@ spec:
     args: [prepare, server]
   upgrade:
     image: rancher/k3s-upgrade
-  # Kept in step with the server Plan's channel.
-  channel: https://update.k3s.io/v1-release/channels/stable
-  window:
-    days: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
-    startTime: "02:30"
-    endTime: "03:30"
-    timeZone: Europe/Zurich

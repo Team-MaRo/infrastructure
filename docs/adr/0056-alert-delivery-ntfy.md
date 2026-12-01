@@ -37,16 +37,12 @@ exception to self-hosting, because alerts must not depend on the cluster; it is 
 moves to a self-hosted ntfy outside the cluster with the home lab
 ([0006](0006-home-lab-on-proxmox.md)).
 
-- The priority says how loud: `critical` is the loudest, warnings quieter, `info` goes nowhere
-  (it stays in Grafana). Alertmanager's webhook cannot set ntfy's priority header, so there is
-  one receiver per severity with the priority in the topic URL; ntfy's built-in Alertmanager
-  template formats the message. Senders that post directly set their own priority (Gatus' sits
-  between the two), so the phone sees more than two levels - each sender's value is in its own
-  configuration.
+- The priority says how loud: `critical` is the loudest, warnings quieter, `info` goes nowhere.
 - On the free plan a topic cannot be reserved, so its unguessable name is the secret: it lives in
   OpenBao and never in git.
-- Gatus, hetzner-watch and Keel's update messages go to the same topic directly; everything else
-  goes through Alertmanager. Moving or renaming the topic means changing all of them.
+- A few senders post to the topic directly; everything else goes through Alertmanager. How each
+  is wired is "Alerts" in
+  [`kubernetes/components/kube-prometheus-stack/README.md`](../../kubernetes/components/kube-prometheus-stack/README.md#alerts).
 
 ### Consequences
 

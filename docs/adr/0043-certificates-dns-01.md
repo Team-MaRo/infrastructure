@@ -47,8 +47,8 @@ rejected.
   itself once a zone has any
   ([`tofu/cloudflare/README.md`, "CAA: only Let's
   Encrypt"](../../tofu/cloudflare/README.md#caa-only-lets-encrypt)).
-- Let's Encrypt's `classic` profile, renewed at two thirds of the lifetime - shorter lifetimes
-  arrive by themselves.
+- Let's Encrypt's `classic` profile, so shorter lifetimes arrive by themselves (renewal timing:
+  [`kubernetes/components/cert-manager/README.md`](../../kubernetes/components/cert-manager/README.md)).
 
 ### Consequences
 

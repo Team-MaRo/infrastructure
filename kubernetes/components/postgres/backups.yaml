@@ -38,8 +38,8 @@ spec:
       limits:
         memory: 256Mi
 ---
-# A base backup every night at 23:00 UTC (01:00 Zurich time in summer): before MariaDB's at
-# 23:30 UTC and outside the nightly maintenance windows. From the replica when there is one (the
+# A base backup every night at 23:00 UTC (01:00 Zurich time in summer): before MariaDB's
+# (components/mariadb/backups.yaml) and outside the nightly maintenance windows. From the replica when there is one (the
 # cluster's default target), and once right away when created.
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup

@@ -19,10 +19,12 @@ pods_json=$(k get pods -A -o json) || die "kubectl could not read the pods"
 reboot_json=$(k get --raw '/api/v1/namespaces/monitoring/services/http:kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=kured_reboot_required' 2>/dev/null) ||
   reboot_json='{"data":{"result":[]}}'
 
-echo "== Server type $type in nbg1"
-echo "$type_json" | jq -r '
-  [.locations[]? | select(.name=="nbg1") | .available] as $a
-  | "\(.name): \(.cores) vCPU, \(.memory) GB RAM, \(.disk) GB disk; orderable in nbg1: \(if ($a | length) == 0 then "not offered" elif $a[0] then "yes" else "NO" end); deprecated: \(.deprecation != null)"'
+location=$(echo "$current_json" | jq -r '.location.name // .datacenter.location.name // empty')
+[ -n "$location" ] || die "hcloud names no location for $node"
+echo "== Server type $type in $location"
+echo "$type_json" | jq -r --arg loc "$location" '
+  [.locations[]? | select(.name==$loc) | .available] as $a
+  | "\(.name): \(.cores) vCPU, \(.memory) GB RAM, \(.disk) GB disk; orderable in \($loc): \(if ($a | length) == 0 then "not offered" elif $a[0] then "yes" else "NO" end); deprecated: \(.deprecation != null)"'
 echo "Current: $(echo "$current_json" | jq -r '.server_type.name')"
 
 echo
@@ -75,10 +77,11 @@ k get pdb -A -o json | jq -r '.items[] | select(.status.disruptionsAllowed == 0)
 
 echo
 echo "== Memory: requests of running and starting pods vs allocatable, MiB (the others must take $node's pods)"
-# Memory the kernel reports per type (MiB), read on our nodes; another type is scaled from this one.
+# Memory the kernel reports per type: the node's capacity.memory in MiB, rounded down, read on our
+# nodes; another type is scaled from this one. ansible/roles/swap/defaults/main.yml derives from it.
 jq -rn --arg node "$node" --arg type "$type" \
   --argjson newram "$(echo "$type_json" | jq '.memory')" --argjson curram "$(echo "$current_json" | jq '.server_type.memory')" \
-  --argjson known '{"cx23": 3826, "cx33": 7758, "cx43": 15621}' \
+  --argjson known '{"cx23": 3826, "cx33": 7757, "cx43": 15620}' \
   --slurpfile pods <(echo "$pods_json") --slurpfile nodes <(echo "$nodes_json") '
   def mib: if . == null then 0
     elif test("^[0-9.]+[A-Za-z]*$") | not then error("unreadable memory quantity: \(.)") else

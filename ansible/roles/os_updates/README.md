@@ -18,8 +18,9 @@ systemd evaluates the time zone in `OnCalendar` itself.
   `apt-daily.timer`, with a drop-in of the same shape (its time also in
   [`defaults/main.yml`](defaults/main.yml)). unattended-upgrades installs only what
   the last fetch found, and Debian fetches twice a day at random times. So each node installed
-  from lists of a different age: kernel 6.12.113 reached prod-03 a night before the others (2026-10-17). Fetched within the same few
-  minutes, the lists bring every node to the same state each night, and kured reboots all
+  from lists of a different age (the kernel that reached one node a night early is in
+  [0059](../../../docs/adr/0059-night-maintenance-order.md#consequences)). Fetched within the
+  same few minutes, the lists bring every node to the same state each night, and kured reboots all
   that need it in the same window. The fetch also downloads the packages, so the install run
   only installs; the fetch changes nothing on the node, so it may overlap the k3s upgrades.
 - Debian's `Automatic-Reboot` stays off; reboots are kured's

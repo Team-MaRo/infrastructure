@@ -1,10 +1,6 @@
 ---
-# Every route must put the Middleware cloudflare-only first (kubernetes/charts/cloudflare-only), so
-# a new site cannot be reached around Cloudflare by anyone who knows a node's address - which the
-# DNS-only names publish. A route for a DNS-only name carries the label d3strukt0r.dev/dns-only:
-# "true" and is left alone. Ingresses are checked by their router annotation, IngressRoutes by
-# each route's middlewares. kube-system and kyverno are never sent here (like
-# allowed-registries.yaml); the Traefik dashboard's route in kube-system carries it anyway.
+# Every route must put the Middleware cloudflare-only first, unless labelled
+# d3strukt0r.dev/dns-only: "true" (README "Routes only through Cloudflare").
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -14,8 +10,7 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   validationActions: [Deny]
-  # With Kyverno down, routes are applied unchecked rather than not at all, as for the
-  # registries: routes only come from git, so the check guards against mistakes.
+  # With Kyverno down, routes are applied unchecked, as for the registries (README).
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:

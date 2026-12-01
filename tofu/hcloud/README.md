@@ -33,11 +33,11 @@ The Hetzner resources predate this repo; they were clicked together in the conso
 `tofu/hcloud/imports.tf` adopts each one by its live ID. The config therefore describes
 reality rather than an ideal, which is why some values look arbitrary:
 
-- `prod-01` is a `cx43` since 2026-11-05 (the first step towards bigger servers, once the type
-  was orderable again in nbg1); `prod-02`, `prod-03` and the worker `prod-04` are `cx33`.
-  Resizing `prod-02` the same morning failed with `resource_unavailable`, and again on
-  2026-11-19 while the API listed cx43 as available - see "Resizing inside the placement group".
-  The failed resize had already powered the server off (power it on again:
+- Each server's type is `server_type` in [`locals.tf`](locals.tf). `prod-01` became a `cx43` on
+  2026-11-05 (the first step towards bigger servers, once the type was orderable again in nbg1;
+  its disk stayed at 40 GB);
+  resizing `prod-02` has failed so far - see "Resizing inside the placement group". A failed
+  resize has already powered the server off (power it on again:
   `hcloud --context d3strukt0r-infrastructure server poweron <node>`). `prod-03` was created as
   `cx23` and resized in the console (2026-10-02, CPU and RAM only, so its disk stayed at 40 GB
   and a downgrade stays possible).
@@ -166,9 +166,10 @@ Every server is in the spread placement group `prod`: each runs on a different p
 so one host failing never takes two etcd members. A resize therefore needs a host that holds no
 other member and has room for the new type - the server type's `available` flag only says nbg1
 sells it. `prod-02`'s resizes to cx43 failed with `resource_unavailable` (2026-11-05, twice on
-2026-11-19, the console's rescale too); Hetzner's API documents the error only as "currently
-unavailable (e.g. not available for order)", and Hetzner's support named a general capacity
-shortage as the cause (2026-11-20), not the placement group.
+2026-11-19 while the API listed cx43 as available, the console's rescale too); Hetzner's API
+documents the error only as "currently unavailable (e.g. not available for order)", and
+Hetzner's support named a general capacity shortage as the cause (2026-11-20), not the placement
+group.
 
 Taking a server out of the group for the resize is possible, but not in one apply (hcloud
 provider 1.69, `internal/server/resource.go`):

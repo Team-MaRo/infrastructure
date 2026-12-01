@@ -6,7 +6,7 @@ alloy:
   # The Alloy instances find each other, so the events below are collected once, not per node.
   clustering:
     enabled: true
-  # Read positions on the node itself, so a restarted pod neither re-sends nor skips lines.
+  # Read positions on the node itself (README "Design").
   storagePath: /var/lib/alloy
   mounts:
     # /var/log/pods for the containers' logs, /var/log/journal for the node's journal.
@@ -28,8 +28,7 @@ alloy:
       port: 4318
       targetPort: 4318
       protocol: TCP
-  # The log files belong to root with mode 0640, so root reads them; as their owner it needs no
-  # capability to do so.
+  # Root, without capabilities, to read the 0640 log files (README "Design").
   securityContext:
     runAsUser: 0
     allowPrivilegeEscalation: false
@@ -103,11 +102,9 @@ alloy:
       loki.process "pods" {
         stage.cri {}
 
-        // Traefik's upload scan lines become a counter by verdict and refusal status, for its
-        // alerts (components/traefik/rules.yaml). A metric takes the entry's labels, so the two
-        // are labels only for stage.metrics and are dropped before the line goes to Loki. A series
-        // outlives the alerts' 10-minute window: by default it goes after 5 minutes without a
-        // line, and the next line would start it anew, unseen by increase().
+        // Traefik's upload scan lines become a counter (README "Design"). A series outlives the
+        // alerts' 10-minute window: by default it goes after 5 minutes without a line, and the
+        // next line would start it anew, unseen by increase().
         stage.match {
           selector = "{namespace=\"kube-system\", container=\"traefik\"} |= \"upload_scan\""
 
@@ -182,10 +179,8 @@ alloy:
         }
       }
 
-      // Traces: Traefik and Zitadel send OTLP to the Alloy on their node (the Service's
-      // trafficDistribution below); Alloy drops the visitor's browser and address, redacts
-      // values that can be personal data, batches the spans and forwards them to Tempo, keeping
-      // them in a queue and retrying while Tempo restarts.
+      // Traces: received on this node, redacted, batched and forwarded to Tempo (README
+      // "Design").
       otelcol.receiver.otlp "default" {
         grpc {
           endpoint = "0.0.0.0:4317"
@@ -198,10 +193,7 @@ alloy:
         }
       }
 
-      // Every request is traced and kept 30 days, so a span keeps only what finding a fault
-      // needs - path, status, timings - and loses the visitor's user agent and address (the
-      // current and the older attribute names). Hosts not proxied by Cloudflare would otherwise
-      // keep the visitor's real IP; the access log still has both for failed and slow requests.
+      // The visitor's user agent and address, current and older names (README "Design").
       otelcol.processor.attributes "redact" {
         action {
           key    = "user_agent.original"
@@ -312,8 +304,7 @@ alloy:
         }
       }
 
-# A sender reaches the Alloy on its own node - Traefik on the host network too - and another
-# node's only while its own is down.
+# Each sender reaches the Alloy on its own node (README "Design").
 service:
   trafficDistribution: PreferSameNode
 

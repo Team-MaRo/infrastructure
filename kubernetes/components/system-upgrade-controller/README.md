@@ -19,13 +19,13 @@ beside it: the manifest sets none, and `system-upgrade` has no LimitRange
 
 ### How it upgrades
 
-- **Channel `stable`** (since 2026-11-11): patch releases, and the next minor once k3s promotes it -
-  weeks after its release (1.37.0 came out 2026-09-14 and reached `stable` with 1.37.2 on
-  2026-11-04), one minor at a time, as Kubernetes' skew policy wants. Until then the Plans followed
+- **Channel `stable`** (the decision below): patch releases, and the next minor once k3s promotes
+  it - weeks after its release (1.37.0 came out 2026-09-14 and reached `stable` with 1.37.2 on
+  2026-11-04), one minor at a time, as Kubernetes' skew policy wants. Before, the Plans followed
   `v1.37`: `stable` was still 1.36 when the cluster was installed at 1.37.0, and k3s-upgrade refuses
-  to downgrade - the Job fails with `Current … is higher` and leaves the node cordoned. Since
-  2026-11-11 a minor arrives by itself; the Hetzner CSI driver's support for it is checked when
-  `stable` moves ("Moving to the next minor" under "Runbooks") - its CI lagged by one before.
+  to downgrade - the Job fails with `Current … is higher` and leaves the node cordoned. The Hetzner
+  CSI driver's CI lagged by one minor before, hence the check when `stable` moves ("Moving to the
+  next minor" under "Runbooks").
 - **A nightly window** (`window` in [`plan.yaml`](plan.yaml)), after the
   scheduled etcd snapshot, so each upgrade starts with a fresh snapshot in Object Storage, and
   before the OS updates (the other windows: "The night's maintenance order" in
@@ -33,7 +33,8 @@ beside it: the manifest sets none, and `system-upgrade` has no LimitRange
   minutes; Jobs start only inside the window but may run past it.
 - **Workers after servers.** The `agent` Plan's `prepare` step (`prepare server`) waits until
   the `server` Plan has finished, so a worker is never newer than the servers. Its channel and
-  window are the server Plan's, and the two channels must be changed together.
+  window are the server Plan's, copied by `replacements` in
+  [`kustomization.yaml`](kustomization.yaml).
 - **One node at a time, cordoned but not drained.** Restarting k3s leaves running pods alone
   (the containerd shims survive), so a drain would only move volumes around. The API is
   briefly unavailable on each node; etcd keeps quorum with two of three.
@@ -94,7 +95,7 @@ kubectl --context d3strukt0r-prod-admin -n system-upgrade get plans -o custom-co
 
 When a new minor comes out, check before it reaches `stable` that the Hetzner CSI driver
 supports it ([`../hcloud-csi/README.md`](../hcloud-csi/README.md)) and read its release notes. To
-hold it back until then, set both Plans' `channel` to the current minor
+hold it back until then, set the server Plan's `channel` (the agent Plan copies it) to the current minor
 (`https://update.k3s.io/v1-release/channels/v1.<current>`), then back to `stable` once it is
 checked - never to a channel that skips a minor.
 

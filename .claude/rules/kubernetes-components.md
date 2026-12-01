@@ -42,5 +42,5 @@ These rules apply:
   [`kubernetes/components/keel/README.md`](../../kubernetes/components/keel/README.md#opting-an-app-in)
 - `kubectl` contexts and 1Password references -> "Conventions" in
   [`AGENTS.md`](../../AGENTS.md#conventions)
-- No pod co-location, persistent data on Hetzner Volumes -> "Design principles" and "Kubernetes"
-  in [`AGENTS.md`](../../AGENTS.md#design-principles)
+- No pod co-location -> [0010](../../docs/adr/0010-no-pod-co-location.md); persistent data on
+  Hetzner Volumes -> [`kubernetes/components/hcloud-csi/README.md`](../../kubernetes/components/hcloud-csi/README.md)

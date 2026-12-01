@@ -42,10 +42,8 @@ Alertmanager would repeat a firing alert every few hours instead.
 - **hetzner-watch** (a CronJob, read-only API token): collects the values as `key: value` lines,
   compares them with the last run's and sends one ntfy message with what changed
   ([0056](0056-alert-delivery-ntfy.md)). The message goes out before the state is saved, so a
-  failed notification is retried, not lost. It looks often because a server type sold out 20
-  minutes after it became orderable (2026-11-05); on 2026-11-19 its interval went from 15 to 5
-  minutes, since 15 left too little time to act
-  ([`kubernetes/components/hetzner-watch/README.md`,
+  failed notification is retried, not lost. It looks often, because a server type can sell out
+  within minutes ([`kubernetes/components/hetzner-watch/README.md`,
   "How it works"](../../kubernetes/components/hetzner-watch/README.md#how-it-works)).
 - **mailomat-watch** (a Deployment, so Prometheus can scrape it): copies every event mailomat
   records into Loki, kept for Loki's retention, and counts them; `MailomatMailLost` fires from

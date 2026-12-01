@@ -86,8 +86,8 @@ On `:9100/metrics` (PodMonitor), `/healthz` for the liveness probe:
 - **`MailomatWatchStale`** - a domain not fetched for too long, or the pod not scraped. A token
   was revoked or the pod is down; after about a day mailomat no longer has the events.
 
-There is **no alert on the 200-mail limit**: mailomat publishes no usage figure, and a count
-rebuilt from our copies is ours, not mailomat's. Going over the limit shows up as
+There is **no alert on mailomat's sending limit**
+([0055](../../../docs/adr/0055-alerts-from-exact-numbers.md)); going over it shows up as
 `not_accepted`, which `MailomatMailLost` reports.
 
 ## Decisions

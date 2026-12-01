@@ -92,12 +92,7 @@ README when built:
 - Git on SSH port 22 at `git.d3strukt0r.dev` (DNS-only, Cloudflare's free plan does not proxy
   SSH) through a Traefik TCP entry point; the nodes' sshd moves to another port first, one node at
   a time.
-- CI on any connected machine; every job in a throwaway VM, contributors' jobs never on a trusted
-  runner, trusted jobs (signing, releases) in a separate scope -
-  [0088](0088-ci-in-throwaway-vms.md). On the admin's Mac the VMs are Tart, whose FSL licence
-  (source-available) was accepted as an exception to
-  [0007](0007-self-sufficient-open-source.md)'s preference for open source, for internal CI
-  (2026-11-20).
+- CI runs outside the cluster, every job in a throwaway VM ([0088](0088-ci-in-throwaway-vms.md)).
 - SonarQube is not for prod (4 GiB and a privileged init container); home lab only, if at all.
 
 Links:

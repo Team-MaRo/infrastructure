@@ -44,7 +44,8 @@ the server type (`GET /v1/server_types?name=…` → `locations[].available`).
   raises kube-prometheus-stack's `KubeJobFailed`, and nothing is saved.
 - **Every few minutes, off the full hour** (`schedule` in [`cronjob.yaml`](cronjob.yaml)): server
   types sell out within minutes - CX43 in nbg1 was gone 20 minutes after it became orderable
-  (2026-11-05), and on 2026-11-19 the 15-minute look left too little time to act. A run makes a
+  (2026-11-05: in time for prod-01, gone for prod-02), and on 2026-11-19 the 15-minute look left
+  too little time to act. A run makes a
   handful of API calls, far below Hetzner's 3600 calls an hour. A hung run ends before the next
   one is due (`activeDeadlineSeconds`).
 - **The same ntfy topic as Alertmanager and Gatus** (OpenBao `secret/ntfy`), priority 3.

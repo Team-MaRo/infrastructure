@@ -28,30 +28,23 @@ k3s_agent_config: {}
 # Flags every server gets. The per-node ones (--node-ip, --flannel-iface, --tls-san) are
 # derived in tasks/main.yml because they depend on facts.
 #
-# --secrets-encryption encrypts Secrets at rest in etcd. It is free at install time and
-# cannot be enabled on an existing server without restarting it, which is the whole reason
-# this install was not postponed again.
-#
-# --kubelet-arg=fail-swap-on=false lets the swap role be enabled later without kubelet
-# refusing to start. Swap is off today, so the flag currently changes nothing.
+# Both are install-time only (README "Two flags the install has to set up front").
+# --secrets-encryption is the whole reason this install was not postponed again.
+# --kubelet-arg=fail-swap-on=false is for the swap role later; swap is off today.
 k3s_server_args:
   - --secrets-encryption
   - --kubelet-arg=fail-swap-on=false
 
-# Settings that may change on a running cluster. Written to
-# /etc/rancher/k3s/config.yaml.d/50-ansible.yaml, keys as in the k3s config file (flag names
-# without the dashes); a change restarts one server at a time.
+# Settings that may change on a running cluster, keys as in the k3s config file (flag names
+# without the dashes) (README "`k3s_config`: settings that may change later").
 #
-# local-storage is k3s's local-path provisioner, which keeps volumes in a directory on the
-# node's own disk - lost with the node and competing with the OS for 40 GB. Disabled, k3s
-# uninstalls it and deletes its manifest. Persistent volumes are to come from Hetzner
-# Volumes instead.
+# local-storage is k3s's local-path provisioner, which keeps volumes on the node's own disk -
+# lost with the node. Disabled, k3s uninstalls it and deletes its manifest.
 #
-# etcd-s3 uploads every snapshot (00:00 and 12:00 UTC) to Object Storage as well, where the
-# retention of 5 counts all nodes together, not each one. All S3 settings come from the
-# named Secret in kube-system, which External Secrets fills from OpenBao; setting any other
-# etcd-s3-* option here would make k3s ignore it. A restore cannot read the Secret - see
-# "Restoring" in kubernetes/clusters/prod/etcd-snapshots/README.md for what it needs instead.
+# etcd-s3 uploads every snapshot (00:00 and 12:00 UTC) to Object Storage as well; the Secret
+# is filled by External Secrets from OpenBao, and any other etcd-s3-* option here would make
+# k3s ignore it (README "etcd snapshots to Object Storage"). A restore cannot read the Secret -
+# see "Restoring" in kubernetes/clusters/prod/etcd-snapshots/README.md.
 #
 # etcd-expose-metrics makes etcd serve its metrics on the node's own address as well as on
 # 127.0.0.1, port 2381, so Prometheus can scrape it from a pod. That address is the private
@@ -64,11 +57,8 @@ k3s_server_args:
 # authentication-config makes the API server accept Zitadel's ID tokens (kubectl through
 # kubelogin), next to its client certificates and ServiceAccount tokens - see k3s_oidc_issuer.
 #
-# flannel-backend wireguard-native encrypts pod traffic between nodes: Flannel builds a
-# WireGuard tunnel between every pair of nodes (UDP 51820, over the private interface)
-# instead of the unencrypted VXLAN default. Flannel options must be identical on all
-# servers, and switching a running cluster breaks cross-node pod traffic until the last node
-# has restarted - then reboot each node to clear the old flannel.1 interface.
+# flannel-backend wireguard-native encrypts pod traffic between nodes; never change it
+# casually (README "Pod traffic between nodes is encrypted").
 #
 # No embedded-registry (k3s's Spegel): it answers every tag but latest from whichever node has
 # it, so floating tags never reached the pods (README "Pulling through zot").
@@ -83,22 +73,18 @@ k3s_config:
     - admission-control-config-file=/etc/rancher/k3s/psa.yaml
     - authentication-config=/etc/rancher/k3s/authn.yaml
 
-# kubelet settings, written as a KubeletConfiguration drop-in to
-# /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/50-ansible.conf; a change restarts one server
-# at a time, like k3s_config. Not kubelet-arg in k3s_config: the installer put a --kubelet-arg
-# on the command line (k3s_server_args), and k3s lets the command line replace that whole list.
-# A drop-in replaces every field it names, maps included.
+# kubelet settings, written as a drop-in that replaces every field it names, maps included
+# (README "Memory: eviction and reservation for k3s").
 #
-# evictionHard: k3s's defaults set only the two disk thresholds, which drops the kubelet's
-# memory one - nothing evicted pods before a node ran out of memory (measured 2026-10-06: no
-# pod was ever evicted for memory, and prod-03 went down to 78 MiB available). With memory.available the
-# kubelet evicts pods (those furthest over their requests first) before the kernel's OOM killer
-# picks anything, k3s and etcd included. The disk thresholds are k3s's own, repeated because the
-# map is replaced as a whole.
+# evictionHard: without memory.available nothing evicted pods before a node ran out of memory
+# (measured 2026-10-06: no pod was ever evicted for memory, and prod-03 went down to 78 MiB
+# available). The disk thresholds are k3s's own, repeated because the map is replaced.
 #
-# kubeReserved and systemReserved take memory that k3s itself and the OS use out of the node's
-# allocatable, so the scheduler stops placing pods into it: allocatable dropped from 7.6 GiB to
-# 4998 MiB on a cx33 (prod-01, a cx43 since 2026-11-05: from 15.3 GiB to 12861 MiB). Measured
+# kubeReserved and systemReserved: allocatable dropped from 7.6 GiB to 4998 MiB on a cx33
+# (prod-01, a cx43 since 2026-11-05: from 15.3 GiB to 12861 MiB); the pods' cap
+# (kubepods.slice's memory.max, capacity minus both reservations) was 5198 MiB on a cx33
+# server, 13061 MiB on prod-01 and 6990 MiB on the worker (2026-11-19, with the reservations of
+# that day). Measured
 # 2026-11-13..19 with GOMEMLIMIT 2304MiB: k3s (API server, etcd, controllers, kubelet) peaked at
 # 2.5-2.6 GiB, the OS with containerd and the kernel about 0.4 GiB besides. 1.5 GiB is k3s's
 # baseline with embedded etcd (https://docs.k3s.io/reference/resource-profiling); above that it
@@ -106,19 +92,14 @@ k3s_config:
 # over - and the controllers watching them. kubeReserved is sized for k3s under the 2048MiB limit
 # below (~2.3 GiB) plus that 0.4 GiB, minus systemReserved, rounded down to 2304Mi (from 1536Mi
 # on 2026-11-19) so the pods of a drained prod-01 still fit on the other nodes (~1 GiB to spare).
-# The agents reserve less (inventories/group_vars/prod_agents.yml). The pods together are capped
-# at capacity minus both reservations (the kubelet's default enforceNodeAllocatable: [pods]); k3s
-# and the OS are not - enforcing their reservations would put a hard memory limit on k3s and
-# etcd.
+# The agents reserve less (inventories/group_vars/prod_agents.yml).
 #
-# imageMaximumGCAge deletes images no container has used for that long, however full the disk:
-# old versions from floating tags and chart releases otherwise fill the 37 GiB until the
-# kubelet's 85 % threshold (13.8-18.6 GiB of images per node on 2026-11-08, prod-02 at 78 %
-# used). The kubelet forgets image ages when it restarts (freeOldImages in its source) and
-# deletes nothing by age until that long after its start, then every image not used since that
-# start. k3s restarts every few days (upgrades, reboots; after 11, 5, 1-2 and 3 days in the 17
-# days before 2026-11-08) - so 3 days, not a week, or it would rarely get to clean. A deleted
-# image comes back from zot when a pod needs it; k3s's pinned pause image is never deleted.
+# imageMaximumGCAge: without it images filled the 37 GiB disk until the kubelet's 85 % threshold
+# (13.8-18.6 GiB of images per node on 2026-11-08, prod-02 at 78 % used). The kubelet deletes
+# nothing by age until that long after its start (freeOldImages in its source), and k3s restarts
+# every few days (upgrades, reboots; after 11, 5, 1-2 and 3 days in the 17 days before
+# 2026-11-08) - so 3 days, not a week, or it would rarely get to clean. A deleted image comes
+# back from zot when a pod needs it; k3s's pinned pause image is never deleted.
 k3s_kubelet_config:
   evictionHard:
     memory.available: 200Mi
@@ -131,32 +112,21 @@ k3s_kubelet_config:
   imageMaximumGCAge: 72h
 
 # What a group of nodes sets differently from k3s_kubelet_config, merged into it key by key
-# (group_vars/prod_agents.yml). Not k3s_kubelet_config itself in the group: a variable there
-# replaces the role default as a whole, so every shared field would have to be repeated.
+# (group_vars/prod_agents.yml; README "Memory: eviction and reservation for k3s").
 k3s_kubelet_config_overrides: {}
 
-# Go's soft memory limit for k3s on a server, written as Environment= into a systemd drop-in for
-# the k3s service; a change restarts one server at a time, like k3s_config. Without it Go lets
-# the heap grow to twice what is live before collecting (GOGC=100): measured 2026-11-13, k3s held
-# 2.1-2.4 GiB RSS (peaks 2.8-3.1 GiB in 7 days) for a live heap of 0.6-0.9 GiB (peak 1.35 GiB on
-# the leader of etcd, the controller manager and the scheduler). Near the limit Go collects more
-# often; above it Go caps the collector at about half the CPU and lets memory grow, so it never
-# kills k3s - but a live heap at the limit costs that CPU. 2304MiB from 2026-11-13 cut the peaks
-# to 2.5-2.6 GiB (from 2.8-3.1); 2048MiB since 2026-11-19, at which garbage collection took 23 %
-# of k3s's CPU on prod-01 on average and 43 % at most (measured 2026-11-23; earlier figures of
-# 4 % and 0.6 % came from the wrong metric). Which server leads changes with restarts. In Go's
-# units (MiB).
-# Agents run no API server or etcd and get none.
+# GOMEMLIMIT for k3s on the servers (README "Memory: eviction and reservation for k3s"), in Go's
+# units (MiB). Measured 2026-11-13 without it (GOGC=100): k3s held 2.1-2.4 GiB RSS (peaks
+# 2.8-3.1 GiB in 7 days) for a live heap of 0.6-0.9 GiB (peak 1.35 GiB on the leader of etcd,
+# the controller manager and the scheduler). 2304MiB from 2026-11-13 cut the peaks to 2.5-2.6 GiB
+# (from 2.8-3.1); 2048MiB since 2026-11-19, at which garbage collection took 23 % of k3s's CPU on
+# prod-01 on average and 43 % at most (measured 2026-11-23; earlier figures of 4 % and 0.6 % came
+# from the wrong metric). Which server leads changes with restarts.
 k3s_gomemlimit: 2048MiB
 
-# containerd's registry settings, written to /etc/rancher/k3s/registries.yaml on every node; a
-# change restarts one node at a time, like k3s_config (README "Pulling through zot"). The six
-# registries Kyverno allows are pulled through zot's mirror, each under its own prefix there
-# (rewrite). Order per pull: the node's own Spegel (layers by digest from the other nodes; every
-# tag refused, kubernetes/components/spegel), zot, then the origin registry, which k3s always
-# tries last - a broken Spegel or zot slows pulls down, it does not stop them. zot wants a login
-# for everything; the nodes use the API key of its read-only user cluster. Our own registry is
-# zot itself: Spegel first, then zot directly (k3s adds it last, with the login below).
+# containerd's registry settings: the allowed registries through zot's mirror, each under its own
+# prefix there (rewrite), the node's Spegel first; our own registry is zot itself, with the login
+# of zot's read-only user cluster (README "Pulling through zot").
 k3s_spegel_url: "http://{{ hcloud_private_ipv4 }}:30020"
 k3s_registry_url: https://registry.d3strukt0r.dev
 k3s_registries:
@@ -206,12 +176,9 @@ k3s_sysctls:
 # node first registers. Set per cluster or host in the inventory; empty means none.
 k3s_node_labels: {}
 
-# Pod Security Admission enforces the restricted standard on every namespace except these.
-# They hold infrastructure, some of which must run privileged (kured and the CSI driver in
-# kube-system, the upgrade Jobs in system-upgrade). A new infrastructure component that needs
-# more than the restricted standard goes onto this list in the commit that deploys it. This is
-# about privileges only; Kyverno's default resources have a list of their own, which is much
-# shorter (kubernetes/components/kyverno/default-resources.yaml).
+# Namespaces Pod Security Admission does not evaluate - infrastructure, and who goes on this list
+# (README "Pod Security admission"). Kyverno's default resources have a list of their own
+# (kubernetes/components/kyverno/default-resources.yaml).
 k3s_psa_exempt_namespaces:
   - kube-system
   - kube-public

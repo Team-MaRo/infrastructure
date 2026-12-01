@@ -10,11 +10,8 @@ configuration:
   endTime: "05:30"
   timeZone: Europe/Zurich
   period: 10m
-  # Never drain the MariaDB primary's node: an evicted primary fails over without being demoted
-  # and comes back unable to rejoin (error 1236, mariadb-operator#1948), so the operator rebuilds
-  # it from a backup (night of 2026-11-03). kured checks this before it takes the lock or cordons,
-  # and only for pods on its own node; the annotation marks a node that waits for a reboot, and
-  # mariadb's CronJob primary-off-rebooting-node then switches the primary away.
+  # Never drain the MariaDB primary's node; the annotation lets mariadb's CronJob switch it away
+  # (kubernetes/components/mariadb/README.md, "Failover").
   blockingPodSelector:
     - k8s.mariadb.com/role=primary
   annotateNodes: true

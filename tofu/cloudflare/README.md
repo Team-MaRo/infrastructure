@@ -40,6 +40,10 @@ added against PHP2Shell on 2026-10-21. **There are no IP access rules**: ten acc
 2026-11-19 - an Allow rule lets its address past the WAF on every zone of the account. A new
 one belongs in this module (`cloudflare_access_rule`), not the dashboard.
 
+**Cloudflare's proxy takes at most 100 MB in one request** on the Free plan: a larger body to a
+proxied name never reaches the cluster. Upload limits behind the proxy stop there, and a name
+that needs more (the registry) is DNS-only.
+
 ### Sending through mailomat
 
 [mailomat.swiss](https://mailomat.swiss) is the smarthost for mail sent from the cluster
@@ -186,7 +190,7 @@ DNS-only CNAME to `direct.prod.d3strukt0r.dev` instead):
 | `oauth2-proxy.d3strukt0r.dev` | oauth2-proxy's own callback | - | on |
 | `prod.d3strukt0r.dev` | the nodes themselves; no route, Traefik answers 404 | - | on |
 | `direct.prod.d3strukt0r.dev` | the nodes themselves, **DNS-only** (A/AAAA per node): the entry point for what cannot go through the proxy; publishes the nodes' addresses, so every proxied route admits only Cloudflare (`kubernetes/charts/cloudflare-only`) | - | - |
-| `registry.d3strukt0r.dev` | zot, the container registry - **DNS-only**, CNAME to `direct.prod.d3strukt0r.dev`: a push sends each layer in one request, and the proxy takes at most 100 MB | zot's own | - |
+| `registry.d3strukt0r.dev` | zot, the container registry - **DNS-only**, CNAME to `direct.prod.d3strukt0r.dev`: a push sends each layer in one request, larger than the proxy takes ("Context") | zot's own | - |
 | `d3st.dev`, `d3st.org` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | on |
 | `d3strukt0r.me` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | **off** |
 | `wundexpertinplus.ch`, `www.wundexpertinplus.ch`, `wundexpertin-bl.ch`, `www.wundexpertin-bl.ch` | domain-redirects: 302 to `https://www.wundexpertinplus.com`, path kept | - | on |

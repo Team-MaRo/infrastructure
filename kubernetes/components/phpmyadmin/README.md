@@ -70,8 +70,9 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
   [`deployment.yaml`](deployment.yaml), the derivation beside it): the limit leaves room for
   PHP's per-request limit (`MEMORY_LIMIT`), which one large import or export can use. Imports up
   to `UPLOAD_LIMIT` (in [`deployment.yaml`](deployment.yaml), default 2 MB) - set to what
-  Cloudflare's proxy accepts in one request on the free plan (100 MB), so a higher value would not
-  help.
+  Cloudflare's proxy accepts in one request
+  ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md#context)), so a higher value
+  would not help.
 - **Restarted by Reloader** when Secret `phpmyadmin` changes in OpenBao: the entrypoint reads
   `PMA_CONTROLPASS_FILE` into the environment at start
   ([`../reloader/README.md`](../reloader/README.md)).

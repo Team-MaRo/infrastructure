@@ -133,11 +133,11 @@ kubernetes/
     │   ├── rules.yaml             # this cluster's own alerts
     │   └── middleware-oauth2-proxy.yaml  # the Zitadel gate for Prometheus and Alertmanager
     ├── loki/
-    │   ├── values.yaml            # Helm values: one instance, S3, 30 days
+    │   ├── values.yaml            # Helm values: one instance, S3, retention
     │   ├── kustomization.yaml
     │   └── external-secret.yaml   # its S3 key from OpenBao
     ├── tempo/
-    │   ├── values.yaml            # Helm values: one instance, S3, 30 days, metrics generator
+    │   ├── values.yaml            # Helm values: one instance, S3, retention, metrics generator
     │   ├── kustomization.yaml
     │   ├── namespace.yaml
     │   ├── external-secret.yaml   # its S3 key from OpenBao
@@ -163,7 +163,7 @@ kubernetes/
     │   ├── kustomization.yaml
     │   ├── mariadb.yaml           # primary + replica, the failover settings
     │   ├── backups.yaml           # daily physical backup, binary log archiving, replica rebuild
-    │   ├── flush-binlogs.yaml     # closes the active binary log every 10 min, for archiving
+    │   ├── flush-binlogs.yaml     # closes the active binary log on a schedule, for archiving
     │   ├── backup-after-switchover.yaml  # a backup after every switch of the primary
     │   ├── external-secrets.yaml  # root/replication passwords and the S3 key from OpenBao
     │   ├── s3-ca.yaml             # the roots Hetzner's S3 certificate chains to
@@ -230,14 +230,14 @@ kubernetes/
     │   ├── namespace.yaml
     │   ├── rbac.yaml              # may only create, read and replace its state ConfigMap
     │   ├── external-secrets.yaml  # the read-only Hetzner token, ntfy
-    │   └── cronjob.yaml           # every 5 minutes
+    │   └── cronjob.yaml           # its schedule
     ├── mailomat-watch/
     │   ├── kustomization.yaml     # watch.py becomes the ConfigMap mailomat-watch
-    │   ├── watch.py               # every 5 minutes: new events into the log, counted for alerts
+    │   ├── watch.py               # new events into the log, counted for alerts
     │   ├── namespace.yaml
     │   ├── rbac.yaml              # its state ConfigMap, and listing the apps' token Secrets here
     │   ├── external-secrets.yaml  # the tokens of the shared domains; apps bring their own
-    │   ├── deployment.yaml        # one pod, metrics on :9100
+    │   ├── deployment.yaml        # one pod, its polling loop and metrics
     │   ├── pod-monitor.yaml
     │   └── rules.yaml             # MailomatMailLost, MailomatWatchStale
     ├── domain-redirects/
@@ -261,7 +261,7 @@ kubernetes/
     │   ├── database.yaml          # its configuration storage and control user, in the mariadb namespace
     │   ├── external-secrets.yaml  # the control user's password
     │   ├── deployment.yaml        # one replica, php-fpm (Debian) + nginx as www-data, Keel on the 5.x line
-    │   ├── default.conf           # nginx: only the four entry points reach PHP, 100 MB uploads
+    │   ├── default.conf           # nginx: only the four entry points reach PHP, the upload size
     │   ├── php-fpm.conf           # php-fpm beside the image's: stop timeout, worker recycling
     │   ├── php.ini                # errors into the log, not the page (the image loads no php.ini)
     │   ├── service.yaml
@@ -296,7 +296,7 @@ kubernetes/
     │   └── service-monitor.yaml
     ├── valkey-cache/
     │   ├── kustomization.yaml     # valkey.conf becomes the ConfigMap valkey-cache; Valkey's pinned tag; acl-sync
-    │   ├── valkey.conf            # 192 MB, least recently used keys go, nothing on disk, users from acl-sync's aclfile
+    │   ├── valkey.conf            # the memory cap, least recently used keys go, nothing on disk, users from acl-sync's aclfile
     │   ├── namespace.yaml
     │   ├── external-secrets.yaml  # the users: default off, the exporter, one per app and database
     │   ├── deployment.yaml        # one replica, read-only, the exporter beside it (acl-sync from shared/)
@@ -306,9 +306,9 @@ kubernetes/
     │   └── rules.yaml             # alerts: down, refused connections, an app's user refused
     ├── valkey-state/
     │   ├── kustomization.yaml     # valkey.conf becomes the ConfigMap valkey-state; Valkey's pinned tag; acl-sync
-    │   ├── valkey.conf            # 128 MB, nothing evicted, every write on disk before it is confirmed, users from acl-sync's aclfile
+    │   ├── valkey.conf            # the memory cap, nothing evicted, every write on disk before it is confirmed, users from acl-sync's aclfile
     │   ├── external-secrets.yaml  # the users: default off, the exporter; the apps bring their own
-    │   ├── statefulset.yaml       # one replica on a 10 GiB volume, the exporter beside it (acl-sync from shared/)
+    │   ├── statefulset.yaml       # one replica on a volume, the exporter beside it (acl-sync from shared/)
     │   ├── service.yaml
     │   ├── network-policy.yaml    # only labelled namespaces, metrics only from Prometheus
     │   ├── pod-monitor.yaml
@@ -334,7 +334,7 @@ kubernetes/
     ├── matomo/
     │   ├── kustomization.yaml
     │   ├── deployment.yaml        # php-fpm and nginx, assembled by prepare.sh at every start
-    │   ├── cronjob-archive.yaml   # builds the reports every hour
+    │   ├── cronjob-archive.yaml   # builds the reports on a schedule
     │   ├── cronjob-geoip.yaml     # the monthly DB-IP city database into its bucket
     │   └── common.config.ini.php  # Matomo's settings beside its defaults
     ├── zot/

@@ -1,7 +1,7 @@
 ---
 # Restarts the site at night when a plugin or theme has a newer release its version or range in
 # the values allows (README "Nightly updates"): the init container `plugins` installs it at the
-# start. Whether there is one the site's own daily check says at 00:45
+# start. Whether there is one the site's own daily check says, earlier in the night
 # (files/vulnerability-check.php), held against what the running pod installed
 # (`wordpress_update_available` on the metrics port), so this needs no internet and no rights in
 # WordPress' pod - only restarting the Deployment web.

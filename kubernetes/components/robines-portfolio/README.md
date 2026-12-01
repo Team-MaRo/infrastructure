@@ -80,9 +80,8 @@ The database is `robines_portfolio` in the shared MariaDB, the uploads are in th
   Analytics the same day: MonsterInsights was deactivated, its data deleted through "Daten
   löschen" (the chart's
   runbook "Plugins") and what its routine leaves by hand, and it left the plugin list; Jetpack's
-  Stats, Blaze, AI and Subscriptions modules were switched off. The history is in Matomo too: Google
-  Analytics' from 2025-10-14 to 2026-10-20 ([Matomo's README, "Google Analytics
-  history"](../matomo/README.md#google-analytics-history)), Matomo's own visits from 2026-10-21 on.
+  Stats, Blaze, AI and Subscriptions modules were switched off. The history is in Matomo too
+  ([Matomo's README, "Google Analytics history"](../matomo/README.md#google-analytics-history)).
   **Reports in wp-admin** come from Connect Matomo, with Matomo's user `robines-portfolio-reports`
   (**view** on site 2 only, 1Password
   [`Matomo | Prod | robines-portfolio-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2bvamnjfc432k5yuuuzidzu3re&h=my.1password.com)).

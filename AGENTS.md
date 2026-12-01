@@ -79,16 +79,14 @@ Applies and playbook runs that change something are the admin's to run, not an a
 ## Design principles
 
 - **As little manual care as necessary** ([ADR 0008](docs/adr/0008-as-little-manual-care-as-possible.md)):
-  prefer self-healing, even at the cost of an extra component that needs no care itself; every
-  manual step that remains gets a runbook in the README of its directory, every silent failure
-  an alert. Before recommending a tool, look for open bugs in the failure paths it would be
-  trusted with ([ADR 0064](docs/adr/0064-adopting-a-tool.md)).
+  prefer self-healing; every manual step left gets a runbook, every silent failure an alert.
+  Before recommending a tool, look for open bugs in its failure paths
+  ([ADR 0064](docs/adr/0064-adopting-a-tool.md)).
 - **Self-hosted, with the source available** ([ADR 0007](docs/adr/0007-self-sufficient-open-source.md)):
-  open source preferred, source-available accepted, hosted services only as a bridge with a
-  named replacement (ntfy.sh for alerts until ntfy runs self-hosted, mailomat for app mail until
-  Postal runs, [ADR 0080](docs/adr/0080-postal-for-app-mail.md)). Notifications never go
-  through Telegram, Discord or Slack (ntfy, email or Matrix instead); no deeper coupling to
-  Cloudflare than DNS and its proxy, since DNS may move in-house one day.
+  hosted services only as a bridge with a named replacement (ntfy.sh,
+  [ADR 0056](docs/adr/0056-alert-delivery-ntfy.md); mailomat,
+  [ADR 0080](docs/adr/0080-postal-for-app-mail.md)); the notification channels and the limit on
+  Cloudflare are in the record too.
 - **Use the tool's own mechanism** before adding another program: a module's
   `terraform.tfvars`, the backend's AWS profile, a chart value. No sourced env files or extra
   tools just to hold credentials.
@@ -173,12 +171,10 @@ released; a fork exists only to hold a pull request and is deleted once it is me
 **This file is for every coding agent; `CLAUDE.md` stays local** (decided 2026-10-01, when the
 committed `CLAUDE.md` of almost 2000 lines moved here and was split into one README per
 directory), so every agent reads the same rules and this file stays short enough to read before
-every change. `CLAUDE.md` is the one-line import at the top; `.claude/rules/` point at the rules
-for the directory being edited, without restating them. Procedures that span layers
-are skills with scripts of their own (`.claude/skills/`, listed under "Commands"), since they
-have no single directory to live in and their preflight checks are scripts, not prose; other
-agents read their `SKILL.md`. A committed symlink `CLAUDE.md` -> `AGENTS.md` would save the
-per-checkout step, but needs extra privileges on Windows and allows no local additions
+every change (`CLAUDE.md`, `.claude/rules/`: the top of this file). Procedures that span layers
+are skills (listed under "Commands"), since they have no single directory to live in and their
+preflight checks are scripts, not prose. A committed symlink `CLAUDE.md` -> `AGENTS.md` would
+save the per-checkout step, but needs extra privileges on Windows and allows no local additions
 (researched 2026-11-30).
 
 **Every `kubectl` command names its context** (`--context d3strukt0r-prod-admin`, or
@@ -266,36 +262,28 @@ All times are Europe/Zurich; the nodes' clocks stay on UTC.
 | 03:00 + up to 5 min | package lists fetched (changes nothing on the node) |
 | 03:30 + up to 15 min | OS updates (unattended-upgrades) |
 | 04:00-05:30 | reboots by kured, only where a kernel update asks for one |
-| 05:50 | pods moved back onto a node the reboots left empty (descheduler; moves pods, never touches a node - a moved single-replica site is down for minutes, so this stays in the night) |
-| 05:55 | WordPress sites restarted where a plugin or theme has a newer release its range allows and the running pod has not installed it - one the reboots or the descheduler restarted is not restarted again (CronJob `plugin-updates`, from the sites' own check at 00:45; restarts a pod, never touches a node - a rolling update of 1-2.5 minutes, the site stays up; a stuck rollout keeps the old pod serving) |
+| 05:50 | pods moved back onto a node the reboots left empty (descheduler; moves pods, never touches a node) |
+| 05:55 | WordPress sites restarted where a newer plugin or theme release is due (CronJob `plugin-updates`; restarts a pod, never touches a node) |
 
-Each window's schedule is in its owner's files; its README says what it does: etcd snapshots in
-[`kubernetes/clusters/prod/etcd-snapshots/README.md`](kubernetes/clusters/prod/etcd-snapshots/README.md),
+This table is the one place that shows the times together; each time is a copy of the schedule
+in its owner's files, which are the source - whoever changes a schedule updates its row
+([0001](docs/adr/0001-one-fact-one-home.md)). Each owner's README says what it does: etcd
+snapshots in [`kubernetes/clusters/prod/etcd-snapshots/README.md`](kubernetes/clusters/prod/etcd-snapshots/README.md),
 k3s upgrades in
 [`kubernetes/components/system-upgrade-controller/README.md`](kubernetes/components/system-upgrade-controller/README.md),
 OS updates in [`ansible/roles/os_updates/README.md`](ansible/roles/os_updates/README.md),
 reboots in [`kubernetes/components/kured/README.md`](kubernetes/components/kured/README.md),
+rebalancing in
+[`kubernetes/components/descheduler/README.md`](kubernetes/components/descheduler/README.md),
 WordPress restarts in [`kubernetes/charts/wordpress/README.md`,
 "Nightly updates"](kubernetes/charts/wordpress/README.md#nightly-updates). A new scheduled job that
 touches nodes must fit between them.
 
 ## What a second cluster would need
 
-`kubernetes/` and all names are per cluster already; the rest stays single-cluster until a
-second cluster comes ([ADR 0068](docs/adr/0068-per-cluster-layout.md)). What that one would
-need:
-
-- **Inventory.** `inventories/hcloud.yml` selects `cluster=prod` into the `prod` group. A
-  second cluster is a second source file selecting `cluster=<name>` into its own group,
-  with its own `group_vars/<name>.yml` (`cluster_name`, `k3s_init_node`,
-  `admin_kubeconfig`). A second cluster's nodes cannot leak into `prod`, because the label
-  differs.
-- **Playbooks.** `prod.yml`, `kubeconfig.yml` and `argocd.yml` name `prod-01` literally in
-  their host patterns, so each cluster needs its own copies or the plays need
-  restructuring.
-- **`tofu/hcloud/`** has one network, placement group and firewall, all for `prod`, as
-  single resources. A second cluster in the same project means turning those into
-  per-cluster maps (or a local module), with a `moved` block per address.
+`kubernetes/` and all names are per cluster already; the rest (inventory, playbooks,
+`tofu/hcloud/`) stays single-cluster until a second cluster comes - what that one would need is
+in [ADR 0068](docs/adr/0068-per-cluster-layout.md#decision-outcome).
 
 ## Index
 

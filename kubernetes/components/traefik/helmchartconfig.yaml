@@ -3,13 +3,9 @@
 # and merges a HelmChartConfig of the same name into its values - this is the only place it is
 # configured.
 #
-# It runs as a DaemonSet on every ingress node's host network and listens on the node's
-# ports 80 and 443 itself, IPv4 and IPv6. The cluster is single-stack IPv4, so servicelb could
-# only ever forward IPv4; on the host network Traefik accepts IPv6 directly and talks to the
-# pods over the IPv4 pod network. The ingress nodes are the ones labelled below - the same set
-# as the DNS records for prod.d3strukt0r.dev (tofu/cloudflare) and, later, a load balancer's
-# targets. Binding 80/443 without root relies on net.ipv4.ip_unprivileged_port_start = 80 on
-# the nodes (ansible/roles/k3s).
+# It runs as a DaemonSet on the host network of every ingress node - the ones labelled below - and
+# listens on the node's ports 80 and 443 itself: README "Why the host network" and "How it is set
+# up".
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:
@@ -154,7 +150,8 @@ spec:
           defaultMode: drop
     # Over 2026-11-16..30: real memory (working set minus active file cache) p95 175 MiB, the
     # request. The limit leaves room for bursts: 256Mi was OOM-killed on prod-02 by a scanner's
-    # burst of requests (2026-10-07 00:09), and a limit does not hold back scheduling. The chart
+    # burst of requests (1249 in a minute, 2026-10-07 00:09), and a limit does not hold back
+    # scheduling. The chart
     # sets none, and kube-system has no LimitRange. Since the upload scan the limit is sized by its
     # design, not by measured use as the repo's rule does: 404 MiB of bodies in flight plus one
     # being joined (four 90 MB multipart uploads at once: 535-630 MiB peak in Docker on a base of

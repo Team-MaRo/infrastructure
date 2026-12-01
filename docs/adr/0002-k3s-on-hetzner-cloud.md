@@ -48,8 +48,7 @@ were too expensive for a hobby, and Kubernetes is what makes GitOps easy - Docke
 Podman would have needed GitOps scripted by hand.
 
 The admin's comparison: DigitalOcean asked about 40 EUR a month for one server, while Hetzner
-gives four servers for a bit more. On 2026-11-30 the cluster cost about 60 EUR a month
-([0003](0003-three-etcd-servers-plus-agents.md)).
+gives four servers for a bit more. On 2026-11-30 the cluster cost about 60 EUR a month.
 
 k3s is the Kubernetes distribution on the nodes; the name appears only where something genuinely
 is k3s - everything else is named after the `prod` cluster ([AGENTS.md,
@@ -63,7 +62,7 @@ is k3s - everything else is named after the `prod` cluster ([AGENTS.md,
   ([`kubernetes/components/hcloud-csi/README.md`](../../kubernetes/components/hcloud-csi/README.md)).
 - Bad, because the control plane is the admin's to run: etcd, upgrades, certificates and
   reboots are automated in this repository, not by a provider
-  ([0003](0003-three-etcd-servers-plus-agents.md), the night's maintenance order in AGENTS.md).
+  ([0003](0003-three-etcd-servers-plus-agents.md), [0059](0059-night-maintenance-order.md)).
 - Bad, because Hetzner has no managed Kubernetes and no availability zones inside nbg1; a
   Hetzner-wide outage in the location takes the cluster down.
 - Bad, because Kubernetes itself costs memory: k3s with etcd uses gigabytes on each server

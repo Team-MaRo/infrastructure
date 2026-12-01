@@ -21,20 +21,16 @@ kubeScheduler:
 kubeProxy:
   enabled: false
 
-# etcd stays enabled for its alerts and dashboard, but the chart's Service and ServiceMonitor
-# would need an Endpoints object, which Argo CD does not manage; scrape-etcd.yaml scrapes the
-# nodes directly instead, under the job name those rules expect.
+# Enabled for its alerts and dashboard; scrape-etcd.yaml scrapes the nodes instead
+# (README "Scraping k3s").
 kubeEtcd:
   service:
     enabled: false
   serviceMonitor:
     enabled: false
 
-# k3s serves one shared metrics registry on every component's port: the API server's
-# /metrics and each kubelet's /metrics return the same ~64,000 series. The API server keeps
-# them, minus histogram buckets no rule or dashboard of this chart reads and minus the
-# kubelet's families; the kubelet keeps only its own. Through the API server, the kubelet's
-# volume metrics would also carry namespace "default" instead of the PVC's.
+# One shared registry on every k3s port: the API server drops unread buckets and the kubelet's
+# families, the kubelet keeps only its own (README "Scraping k3s").
 kubeApiServer:
   serviceMonitor:
     metricRelabelings:
@@ -102,9 +98,8 @@ prometheus:
           - prometheus.d3strukt0r.dev
         secretName: prometheus-tls
   prometheusSpec:
-    # Tempo's metrics generator pushes the metrics it computes from traces (span metrics, the
-    # service graph) to /api/v1/write. Remote write takes no login, so network-policy.yaml lets
-    # only Tempo and the known readers reach port 9090.
+    # For Tempo's metrics generator; network-policy.yaml limits who reaches it (README "Remote
+    # write and who may reach Prometheus").
     enableRemoteWriteReceiver: true
     retention: 30d
     # Deletes the oldest data before the volume fills, whatever the age. About 0.7 GiB a day
@@ -249,9 +244,7 @@ alertmanager:
 grafana:
   admin:
     existingSecret: grafana-admin
-  # Restarted by Reloader when the admin password changes in OpenBao (read as an environment
-  # variable at start). The chart puts these annotations on all its Grafana objects; Reloader
-  # only acts on the Deployment.
+  # Restarted by Reloader when the admin password changes (README "Grafana").
   annotations:
     secret.reloader.stakater.com/reload: grafana-admin
   # At grafana.d3strukt0r.dev (its own record in tofu/cloudflare), certificate from the
@@ -292,8 +285,8 @@ grafana:
       auth_url: https://auth.d3strukt0r.dev/oauth/v2/authorize
       token_url: https://auth.d3strukt0r.dev/oauth/v2/token
       api_url: https://auth.d3strukt0r.dev/oidc/v1/userinfo
-      # The `groups` claim from the groups webhook: infra-admin is Grafana's server admin
-      # (which includes Admin of its organisation); everyone else is refused.
+      # infra-admin from the `groups` claim is server admin, everyone else is refused
+      # (README "Grafana").
       role_attribute_path: contains(groups[*], 'infra-admin') && 'GrafanaAdmin'
       role_attribute_strict: true
       allow_assign_grafana_admin: true
@@ -429,10 +422,8 @@ kube-state-metrics:
       memory: 176Mi
     limits:
       memory: 256Mi
-  # A fixed instance instead of the pod's address: every restart gave each object a second series
-  # for an hour, and joins on kube_pod_info failed as many-to-many (Freelens' node graphs, rule
-  # evaluations; 2026-11-02). With one replica there is a single source; during a rollout
-  # Prometheus drops the few duplicate samples.
+  # A fixed instance, not the pod's address, so a restart starts no second series (README
+  # "kube-state-metrics and operator objects").
   prometheus:
     monitor:
       http:
@@ -441,14 +432,8 @@ kube-state-metrics:
           - action: replace
             targetLabel: instance
             replacement: kube-state-metrics
-  # Metrics from objects that report their state nowhere else. The mariadb-operator's status
-  # conditions become kube_customresource_condition{customresource_kind, name, type, status},
-  # valued with the condition's lastTransitionTime; a PointInTimeRecovery's lastRecoverableTime
-  # becomes kube_customresource_last_recoverable_time, and the MariaDB names the one it archives
-  # into in kube_customresource_pitr_ref{pitr} (alerts in kubernetes/components/mariadb).
-  # k3s records every etcd snapshot as an ETCDSnapshotFile; each becomes
-  # kube_customresource_etcd_snapshot_created{node, name, bucket}, bucket set only for the copy
-  # in S3 (alerts in rules.yaml).
+  # Metrics from objects that report their state nowhere else; what each becomes and which
+  # alert reads it: README "kube-state-metrics and operator objects".
   customResourceState:
     enabled: true
     config:

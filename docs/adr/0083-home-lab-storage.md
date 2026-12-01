@@ -55,9 +55,8 @@ decided. MinIO was dropped because its open-source edition no longer publishes i
   PersistentVolumeClaim, with CSI snapshots on ZFS.
 - truenas-csi requires TrueNAS 25.10 or later on the storage server.
 - Where the object store runs (in the cluster, on the storage server's VM) is not recorded.
-- The off-site copy of `prod`'s backups does not need the object store: TrueNAS pulls the
-  buckets itself (Cloud Sync) into ZFS snapshots that stay deletable
-  ([0018](0018-backups-versioned-crosswise.md)).
+- The off-site copy of `prod`'s backups does not need the object store
+  ([0018](0018-backups-versioned-crosswise.md), "More Information").
 
 ### Consequences
 

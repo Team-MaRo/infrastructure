@@ -53,10 +53,10 @@ app".
 - A bug found that way is reported or fixed upstream ([AGENTS.md,
   "Conventions"](../../AGENTS.md#conventions)).
 
-Examples of what the search turned up: for JuiceFS, mount-pod OOM bugs and I/O errors on
-failover (2026-10-31; it was later rejected); PatchMon stays off prod because its agent has no switch that turns off remote actions
-([`ansible/roles/node_metrics/README.md`](../../ansible/roles/node_metrics/README.md)); kured never reboots the MariaDB primary's node, since an
-evicted primary comes back unable to rejoin.
+Examples of what the search turned up: JuiceFS (2026-10-31, [0073](0073-paperless-ngx.md));
+PatchMon stays off prod because its agent has no switch that turns off remote actions
+([`ansible/roles/node_metrics/README.md`](../../ansible/roles/node_metrics/README.md)); kured and
+the MariaDB primary ([0048](0048-mariadb-semi-sync.md)).
 
 ### Consequences
 

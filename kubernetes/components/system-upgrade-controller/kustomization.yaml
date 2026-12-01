@@ -26,3 +26,28 @@ patches:
             memory: 96Mi
           limits:
             memory: 160Mi
+
+# The agent Plan follows the server Plan's channel and window, so the two are set once.
+replacements:
+  - source:
+      kind: Plan
+      name: server
+      fieldPath: spec.channel
+    targets:
+      - select:
+          kind: Plan
+          name: agent
+        fieldPaths: [spec.channel]
+        options:
+          create: true
+  - source:
+      kind: Plan
+      name: server
+      fieldPath: spec.window
+    targets:
+      - select:
+          kind: Plan
+          name: agent
+        fieldPaths: [spec.window]
+        options:
+          create: true

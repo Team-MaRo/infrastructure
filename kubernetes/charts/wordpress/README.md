@@ -53,8 +53,8 @@ values written into each Application. A staged rollout needs the chart in a regi
   site sends, and Varnish's purge does not reach it (a consent banner's generated CSS showed an
   hour late at its default of an hour, 2026-10-26). So with the page cache it keeps nothing
   (`PROXY_CACHE_VALID_OK=0`): Varnish keeps the files by their full URL ("Page cache"), and a
-  caching proxy would hand it the old file under the new URL. Without the page cache it keeps a
-  file a minute, up to 256 MB. It addresses the bucket virtual-host style (`S3_STYLE=virtual`): in path style the gateway
+  caching proxy would hand it the old file under the new URL. Without the page cache it keeps
+  files briefly (`PROXY_CACHE_*` in `templates/deployment.yaml`). It addresses the bucket virtual-host style (`S3_STYLE=virtual`): in path style the gateway
   signs `Host: nbg1.your-objectstorage.com:443`, which Hetzner rejects as
   `SignatureDoesNotMatch` - shown to the browser as 404. Its log's "connect() to [2a01:…]:443
   failed (101: Network is unreachable)" is harmless: Hetzner's endpoint has an IPv6 address too,
@@ -275,7 +275,7 @@ Only what differs between sites; `values.yaml` holds the defaults and says what 
 | `phpIni` | `{}` | PHP settings of the site, after `files/php.ini` so they win (e.g. `opcache.interned_strings_buffer: 64`) |
 | `phpFpm.resources` | in [`values.yaml`](values.yaml), with its derivation | the php-fpm container's memory, sized for the image's five workers ("Sizing the pool") |
 | `wpCli.memoryLimit` | empty | PHP's `memory_limit` for wp-cli in the init container (`WP_CLI_PHP_ARGS`) |
-| `wpCli.resources` | a limit, in [`values.yaml`](values.yaml) | the init container `plugins`' memory; the limit holds php.ini's `memory_limit` plus the PHP process, since a large plugin update killed here keeps the new pod from starting - a site sets only its measured request |
+| `wpCli.resources` | a limit, in [`values.yaml`](values.yaml), with its derivation | the init container `plugins`' memory - a site sets only its measured request |
 | `nginx.contentSecurityPolicy` | empty | the CSP header; empty: none |
 | `nginx.xmlrpcAllow` | WordPress.com's ranges | who may reach `xmlrpc.php` (Jetpack); empty: nobody |
 | `nginx.deniedUploadPaths` | `[]` | directories under uploads nginx refuses (regular expressions) |
@@ -482,9 +482,9 @@ serves only what is personal. Rules in `files/default.vcl`:
   cookie; a Bearer token.
 - **Static files kept too** (since 2026-10-26): CSS, JS, fonts, images and the uploads, for
   everyone alike - logged in or not, cookies dropped - by their full URL, so a new `?ver=` is a
-  new file at once. A week with a query string, an hour without (an upload replaced under the same
-  name), 404s a minute; never a 403 (`nginx.deniedUploadPaths`) or a file over 10 MB (videos and
-  downloads flow through as before). They used to be left to Cloudflare; kept here, the origin
+  new file at once. Longer with a query string than without (an upload replaced under the same
+  name); never a 403 (`nginx.deniedUploadPaths`) or a large file (videos and downloads flow
+  through as before) - the times and the size in `files/default.vcl`. They used to be left to Cloudflare; kept here, the origin
   does not depend on it - leaving Cloudflare needs no change in the chart.
 - **One copy per page**: other cookies (analytics, Polylang's language - the language is in the
   URL) are dropped; tracking parameters (`utm_*`, `gclid`, `fbclid` ...) are removed and the
@@ -499,9 +499,9 @@ serves only what is personal. Rules in `files/default.vcl`:
   WooCommerce's empty guest session (`wp_woocommerce_session_*`, set on the shop page) are
   dropped first - without that no page of arepazo's could be cached; a real session starts with
   the first cart action, which is never cached.
-- **Six hours, then up to twelve more** while a fresh copy is fetched in the background (grace),
-  and a failed refresh keeps the old copy; sitemaps and feeds an hour, 404s five minutes. Twelve
-  plus six stays well under WPForms' 48-hour form token.
+- **Hours, then served stale** while a fresh copy is fetched in the background (grace), and a
+  failed refresh keeps the old copy; sitemaps, feeds and 404s for less. The times, and why they
+  stay under WPForms' form token, are beside them in `files/default.vcl`.
 - **Emptied by WordPress**: Proxy Cache Purge (`varnish-http-purge`, patch releases only, since `files/page-cache.php`
   relies on its internals) sends a PURGE to
   `127.0.0.1:6081` (`VHP_VARNISH_IP`) whenever a post, page or product is saved - in wp-admin or
@@ -516,11 +516,10 @@ serves only what is personal. Rules in `files/default.vcl`:
   Its ads for the paid add-on Cacheability Pro in wp-admin notices count as dismissed for every
   user (also `files/page-cache.php`); its own settings page still shows them.
 - **Memory**: `pageCache.size` for pages (`-s malloc`), a fixed storage for passed answers while
-  they flow through (`-s Transient`; with `transit_buffer=1M` Varnish reads only 1M ahead of the
-  visitor, so a file of any size passes - without it a 200 MB download broke off at 33 MB,
-  2026-10-22), plus Varnish itself - the container's limit leaves room for all three (the sum
-  beside `pageCache.resources` in [`values.yaml`](values.yaml), and in a site's own values where it
-  differs; a page is a few dozen kB, so the default size holds thousands). Kept small on purpose:
+  they flow through (`-s Transient`, with `transit_buffer` so a file of any size passes - the test
+  beside it in `templates/deployment.yaml`), plus Varnish itself - the container's limit leaves
+  room for all three (the sum beside `pageCache.resources` in [`values.yaml`](values.yaml), and in
+  a site's own values where it differs). Kept small on purpose:
   with all three sites the nodes would carry a failed one at about 94% of their memory at twice the
   sizes of 2026-10-22; lowered on 2026-11-02 from what Varnish used (the measurements beside the
   values). Static files have a storage of their own, so images never push pages out: a file of
@@ -612,9 +611,8 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
 - **Geolocation without the bucket and without outside services**
   (`files/woocommerce-geolocation.php`): WooCommerce looks for a visitor's country (for taxes and shipping before an address is known)
   in a proxy's country header, then in its MaxMind integration - whose database it keeps under the
-  uploads, so in the bucket: a request to S3 and a read of the file on every lookup, 0.3-0.6 s per
-  request without the header (measured 2026-11-05 against the pod with and without the header) -
-  then at ipinfo.io or api.country.is, handing the visitor's address to a third party. The chart
+  uploads, so in the bucket: a request to S3 and a read of the file on every lookup (its cost
+  measured in that file) - then at ipinfo.io or api.country.is, handing the visitor's address to a third party. The chart
   answers first: Cloudflare's `CF-IPCountry` (not `XX`, unknown, or `T1`, Tor), else DB-IP's free
   country database ("IP to Country Lite", CC BY 4.0) in the pod at `/var/lib/geoip/`, else no
   country. Requests from inside the cluster (probes, `wp-cron`) and names not proxied through
@@ -652,22 +650,22 @@ kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- 
   `wp-cron.php` through the Service (`schedule` in `templates/cronjob.yaml`) - on time,
   independent of visitors, past any basic auth on the Ingress, and a failing run shows as a
   failed Job. While the pod is missing (a node drained for a reboot, the new pod still
-  assembling WordPress) curl retries every 30 s for up to 5 minutes instead of failing; a kured
-  reboot failed a run that way (2026-10-18). An outage that keeps php-fpm busy for longer still
-  fails the run (Object Storage, 2026-10-26) - the alert is right then, and a longer retry would
-  only hide the outage. A finished Job deletes itself a day later (`ttlSecondsAfterFinished`), so
-  KubeJobFailed fires once and clears itself; the run's output stays in Loki:
+  assembling WordPress) curl retries instead of failing (`--retry`, its timing beside it). An
+  outage that keeps php-fpm busy for longer still fails the run (Object Storage, 2026-10-26) -
+  the alert is right then, and a longer retry would only hide the outage. KubeJobFailed fires
+  once and clears itself (`ttlSecondsAfterFinished`); the run's output stays in Loki:
   `{namespace="<site>", container="wp-cron"}`.
 - **Patient probes.** Startup and readiness go through WordPress (`/robots.txt`), but with a
   long timeout and rarely (`templates/deployment.yaml`, the derivation beside them): under load
   PHP sometimes needs more than the default timeout, and three slow answers in a row take the pod
   out of its Service - then wp-cron and visitors get no answer (2026-10-05).
 - **Liveness asks nginx alone** (`/healthz`, answered by nginx with 204, at Kubernetes' default
-  timing). Restarting nginx cannot help a slow PHP: through WordPress, a liveness probe restarted
-  nginx 19 times while PHP was slow (2026-10-11) and turned a slow shop into a dead one.
+  timing). Restarting nginx cannot help a slow PHP; a liveness probe through WordPress once turned a
+  slow shop into a dead one (arepazo's slow spell, in
+  [its README](../../components/arepazo/README.md#what-is-particular-to-it)).
 - **A drain before stopping.** Every container of the pod waits a moment (`preStop` `sleep`)
   before it stops: all of them get the stop signal at once, while Traefik still routes to the pod
-  for a moment (measured: 8 s after the signal). php-fpm then lets running requests finish
+  for a moment (measured beside `preStop`). php-fpm then lets running requests finish
   (`process_control_timeout`, `files/php-fpm.conf`; the default 0 drops them), within the pod's
   grace period (`templates/deployment.yaml`). Without both, a rollout answered a few requests
   with 502.
@@ -821,6 +819,10 @@ for every PHP variant upstream publishes (decided 2026-11-05). Stage 2: an image
 core, plugins, language packs and theme at pinned versions through Composer and WPackagist,
 updated by Renovate, rolled out by Keel (decided 2026-10-19). The chart keeps "assembled at
 start" until each site switches by one value.
+
+**A stricter Traefik rate limit on `POST /wp-login.php`** for every site (user decision,
+2026-11-23; not built on 2026-12-01): login protection then no longer rests on Jetpack's protect
+module, a WordPress.com service.
 
 ## Risks
 

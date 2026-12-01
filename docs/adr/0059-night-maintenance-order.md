@@ -56,8 +56,7 @@ README):
    ([`ansible/roles/os_updates/README.md`](../../ansible/roles/os_updates/README.md)) - so every
    node installs from lists of the same age and reboots in the same night.
 4. Reboots by kured, one node at a time, only where a kernel update asks for one, **never the
-   node of the MariaDB primary** (an evicted primary comes back unable to rejoin; a CronJob
-   switches the primary away first)
+   node of the MariaDB primary** (why: [0048](0048-mariadb-semi-sync.md))
    ([`kubernetes/components/kured/README.md`](../../kubernetes/components/kured/README.md)).
 5. The descheduler moves pods back onto a node the reboots left empty
    ([`kubernetes/components/descheduler/README.md`](../../kubernetes/components/descheduler/README.md)).
@@ -71,8 +70,8 @@ A new scheduled job that touches nodes must fit between them.
 
 - Good, because at most one node is restarting at any time, and a k3s upgrade always has a
   snapshot from the same night to fall back on.
-- Good, because the nodes stay on the same package state; kernel 6.12.113 had reached one node
-  a night before the others while Debian fetched lists at random times (2026-10-17).
+- Good, because the nodes stay on the same package state; kernel 6.12.113 had reached prod-03 a
+  night before the others while Debian fetched lists at random times (2026-10-17).
 - Good, because the visible effects (a single-replica site down for a few minutes while its
   pod moves) happen at night.
 - Bad, because the windows are short: a kured drain that starts late keeps going past its window,
@@ -106,7 +105,10 @@ upgrade Job leaves its node cordoned (`NodeCordonedTooLong`), and a failed desch
 - Good, because no pod moves without a reboot having moved it first.
 - Bad, because the last node rebooted stays nearly empty. Run at 06:30 until 2026-11-23, the
   descheduler's evictions took arepazo offline for 2 min 23 s and robines-portfolio for about a
-  minute in the morning, so kured's window moved to 04:00-05:30 and the descheduler to 05:50.
+  minute in the morning, and Jetpack's uptime check mailed "offline"; so kured's window moved
+  earlier and the descheduler just after it (their times in
+  [`kured/values.yaml`](../../kubernetes/components/kured/values.yaml) and
+  [`descheduler/values.yaml`](../../kubernetes/components/descheduler/values.yaml)).
 
 ### Considered by the research for this record (researched 2026-11-30 for this record)
 
