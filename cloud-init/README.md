@@ -67,7 +67,7 @@ Delete it once none of those three servers exists any more.
 ### Waiting for a new node
 
 Never wait for a new node by trying to log in again and again: fail2ban is running before the
-`d3strukt0r` user exists, and three failed logins ban the address for an hour (`maxretry = 3`,
-`bantime = 1h`) - the first test above locked itself out that way. Watch only whether port 22
+`d3strukt0r` user exists, and a few failed logins ban the address (`maxretry` and `bantime` in
+[`node.yaml`](node.yaml)) - the first test above locked itself out that way. Watch only whether port 22
 answers (`nc -z <ip> 22`): it opens, closes for the final reboot, and opens again; log in
 after that.

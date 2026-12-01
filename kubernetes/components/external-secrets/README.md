@@ -84,7 +84,7 @@ ExternalSecrets and changed values wait until OpenBao is back.
 ## Risks
 
 - The store may read all of `secret/`, so every namespace that references it reaches every
-  value - fine while one admin runs the cluster.
+  value ([0013](../../../docs/adr/0013-secrets-in-openbao.md)).
 
 ## Runbooks
 
@@ -102,8 +102,8 @@ since 2.14, the full one is in
 ### An ExternalSecret does not sync
 
 Prometheus scrapes External Secrets (`serviceMonitor.enabled` in `values.yaml`), and the alert
-**`ExternalSecretNotSynced`** (`rules.yaml`) fires when an ExternalSecret has not been `Ready`
-for 15 minutes - three failed refreshes, so a short OpenBao restart stays quiet. Its Secret
+**`ExternalSecretNotSynced`** ([`rules.yaml`](rules.yaml)) fires when an ExternalSecret has not
+been `Ready` for several refreshes in a row, so a short OpenBao restart stays quiet. Its Secret
 still holds the last values; what is lost is that changes no longer arrive.
 
 ```shell

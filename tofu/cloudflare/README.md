@@ -55,8 +55,8 @@ and `robines.space`'s DMARC records had `adkim=s`, under which mailomat's signat
 mail is forwarded; both are relaxed now (2026-10-06, 2026-10-18), and `wundexpertinplus.com`, which
 had no DMARC record, got the same relaxed `p=quarantine` (2026-11-24). `d3st.dev`
 and `d3st.org` keep `adkim=s`; only addy sends for them, signing as exactly those domains. No
-DMARC record asks for reports (`rua`) yet: they are to go to the planned mail server, which
-evaluates them, not into a mailbox.
+DMARC record asks for reports (`rua`) yet (2026-12-01); where they will go is
+[ADR 0081](../../docs/adr/0081-mail-reports-to-alertmanager.md).
 
 mailomat has no OpenTofu provider and its API manages no domains, so the account side is set by
 hand. Per domain, in mailomat's "Domains": the subdomain as domain, a public description of what
@@ -138,13 +138,8 @@ records are gone (2026-10-04).
   AAAA record per node from the same `local.prod_nodes` - a node change updates it too.
 - **`prod.d3strukt0r.dev` is the cluster**: one proxied A and one AAAA record per node
   (`local.prod_nodes` in `records_d3strukt0r_dev.tf`), and Cloudflare spreads requests over
-  them. IPv6 reaches the cluster only through Traefik on the nodes' host network (see
-  [`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md)): k3s itself runs single-stack IPv4 (pods
-  `10.42.0.0/16`, services `10.43.0.0/16`), dual-stack can only be chosen when a cluster is
-  created, and on Hetzner it
-  would also move pod traffic onto the public interface, because private networks are
-  IPv4-only and Flannel uses one interface for both families. So pods reach IPv4 only; an
-  IPv6-only destination is out of their reach. The node IPs are
+  them. IPv6 reaches the cluster only through Traefik on the nodes' host network
+  ([ADR 0036](../../docs/adr/0036-ipv4-only-cluster.md)). The node IPs are
   written there by hand (no other module's state is readable from here), so **adding or
   replacing a node means updating that map**, until a Hetzner Load Balancer gives the
   cluster one address.

@@ -46,7 +46,8 @@ the host network"](../../kubernetes/components/traefik/README.md#why-the-host-ne
 **A Hetzner Load Balancer is not decided**: it is to be decided when the mail plan
 ([0029](0029-mail-split-by-concern.md)) or the first customer-domain login is built. It would fit
 on top without changing Traefik: targets by label over the private network, TCP 80 and 443 passed
-through, PROXY protocol for the client address, one address in DNS instead of one per node.
+through (TLS stays at Traefik), PROXY protocol for the client address, one address in DNS
+instead of one per node.
 
 ### Consequences
 

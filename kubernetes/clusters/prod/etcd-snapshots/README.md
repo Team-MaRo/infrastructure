@@ -10,18 +10,20 @@ directory (`external-secret.yaml`, Application `etcd-snapshots`, in the cluster 
 rather than `components/` because the bucket is prod's) builds Secret
 `kube-system/k3s-etcd-snapshot-s3-config` from it: endpoint, region `nbg1` and bucket in git,
 the key from OpenBao `secret/etcd-snapshot-s3` (`access-key`, `secret-key`). `k3s_config` in
-Ansible points k3s at that Secret. Retention and the k3s settings for the upload (`etcd-s3`,
+Ansible points k3s at that Secret. k3s's retention and its settings for the upload (`etcd-s3`,
 `etcd-s3-config-secret` and the Secret it names) are in
-[`ansible/roles/k3s/README.md`](../../../../ansible/roles/k3s/README.md).
+[`ansible/roles/k3s/README.md`](../../../../ansible/roles/k3s/README.md); what the bucket keeps
+after k3s prunes is in [`tofu/objectstorage/etcd.tf`](../../../../tofu/objectstorage/etcd.tf).
 
 ## Design
 
 ### The bucket
 
-- **k3s's pruning only adds delete markers** on this versioned bucket; each version stays
-  locked 7 days and the lifecycle rule removes it afterwards. The cluster key cannot bypass
-  the lock or touch any other bucket, and no other cluster key can touch this one (the
-  bucket policies, see [`tofu/objectstorage/README.md`](../../../../tofu/objectstorage/README.md)).
+- **k3s's pruning only adds delete markers** on this versioned bucket; each version stays locked for
+  the bucket's lock period and the lifecycle rule removes it afterwards
+  ([`tofu/objectstorage/etcd.tf`](../../../../tofu/objectstorage/etcd.tf)). The cluster key cannot
+  bypass the lock or touch any other bucket, and no other cluster key can touch this one (the bucket
+  policies, see [`tofu/objectstorage/README.md`](../../../../tofu/objectstorage/README.md)).
 - **A restore cannot use the Secret** - the apiserver is not running then. It takes the S3
   settings as CLI flags (`--etcd-s3-endpoint`, `--etcd-s3-region`, `--etcd-s3-bucket`,
   keys from the `d3strukt0r-hetzner` profile) **and the original server token**, which
@@ -78,10 +80,10 @@ ssh prod-01 sudo k3s etcd-snapshot ls
 kubectl --context d3strukt0r-prod-admin get etcdsnapshotfiles
 ```
 
-The bucket lists only the newest 5 snapshots of all nodes together - about a day. Older ones,
-up to 7 days, are noncurrent versions; fetch one with the admin key and restore from the file
-instead of from S3 (`--cluster-reset-restore-path=<local file>`, without the `--etcd-s3*`
-flags):
+The bucket lists only the newest 5 snapshots of all nodes together - about a day. Older ones, while
+the bucket's lock and lifecycle keep them, are noncurrent versions; fetch one with the admin key and
+restore from the file instead of from S3 (`--cluster-reset-restore-path=<local file>`, without the
+`--etcd-s3*` flags):
 
 ```shell
 aws --profile d3strukt0r-hetzner s3api list-object-versions --bucket d3strukt0r-prod-etcd --prefix etcd-snapshot-prod-01

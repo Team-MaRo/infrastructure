@@ -7,8 +7,8 @@ Log collection and the traces' entry on every node (`kubernetes/clusters/prod/al
 manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
 Alloy runs on every node and sends that node's container logs (`/var/log/pods`) and whole
-journal (k3s, kernel, apt, sshd), plus the cluster's Kubernetes events, to Loki, which keeps
-them 30 days. Storage, labels and searching are in [`../loki/README.md`](../loki/README.md).
+journal (k3s, kernel, apt, sshd), plus the cluster's Kubernetes events, to Loki. Storage,
+retention, labels and searching are in [`../loki/README.md`](../loki/README.md).
 
 It also receives traces: Traefik and Zitadel send their spans over OTLP (gRPC 4317, HTTP 4318)
 to the Alloy on their node, which strips the visitor's user agent and address, redacts values
@@ -28,10 +28,10 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   `:4318` (HTTP).
 - **Spans lose the visitor's user agent and address** before they leave
   (`otelcol.processor.attributes "redact"`, the current OpenTelemetry names and the older ones).
-  Every request is traced and kept 30 days, and finding a fault needs only path, status and
-  timings; hosts not proxied by Cloudflare would otherwise keep visitors' real IPs. Traefik
-  replaces query values with `REDACTED` in spans itself, keeping only the parameter names. The
-  access log keeps address and user agent for failed and slow requests, under the same trace ID.
+  Every request is traced and kept for Tempo's retention, and finding a fault needs only path,
+  status and timings; hosts not proxied by Cloudflare would otherwise keep visitors' real IPs.
+  Traefik replaces query values with `REDACTED` in spans itself, keeping only the parameter names.
+  The access log keeps address and user agent for failed and slow requests, under the same trace ID.
 - **Values that can be anyone's data are redacted next** (`otelcol.processor.transform
   "redact_values"`) - the standard OpenTelemetry names, from any sender. A trace shows where the
   time went and what failed; the details stay in the app's own log.
@@ -62,11 +62,9 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
     Not covered: list-valued, resource and link attributes, addresses with non-ASCII characters
     or encoded twice.
 
-  This is a list of what to remove, so a name nobody listed passes - deliberately, since the logs
-  in Loki hold more personal data than the traces and get no redaction at all (2026-11-12: the
-  Traefik access log keeps visitors' addresses, the apps' errors their full text). Once PHP
-  sends spans, the traces hold what no log has - every query a page runs - and the query text is
-  covered above.
+  This is a list of what to remove, so a name nobody listed passes - deliberately
+  ([0057](../../../docs/adr/0057-no-personal-data-in-telemetry.md)). Once PHP sends spans, the
+  traces hold what no log has - every query a page runs - and the query text is covered above.
 
   A new sender that records personal data under its own names (a user name in `wp.user_login`,
   captured headers such as `http.request.header.cookie`) gets them deleted in `attributes
@@ -94,7 +92,7 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   `rbac.create: false` and `clusterrole.yaml` grants only pods, namespaces and events.
 - **Events are collected once**: the Alloy instances form a cluster, and a
   `loki.source.kubernetes_events` watching all namespaces runs on one of them. The API keeps
-  events for an hour; Loki keeps them 30 days.
+  events for an hour; Loki keeps them for its retention.
 - **Labels**: `namespace`, `pod`, `container`, `node`, `app` for containers; `job="node-journal"`,
   `unit`, `node` for the journal; `job="loki.source.kubernetes_events"` for events. Anything
   else is searched in the line, not labelled - Loki stays fast with few labels.
@@ -122,9 +120,9 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
 `pod-monitor.yaml` has Prometheus scrape every Alloy pod (job `kube-system/alloy`, label `node`);
 `rules.yaml` alerts, all warnings:
 
-- **`AlloyDown`**: a pod that has not answered for 10 minutes - that node's logs and traces are
+- **`AlloyDown`**: a pod that has not answered - that node's logs and traces are
   not arriving. A pod missing altogether is kube-prometheus-stack's `KubeDaemonSet*` alerts.
-- **`AlloyComponentUnhealthy`**: a block of the configuration not healthy for 15 minutes - a bad
+- **`AlloyComponentUnhealthy`**: a block of the configuration not healthy - a bad
   setting after a change, or a source or sender that failed. The log or Alloy's UI (port-forward
   a pod's 12345) names it.
 - **`AlloyLogsDropped`**: log lines Alloy gave up on after retrying Loki (queue full, rate

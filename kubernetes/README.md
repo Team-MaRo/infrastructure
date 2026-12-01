@@ -3,9 +3,10 @@
 ## Purpose
 
 What runs on the cluster, deployed by Argo CD from this directory on `master`. Every component
-documents itself in its own `README.md` - design, settings that differ from upstream, and its
-runbooks; this file is the overview. Before changing a component, read its README, and update
-it in the same change.
+documents itself in its own `README.md` - design, what each setting that differs from upstream
+is for with a link to its file (the value and its reason sit beside it there,
+[ADR 0001](../docs/adr/0001-one-fact-one-home.md)), and its runbooks; this file is the overview.
+Before changing a component, read its README, and update it in the same change.
 
 ## Design
 
@@ -63,18 +64,18 @@ kubernetes/
 │       ├── weleda-webcenter-text-export.yaml  # the Web Center text converter
 │       ├── matomo.yaml            # web analytics for every site
 │       ├── kubeelasti.yaml        # scale to zero: chart (patch range) here, values in components/
-│       ├── vertical-pod-autoscaler.yaml  # VPA's recommendations only: chart (patch range) here - no finalizer
+│       ├── vertical-pod-autoscaler.yaml  # VPA's recommendations only: chart (patch range) here
 │       ├── goldilocks.yaml        # a VPA object per workload and their page: chart (patch range) here
 │       ├── cluster-rbac.yaml      # cluster-wide rights for kubectl logins through Zitadel
-│       ├── priority-classes.yaml  # the cluster's PriorityClasses - no finalizer
-│       ├── coredns.yaml           # two replicas for k3s's CoreDNS - no finalizer
+│       ├── priority-classes.yaml  # the cluster's PriorityClasses
+│       ├── coredns.yaml           # two replicas for k3s's CoreDNS
 │       ├── etcd-snapshots.yaml    # syncs the subdirectory below
 │       └── etcd-snapshots/        # prod-only: the S3 settings k3s uploads snapshots with
 ├── charts/                    # charts of our own, rendered from master
 │   ├── cloudflare-only/       # what every proxied route needs: only Cloudflare, a rate limit, the upload scan; a subchart, and files/ for Kustomize
 │   └── wordpress/             # every WordPress site; the sites' values are in components/
 ├── shared/                    # Kustomize Components a component lists under components:
-│   ├── external-secret-defaults/  # the openbao store and the 5m refresh for every ExternalSecret
+│   ├── external-secret-defaults/  # the openbao store and the refresh interval for every ExternalSecret
 │   ├── monitoring-sync-options/   # SkipDryRunOnMissingResource for every monitor and rule
 │   └── valkey-acl-sync/       # the scripts of both Valkeys' sidecar that applies users while they run
 └── components/                # how each component is deployed, shared by clusters
@@ -425,21 +426,16 @@ An object every app needs a copy of lives in a chart instead: `charts/cloudflare
 charts import as a subchart and a Kustomize directory lists as `../../charts/cloudflare-only/files`
 under `resources:` ([`charts/cloudflare-only/README.md`](charts/cloudflare-only/README.md)).
 
-The split is **what** against **how**. `clusters/<name>/` decides which components a
-cluster runs; `components/<app>/` holds the manifests, written once and shared. Each
-cluster runs its own Argo CD, which syncs only its own directory, so no cluster can change
-another.
-
-Each cluster directory is an app-of-apps: `root` syncs the directory it lives in, so it
-manages itself as well as its siblings.
+`clusters/<name>/` decides what runs where, `components/<app>/` holds how - "Clusters and
+components" in
+[`components/argocd/README.md`](components/argocd/README.md#clusters-and-components), which also
+covers a cluster that needs something different.
 
 - **Adding a component** means a directory under `components/` with its own `README.md`, and
   one Application file in each cluster directory that should run it. If the app reads a Secret
   or ConfigMap only at start, it opts in to Reloader: the annotation on its workload and its
   namespace in Reloader's list ([`components/reloader/README.md`](components/reloader/README.md)).
   An app on a floating tag opts in to Keel ([`components/keel/README.md`](components/keel/README.md)).
-- **When one cluster needs something different**, give it a small Kustomize overlay under
-  its own directory that references the component, rather than copying the component.
 - **Adding a cluster** means a new `clusters/<name>/` with its own `root.yaml` and
   `argocd.yaml`, and `cluster_name` set for its inventory group. See "What a second cluster
   would need" in [`AGENTS.md`](../AGENTS.md#what-a-second-cluster-would-need) for what else in
@@ -475,13 +471,10 @@ image's rootless variant.
 
 ## Runtime
 
-**Pushing to `master` is deploying.** Argo CD watches this directory and applies what it
-finds, pruning anything removed. There is no separate release step, which makes branch
-protection on the repository a security control rather than a formality.
-
-Deleting a file from `clusters/<name>/` removes what that Application deployed only if it
-carries the finalizer `resources-finalizer.argocd.argoproj.io`; without it, what it deployed
-keeps running untracked. Which apps may carry it, and why, is "Pruning and the finalizer" in
+**Pushing to `master` is deploying**, pruning included - "Pushing to `master` is deploying" in
+[`components/argocd/README.md`](components/argocd/README.md#pushing-to-master-is-deploying).
+Deleting a file from `clusters/<name>/` removes what it deployed only where the Application
+carries the finalizer - "Pruning and the finalizer" in
 [`components/argocd/README.md`](components/argocd/README.md#pruning-and-the-finalizer); which do:
 `grep -l resources-finalizer kubernetes/clusters/prod/*.yaml`.
 
@@ -525,18 +518,12 @@ applies `clusters/<cluster_name>/root.yaml` - see "Bootstrap" in
 
 ### kubectl
 
-Every day through Zitadel, context `d3strukt0r-prod` (written by `ansible/kubeconfig.yml`, with
-kubelogin installed): the first command opens the browser, then the ID token lasts an hour and
-renews itself without the browser - for 90 days after the login, or until 30 days unused.
-
-```shell
-kubectl --context d3strukt0r-prod auth whoami   # zitadel:<username>, group zitadel:infra-admin
-```
-
-The role `infra-admin` in Zitadel's project `Infrastructure` makes that user cluster admin
-(`components/cluster-rbac/`). Break-glass, with Zitadel down, is context
-`d3strukt0r-prod-admin`, the k3s admin certificate. The commands in this README use it; the
-Zitadel context works for all of them as well, except where Zitadel itself is broken.
+Both contexts, `d3strukt0r-prod` through Zitadel every day and `d3strukt0r-prod-admin` as
+break-glass, are "`kubeconfig.yml`" in [`ansible/README.md`](../ansible/README.md#kubeconfigyml);
+the role that makes a Zitadel user cluster admin is
+[`components/cluster-rbac/README.md`](components/cluster-rbac/README.md). The commands in this
+README use `d3strukt0r-prod-admin`; the Zitadel context works for all of them as well, except where
+Zitadel itself is broken.
 
 ### Accessing the UI
 

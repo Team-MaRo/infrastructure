@@ -20,9 +20,9 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
 - **The official image `docker.io/phpmyadmin`, fpm variant on Debian, with nginx - as Matomo.**
   There is no maintained chart from the phpMyAdmin team, and Bitnami's image and chart are frozen
   since 2025. Three containers: the init container `copy` copies the code (66 MB) from the image
-  into an emptyDir, `php-fpm` runs it, `nginx` (`nginx-unprivileged`, port 8080) serves the
-  static files and passes PHP to php-fpm on `127.0.0.1:9000` (`default.conf`, `php-fpm.conf`).
-  Debian, not Alpine: PHP on musl is measurably slower. Until 2026-11-16 it was the Apache
+  into an emptyDir, `php-fpm` runs it, `nginx` (`nginx-unprivileged`, port 8080) serves the static
+  files and passes PHP to php-fpm on `127.0.0.1:9000` (`default.conf`, `php-fpm.conf`). Debian, not
+  Alpine ([0023](../../../docs/adr/0023-php-not-on-alpine.md)). Until 2026-11-16 it was the Apache
   variant, which had to bind port 80 as www-data and needed the pod sysctl
   `net.ipv4.ip_unprivileged_port_start=0`; nginx on 8080 needs nothing of the kind.
 - **Keel keeps it current** (`phpmyadmin:5-fpm` and `nginx-unprivileged:mainline`, both rolled
@@ -32,8 +32,9 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
 - **Only phpMyAdmin's four entry points reach PHP** (`index.php`, `url.php`,
   `js/messages.php`, `show_config_errors.php`); every other `.php`, its internal directories
   (`libraries`, `templates`, `vendor`, `tmp`, `sql`, `locale`), dotfiles and the build files
-  answer 403. nginx takes uploads up to 100 MB (`client_max_body_size`, the same as
-  `UPLOAD_LIMIT`) and waits up to 600 s for PHP (`MAX_EXECUTION_TIME`). Tested on kind
+  answer 403. nginx's upload limit (`client_max_body_size` in `default.conf`) matches
+  `UPLOAD_LIMIT`, and its wait for PHP (`fastcgi_read_timeout` in [`default.conf`](default.conf))
+  matches the image's default `MAX_EXECUTION_TIME`. Tested on kind
   (2026-11-16): login, a 50 MB import in 8.6 s, a 50 MB export, the 403s.
 - **It runs as www-data (uid 33), nginx as its own user (101) with group 33**, although the image
   starts as root: everything the entrypoint writes - the session secret in `/etc/phpmyadmin`,
@@ -68,8 +69,8 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
 - **One replica, `Recreate`**: sessions are files in the pod. Memory (`resources` in
   [`deployment.yaml`](deployment.yaml), the derivation beside it): the limit leaves room for
   PHP's per-request limit (`MEMORY_LIMIT`), which one large import or export can use. Imports up
-  to 100 MB (`UPLOAD_LIMIT`, default 2 MB) -
-  the most Cloudflare's proxy accepts in one request on the free plan, so a higher value would not
+  to `UPLOAD_LIMIT` (in [`deployment.yaml`](deployment.yaml), default 2 MB) - set to what
+  Cloudflare's proxy accepts in one request on the free plan (100 MB), so a higher value would not
   help.
 - **Restarted by Reloader** when Secret `phpmyadmin` changes in OpenBao: the entrypoint reads
   `PMA_CONTROLPASS_FILE` into the environment at start

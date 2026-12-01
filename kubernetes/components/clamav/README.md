@@ -4,11 +4,10 @@
 
 The cluster's virus scanner: one `clamd` that uploads are handed to before they reach an app
 (`kubernetes/clusters/prod/clamav.yaml`, plain manifests in this directory, namespace `clamav`).
-The goal is that nobody can upload malware to any app on the cluster - WordPress forms and
-wp-admin, the wedding app, apps to come - without each app setting something up: Traefik's
-plugin `upload-scan` hands each uploaded file to `clamav.clamav.svc:3310`
+Traefik's plugin `upload-scan` hands each uploaded file to `clamav.clamav.svc:3310`
 ([`traefik/README.md`, "Upload scan"](../traefik/README.md#upload-scan)) and refuses what clamd does
-not call clean. Since 2026-11-10 it scans every site Cloudflare proxies.
+not call clean. Since 2026-11-10 it scans every site Cloudflare proxies
+([0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md)).
 
 ## Design
 
@@ -47,43 +46,24 @@ not call clean. Since 2026-11-10 it scans every site Cloudflare proxies.
   container (`ClamavDown`) until it ends - unless the bucket has a copy.
 - **The last good signatures in a private bucket**, so a start never depends on ClamAV's mirror:
   `backup` uploads them as one archive (`signatures.tar`, about 115 MB) whenever they changed,
-  checking every 6 hours; the init container `restore` unpacks it before freshclam runs, which
-  then fetches only what changed since. When the mirror refuses this address, clamd starts with
-  the copy (at most a few hours behind) and only freshness suffers (`ClamavSignaturesBehind`
-  after 8 hours behind ClamAV's newest). The bucket stays private - S3 key `secret/clamav-s3`,
-  its policy in `tofu/objectstorage`. Not a mirror of our own (ClamAV's cvdupdate): freshclam cannot sign S3
-  requests, so a mirror would need the bucket public or a server in front of it, and ClamAV
-  recommends one only from more than ten hosts - here is one clamd for everything (2026-11-06).
-  A failed upload only shows in `backup`'s log; it matters only for a start during a block.
+  checking every 6 hours; the init container `restore` unpacks it before freshclam runs, which then
+  fetches only what changed since. When the mirror refuses this address, clamd starts with the copy
+  (at most a few hours behind) and only freshness suffers (`ClamavSignaturesBehind`). The bucket
+  stays private - S3 key `secret/clamav-s3`, its policy in `tofu/objectstorage`. Not a mirror of our
+  own (ClamAV's cvdupdate): freshclam cannot sign S3 requests, so a mirror would need the bucket
+  public or a server in front of it, and ClamAV recommends one only from more than ten hosts - here
+  is one clamd for everything (2026-11-06). A failed upload only shows in `backup`'s log; it matters
+  only for a start during a block.
 - **One replica** (user decision 2026-11-06): a second would cost another ~1 GiB of memory. While
   the pod restarts - a node reboot, a resize, a drain - nothing can be scanned; clamd answers
   about 10 s after it starts.
-- **Settings that differ from ClamAV's defaults** (only these are in the files):
-  - `TCPSocket 3310`.
-  - `MaxThreads 4`, `MaxQueue 24`: scans at once (default 10) and connections clamd keeps polling
-    (default 100). Each stream lands in `/tmp` as it arrives and each scan unpacks archives there,
-    and the nodes have only a few GiB of disk free (2026-11-06: 6-14 GiB); the Traefiks bound the
-    streams, four connections each, one part at a time. Past `MaxQueue` clamd accepts nothing,
-    PING included: a Traefik keeps its scan's connection open for the whole request (a session,
-    `IDSESSION`), and with 16 open sessions a PING got no answer (tested 2026-11-09) - so
-    `MaxQueue` stays above four per Traefik plus room for the probes; **a fourth Traefik needs it
-    raised**. The Traefiks' 12 streams, 4 at a time, of up to 30 s each take about 90 s, so
-    readiness gives up only after 18 x 10 s, or the only clamd would leave the Service and every
-    scan would fail at once instead of waiting; and the liveness probe restarts clamd only after
-    15 minutes without an answer: a busy one answers again within minutes, a restart would reload
-    the signatures, and one silent for longer is frozen, not busy ("When `ClamavDown` fires"
-    below).
-  - `MaxScanTime 30000`: a scan ends after 30 s (default 120), well inside the 45 s Traefik
-    gives a request, so Traefik still gets the answer (`Heuristics.Limits.Exceeded.MaxScanTime`)
-    and a scan nobody waits for any more holds a thread for 30 s at most.
-  - `ConcurrentDatabaseReload no`: during a reload clamd keeps one copy of the signatures in
-    memory instead of two. A scan arriving then waits until the reload is done - about 9 s,
-    measured 2026-11-06 - instead of being refused.
-  - `AlertExceedsMax yes`: a file beyond ClamAV's limits (MaxFileSize and StreamMaxLength 100 MB,
-    MaxScanSize 400 MB, archive depth and file count) is reported as
-    `Heuristics.Limits.Exceeded` instead of passing as clean.
-  - freshclam: `DatabaseMirror database.clamav.net` (without one it does not run) and
-    `TestDatabases no` (no second copy of the signatures loaded just to test an update).
+- **Settings that differ from ClamAV's defaults** are the only ones in [`clamd.conf`](clamd.conf)
+  and [`freshclam.conf`](freshclam.conf), each with its reason beside it; the probes' timings
+  and theirs are in [`deployment.yaml`](deployment.yaml). Beyond this directory: `MaxQueue` stays
+  above four sessions per Traefik plus room for the probes, so **a fourth Traefik needs it
+  raised**; `MaxScanTime` stays inside Traefik's time for a request, so Traefik still gets the
+  answer. A busy clamd answers again within minutes; the liveness probe restarts only one silent
+  for longer, which is frozen, not busy ("When `ClamavDown` fires" below).
 - **Size limits**: clamd reads at most 100 MB of a stream (`StreamMaxLength`, its default); the
   Traefik plugin does not send it larger uploads - it refuses them (413), logged
   `skipped:too-large`. `/tmp` is clamd's spool and freshclam's downloads: 4 scans x (100
@@ -125,17 +105,18 @@ not call clean. Since 2026-11-10 it scans every site Cloudflare proxies.
 
 ### Alerts
 
-`ClamavDown` (`rules.yaml`) fires when clamd does not answer for 5 minutes,
-`ClamavSignaturesBehind` when its signatures have been behind ClamAV's newest for 8 hours,
-`ClamavPublishedVersionUnknown` when ClamAV's newest could not be read for a day, and
-`ClamavSignaturesStale` when the signatures are older than a week ("Signatures behind" below). A
-busy clamd sometimes answers the exporter late; the exporter then reports only `clamav_up 0` for
-that scrape, without the signatures' version and build time. It waits 8 s for clamd
-(`--clamav.timeout`, default 5 s, which ran out about twice an hour - 45 times in 24 hours,
-measured 2026-11-29), inside Prometheus' 10 s scrape timeout; `ClamavSignaturesBehind` takes the
-highest version of the last 10 minutes, and both it and `ClamavSignaturesStale` keep firing for 30
-minutes after the condition last held (`keep_firing_for`), so a missed scrape no longer resolves
-an alert and fires it again (the old age check did 9 times 2026-11-25..28).
+[`rules.yaml`](rules.yaml): `ClamavDown` fires when clamd does not answer,
+`ClamavSignaturesBehind` when its signatures stay behind ClamAV's newest,
+`ClamavPublishedVersionUnknown` when ClamAV's newest cannot be read, and `ClamavSignaturesStale`
+when the signatures are old ("Signatures behind" below). A busy clamd sometimes answers the
+exporter late; the exporter then reports only `clamav_up 0` for that scrape, without the
+signatures' version and build time. Its wait for clamd (`--clamav.timeout` in
+[`deployment.yaml`](deployment.yaml)) is longer than its default 5 s, which ran out about twice
+an hour - 45 times in 24 hours, measured 2026-11-29 - and stays inside Prometheus' scrape
+timeout; `ClamavSignaturesBehind` takes the highest version over a window, and both it and
+`ClamavSignaturesStale` keep firing for a while after the condition last held
+(`keep_firing_for`), so a missed scrape no longer resolves an alert and fires it again (the old
+age check did 9 times 2026-11-25..28).
 
 ## Decisions
 
@@ -163,8 +144,8 @@ clamd is busy, frozen or not running. Every body the upload scan reads, on every
 proxies - uploads, form, JSON and server-action posts over 64 KiB - is refused meanwhile
 with 503 - `Retry-After: 30` when clamd cannot be reached or a scan runs out of time (a frozen
 clamd, after 45 s), `10` when a Traefik's own four clamd slots are all held by such scans
-(`skipped:busy`) - and a frozen clamd is restarted by its liveness probe after 15
-minutes without an answer. When it takes longer than that, let uploads pass unscanned until it is
+(`skipped:busy`) - and a frozen clamd is restarted by its liveness probe after a long silence
+(`deployment.yaml`). When it takes longer than that, let uploads pass unscanned until it is
 fixed: "Switching back to report mode" in
 [`traefik/README.md`](../traefik/README.md#switching-back-to-report-mode) - a push to `master`,
 which needs no login through Zitadel, and the admin kubeconfig (`d3strukt0r-prod-admin`) works
@@ -226,18 +207,18 @@ The third field is the newest daily version, the fourth the record's time. The c
 (`/metrics.txt`, which busybox `httpd` serves as `text/plain` - a type Prometheus 3 accepts); a
 failed lookup keeps the last values and leaves the check's time as it was. Against the exporter's `clamav_db_version`:
 
-- `ClamavSignaturesBehind`: our daily version below the published one for 8 hours - newly
-  published signatures reach the mirrors and freshclam's 12 checks a day well within that.
+- `ClamavSignaturesBehind`: our daily version below the published one for longer than newly
+  published signatures take to reach the mirrors and freshclam's checks.
   freshclam does not get them: usually the mirror refusing our address for too many downloads (a
   cool-down it names in its log), which clears by itself once the cool-down is over; otherwise a
   network problem or freshclam itself. Restarting the pod does not help - it would only fetch again
   from the same address.
-- `ClamavPublishedVersionUnknown`: no successful lookup for a day, or `published` not scraped for
-  an hour; without it `ClamavSignaturesBehind` compares against an old version and stays silent.
-  `published`'s log says why. While `ClamavDown` fires, Alertmanager holds it back (a dead pod
-  explains both; inhibit rule in `../kube-prometheus-stack/values.yaml`).
-- `ClamavSignaturesStale`: signatures older than a week - a safety net for when the published
-  check is broken itself.
+- `ClamavPublishedVersionUnknown`: no recent successful lookup, or `published` not scraped; without
+  it `ClamavSignaturesBehind` compares against an old version and stays silent. `published`'s log
+  says why. While `ClamavDown` fires, Alertmanager holds it back (a dead pod explains both; inhibit
+  rule in `../kube-prometheus-stack/values.yaml`).
+- `ClamavSignaturesStale`: signatures far older than a day's updates - a safety net for when the
+  published check is broken itself.
 
 To compare by hand, ClamAV's newest (above) against what clamd has loaded (the middle number):
 

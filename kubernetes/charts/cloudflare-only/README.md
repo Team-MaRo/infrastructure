@@ -10,10 +10,9 @@ app"](#raising-the-limit-for-one-app)), and `upload-scan`,
 which hands every uploaded file to clamd and refuses what it does not call clean. Every route of a
 name that Cloudflare proxies puts it first, so only Cloudflare reaches those sites - anyone
 talking to a node directly gets 403 from Traefik -, a single visitor cannot flood one, and no app
-gets a file clamd flags - without setting anything up itself. The
-rate limit was on Traefik's entry point before (2026-10-07, a scanner's burst); it moved here
-because DNS-only routes share that port without a `CF-Connecting-IP`, so their clients would all
-have counted as one visitor.
+gets a file clamd flags - without setting anything up itself
+([0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md), also why the rate limit is
+here and not on Traefik's entry point).
 
 ## Design
 
@@ -28,12 +27,12 @@ anonymous client can make it hold.
 
 ### Why
 
-DNS-only names - the registry, later Forgejo's web and SSH, a game server - point at the nodes'
-own addresses, on their default ports. Once those addresses are public, every proxied site could
-be reached around Cloudflare, and the headers the cluster trusts from Cloudflare
-(`CF-Connecting-IP` in Traefik's rate limit, the sites' nginx and the xmlrpc allowlist) could be
-set by anyone. The Hetzner firewall cannot tell the two kinds apart - it sees ports, not
-hostnames, and the registry shares 443 - so Traefik does it per route
+DNS-only names (the registry, later Forgejo's web and SSH, a game server) make the nodes' addresses
+public, so the headers the cluster trusts from Cloudflare (`CF-Connecting-IP` in Traefik's rate
+limit, the sites' nginx and the xmlrpc allowlist) could be set by anyone
+([0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md)). The Hetzner firewall cannot
+tell the two kinds apart - it sees ports, not hostnames, and the registry shares 443 - so Traefik
+does it per route
 ([`../../components/traefik/README.md`](../../components/traefik/README.md#how-it-is-set-up), "Only
 through Cloudflare").
 

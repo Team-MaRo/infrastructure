@@ -30,6 +30,7 @@ Traces have been redacted since 2026-11-12. On 2026-11-23 the logs were reviewed
 - Redact in Alloy and in the senders before storage; keep the retention
 - Keep everything, rely on access control and the retention
 - A shorter retention for logs that hold personal data
+- An allowlist of trace attributes instead of a list of what to remove
 
 ## Decision Outcome
 
@@ -40,7 +41,9 @@ Chosen option: "redact before storage, keep the retention" - the one of logs and
   replaces values that can be anyone's data - query and fragment values, user names, e-mail
   addresses, the whole text of database queries and error messages - keeping operation, table,
   status and error type. Traefik itself writes query values as `REDACTED`. A redaction statement
-  that fails refuses the sender's batch instead of passing it unredacted.
+  that fails refuses the sender's batch instead of passing it unredacted. What is removed is a
+  list; everything else is kept (user decision 2026-12-01: everything is recorded, with
+  exceptions, so no detail a fault needs is missing).
 - **Logs** (decided 2026-11-24, as one change): Traefik's access log keeps a hash of the visitor's
   address instead of the address, so per-visitor grouping still works; the WordPress sites'
   nginx logs lose address and user agent (Traefik has them) and query values are redacted, as in
@@ -80,11 +83,11 @@ Considered on 2026-11-23 and declined (30 days then); the retention stays as it 
 
 ### An allowlist of trace attributes
 
-Proposed after the reviews of 2026-11-12; kept until the PHP senders send spans.
+Declined on 2026-12-01.
 
 - Good, because an unknown attribute name is dropped rather than passed.
-- Bad, because the PHP senders' attribute names are not known until they send spans; it is
-  planned for then.
+- Bad, because every attribute nobody listed is dropped too, so a fault can lack the detail that
+  would explain it, and a new sender's spans say little until its attributes are listed.
 
 ## More Information
 

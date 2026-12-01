@@ -22,13 +22,13 @@ registration webhooks stay on the namespace's defaults
 [`registration-webhook.yaml`](registration-webhook.yaml)).
 
 - **The images are pinned above the chart's version** (`image.tag` and `login.image.tag` in
-  `values.yaml`, v4.20.4 since 2026-11-18): no chart up to 10.5.0 ships more than v4.19.2, and
+  `values.yaml`, since 2026-11-18): the charts of that day shipped no more than v4.19.2, and
   4.19.5 and 4.20.3 fixed account takeovers and Login V2 holes. Both tags hold Zitadel where it
   is, also against the patch releases the chart range would bring - each patch is a commit here
   (the upgrade-versions inventory shows it as `override`) - so remove them as soon as the
   chart's `appVersion` (`helm show chart zitadel --repo https://charts.zitadel.com`) is at least
   as new.
-- **Its database** is `database.yaml` (namespace `postgres`, see
+- **Its database** `zitadel` in the shared PostgreSQL is `database.yaml` (namespace `postgres`, see
   [`../postgres/README.md`](../postgres/README.md));
   the init job runs only `zitadel init zitadel` (`initJob.command`), the schema, so Zitadel never
   needs a database admin. It connects with `sslmode=verify-full` against CloudNativePG's CA, the
@@ -148,7 +148,7 @@ its new attempts hung for 5 seconds, and it worked again 7 seconds after the fai
 page never failed. Zitadel's `MaxConnLifetime`/`MaxConnIdleTime` do
 not help (they never touch a connection being opened), and `Options` passes only server
 parameters. Gatus checks `/debug/ready`, which fails while the database is unreachable, and
-alerts by ntfy after three minutes.
+alerts by ntfy (its threshold in `components/gatus`).
 
 ## Decisions
 
@@ -162,9 +162,6 @@ alerts by ntfy after three minutes.
   down: Zitadel daily, a local break-glass login per system
 - [0069](../../../docs/adr/0069-wordpress-logins-via-sso.md) Linking identity-provider users to app
   accounts: by user ID, never by email
-
-Chosen over Keycloak for its footprint (user decision, 2026-09-29): a Go server that stores
-everything in the shared PostgreSQL (database `zitadel`).
 
 ## Risks
 

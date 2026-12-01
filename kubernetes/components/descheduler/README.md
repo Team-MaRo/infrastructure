@@ -49,11 +49,12 @@ replacements on the empty one.
   single-replica sites offline in the morning, below.)
 - **Only `LowNodeUtilization`.** The values replace the chart's profile, which would also
   evict for duplicates, restarts, affinity and taints. It counts **requests**, as the scheduler
-  does, not live usage: a node below 20 % in all of CPU, memory and pod count receives pods; a
-  node above 50 % in any of them gives pods away. **Without a node below 20 % it does nothing**,
-  so on a morning without reboots it is a no-op. A cordoned node (one still rebooting) never
+  does, not live usage: a node below the low mark in all of CPU, memory and pod count receives
+  pods; a node above the high mark in any of them gives pods away (the thresholds in
+  [`values.yaml`](values.yaml)). **Without a node below the low mark it does nothing**, so on a
+  morning without reboots it is a no-op. A cordoned node (one still rebooting) never
   counts as one that receives pods.
-- **At most 10 evictions per run** (`maxNoOfPodsToEvictTotal`), should the thresholds ever
+- **A cap on evictions per run** (`maxNoOfPodsToEvictTotal`), should the thresholds ever
   misjudge the nodes.
 - **No dry run in the cluster.** In 0.37 a dry run's first cycle often sees no pods - its copy
   of the cluster is still filling (kubernetes-sigs/descheduler#1943) - and a CronJob runs only

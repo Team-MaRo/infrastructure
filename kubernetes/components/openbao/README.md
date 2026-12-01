@@ -21,9 +21,8 @@ Secrets policy and role and the Zitadel login for admins; see
 
 ### How it runs
 
-- **One replica, no HA preparation** (no `retry_join`), a deliberate simplicity choice like
-  Argo CD's non-HA. External Secrets copies values into Kubernetes Secrets, so OpenBao being
-  down while its pod moves delays changes but breaks no running workload.
+- **One replica, no HA preparation** (no `retry_join`;
+  [0051](../../../docs/adr/0051-openbao-single-replica.md)).
 - **Raft storage**, not the chart's default `file`, even with one node: Raft snapshots are
   the backup format. It lives on a Hetzner Volume.
 - **`tls_disable = 1`** on the listener. Traffic to OpenBao is still encrypted between
@@ -73,12 +72,14 @@ the new key alongside the old one (`previous_key`), never replacing it.
 
 ### Backups
 
-**Backed up every 6 hours** (00, 06, 12, 18 UTC) by the chart's `snapshotAgent`: a CronJob
+**Backed up several times a day** (`schedule` in [`values.yaml`](values.yaml)) by the chart's
+`snapshotAgent`: a CronJob
 (`openbao-snapshot`, image `ghcr.io/openbao/openbao-snapshot-agent`, bao CLI + s3cmd) that logs
 in through Kubernetes auth (role and policy `snapshot` in `tofu/openbao/snapshot.tf`, `read` on
 `sys/storage/raft/snapshot` only), saves a snapshot and uploads it to
 `d3strukt0r-prod-openbao-snapshots` with its own key (ExternalSecret `openbao-snapshot-s3`),
-then deletes snapshots older than 30 days (the bucket keeps a deleted one 7 more days).
+then deletes snapshots past their retention (`s3ExpireDays`; the bucket keeps a deleted one a
+while longer, locked).
 OpenBao itself has no scheduled snapshots (openbao#795). `s3Uri` must stay the bucket root
 with a trailing slash: the agent's pruning fails on sub-prefixes. s3cmd uses path-style
 requests (the chart's `--host-bucket` is the bucket name); virtual-host style answers
@@ -92,9 +93,9 @@ not `403` - the propagation delay again.
 - **Restore drill passed 2026-09-30**, offline in Docker (runbook "Restoring" under "Runbooks"): a
   fresh OpenBao 2.6.3 with the same static key, initialised, restored the first snapshot (60 KB) and
   then showed every auth method, all 14 secret paths and all policies to the original root token.
-- `OpenBaoSnapshotMissing` (`components/openbao/rules.yaml`) fires after 13 hours without a
-  successful run - a Job started by hand from the CronJob counts too, since the CronJob owns
-  it; a failed Job alerts earlier through the chart's `KubeJobFailed`.
+- `OpenBaoSnapshotMissing` (`components/openbao/rules.yaml`) fires when no run has succeeded for
+  longer than its threshold - a Job started by hand from the CronJob counts too, since the CronJob
+  owns it; a failed Job alerts earlier through the chart's `KubeJobFailed`.
 
 ## Decisions
 
@@ -115,8 +116,7 @@ not `403` - the propagation delay again.
 
 ## Risks
 
-- Every call to the public UI and API (`https://openbao.d3strukt0r.dev`) still needs a token, but
-  the login endpoints face the internet - the accepted trade-off for convenience.
+- The login endpoints face the internet ([0051](../../../docs/adr/0051-openbao-single-replica.md)).
 - The token of the run that took a snapshot comes back with a restore and cannot be revoked
   (openbao#522), so the role's tokens live 10 minutes.
 

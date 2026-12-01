@@ -66,16 +66,13 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
 
 ### Storage and retention
 
-- **Prometheus keeps what fits in 16 GiB** of its 20 GiB volume (`retentionSize: 16GB` -
-  Prometheus counts GB as GiB; oldest first), about 23 days at 0.7 GiB a day, and at most 30
-  days (`retention`). Memory sizing needs that much: ten days missed the peak that got Argo CD's
-  repo server OOM-killed (2026-11-02), so the volume went from 10 to 20 GiB that day. The volume
-  runs full on purpose (user decision): 16 GiB is 82 % of the filesystem, and a compaction
-  (blocks of up to 3 days merged beside the old ones, about 2 GiB for a few minutes) brings it to
-  about 92 %. So the 80 % and 90 % volume alerts leave it out; the 95 % one still covers it and
-  means its cleanup failed. A volume can grow but never shrink. Alertmanager and Grafana have no volume:
-  silences and anything changed in Grafana's UI are lost on restart - dashboards and datasources
-  come from the chart and from ConfigMaps (the sidecar reads every ConfigMap labelled
+- **Prometheus keeps what fits on its volume** (`retentionSize`, oldest first) and at most
+  `retention`; memory sizing needs weeks of history to see rare peaks. The values and their
+  derivation are the comment beside them in [`values.yaml`](values.yaml). The volume runs full on
+  purpose (user decision): the two lower volume alerts leave it out, the highest still covers it and
+  means its cleanup failed. A volume can grow but never shrink. Alertmanager and Grafana have no
+  volume: silences and anything changed in Grafana's UI are lost on restart - dashboards and
+  datasources come from the chart and from ConfigMaps (the sidecar reads every ConfigMap labelled
   `grafana_dashboard: "1"`).
 
 ### Scraping k3s
@@ -136,16 +133,16 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   `ClamavPublishedVersionUnknown` (a dead clamav pod also stops reading ClamAV's version).
 - **The Watchdog heartbeat**: the chart's always-firing `Watchdog` alert is routed to Gatus
   (receiver `watchdog`, the token from OpenBao `secret/gatus` through the ExternalSecret
-  `alertmanager-ntfy`). Gatus alerts when it has not heard from it for 5 minutes - Alertmanager
-  down, Prometheus down, or its rules not evaluating.
-- **Own alerts** (`rules.yaml`): a node cordoned for over 2 hours (a failed upgrade Job or a
-  drain that cannot finish), a node waiting for its reboot for over 26 hours (kured blocked by
-  the MariaDB primary that could not be moved away, `../kured/README.md`), a server without a successful etcd snapshot upload for 13 hours
-  or with a failed one, a k3s certificate within 30 days of expiry (k3s renews at start
-  within 120 days, so this means renewal failed), a user holding over 80 % of a node's inotify
-  instance limit for 15 minutes (`NodeInotifyInstancesHigh`), updates unattended-upgrades should
-  have installed still pending after two days (`NodeUpdatesPending`) or package lists not
-  fetched for two days (`NodePackageListsStale`), node-exporter's text files
+  `alertmanager-ntfy`). Gatus alerts when the heartbeat stops arriving - Alertmanager down,
+  Prometheus down, or its rules not evaluating.
+- **Own alerts** ([`rules.yaml`](rules.yaml), the thresholds there): a node cordoned too long (a
+  failed upgrade Job or a drain that cannot finish), a node waiting too long for its reboot
+  (kured blocked by the MariaDB primary that could not be moved away, `../kured/README.md`), a
+  server without a recent successful etcd snapshot upload or with a failed one, a k3s
+  certificate close to expiry (k3s renews at start well before, so this means renewal failed), a
+  user holding most of a node's inotify instance limit (`NodeInotifyInstancesHigh`), updates
+  unattended-upgrades should have installed still pending (`NodeUpdatesPending`) or package
+  lists not fetched (`NodePackageListsStale`), node-exporter's text files
   going stale or unreadable (`NodeTextfileStale`, `NodeTextfileScrapeError`), and node-exporter
   unable to read systemd (`NodeSystemdCollectorFailed`, which would otherwise silence the chart's
   two systemd alerts). Their descriptions say what to do. The
@@ -161,14 +158,14 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   `serviceMonitor.enabled` per controller. Prometheus takes monitors from every namespace
   without a release label (`*SelectorNilUsesHelmValues: false`). Each monitor or rule gets
   `SkipDryRunOnMissingResource=true` from the shared Component `shared/monitoring-sync-options`,
-  since the CRD belongs to another Application (or, here, arrives in the same sync). Alerts: `CertificateNotReady` (1 h), `CertificateRenewalOverdue` (2 days
-  past its renewal time), `CertificateExpiringSoon` (under 7 days, critical),
-  `ArgoCDApplicationOutOfSync` and `ArgoCDApplicationUnhealthy` (30 min). Their dashboards come
+  since the CRD belongs to another Application (or, here, arrives in the same sync). Their
+  alerts are in each component's README ([`../cert-manager/README.md`](../cert-manager/README.md),
+  [`../argocd-integrations/README.md`](../argocd-integrations/README.md)). Their dashboards come
   from grafana.com by revision (`grafana.dashboards` in the values, at the top level next to the
   chart's own), downloaded at every Grafana start with `defaultCurlOptions: -sLf` - the chart's
   default `-k` skips the TLS check.
 - **A stuck operator** (`rules.yaml`, 2026-11-02): `ControllerReconcileStuck` when an
-  operator's queue has worked on one item for over 15 minutes, for 5 minutes (warning). A stuck
+  operator's queue has worked on one item for too long (warning). A stuck
   operator applies no changes and repairs nothing - for mariadb-operator that includes the
   failover - while everything it runs still looks healthy, so nothing else tells. The metric is
   controller-runtime's `workqueue_longest_running_processor_seconds`, from every operator that
@@ -184,29 +181,30 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   feature flag `receiver-name-in-metrics`). The Watchdog's webhook goes to Gatus, which stores in
   PostgreSQL; a Postgres switchover fails one delivery, enough for the 1 % threshold, and paged as
   critical. A heartbeat that really stops is Gatus' own alert.
-- **Volume alerts at three levels** (`rules.yaml`): 80 % warning, 90 % critical, 95 % critical
-  again, each a separate alert so every level notifies once; inhibit rules in the
+- **Volume alerts at three levels** (`rules.yaml`): warning, critical, and critical again
+  near full, each a separate alert so every level notifies once; inhibit rules in the
   Alertmanager config let a higher level silence the lower ones for the same PVC. Prometheus'
-  own volume has only the 95 % level: it runs at 82-92 % by design ("Storage and retention"). They replace
+  own volume has only the highest level: it runs nearly full by design ("Storage and
+  retention"). They replace
   the chart's `KubePersistentVolumeFillingUp` (disabled), which only warned at 15 % free when
   a trend predicted it full within four days.
 - **Container memory** (`rules.yaml`, 2026-10-18; the chart has none of these): three alerts for
   every container with a limit; the fix is in its component's README (a higher limit, fewer
   php-fpm workers, a lower `memory_limit`, a smaller cache).
-  - `ContainerMemoryNearLimit`: the memory the kernel cannot reclaim stays above 80 % of the
-    limit for 5 minutes (warning: raise the limit soon) or above 90 % (critical: the kill is
-    near; it silences the warning through the inhibit rule) - 5 minutes, since it should come
-    before the kill. The limit counts all of the container's memory; at the limit the
-    kernel drops file cache first and kills only when that is not enough - and without swap it
-    can free neither anonymous nor shared memory. So the alert measures the working set minus
-    the active file cache, which leaves anonymous, shared and kernel memory. The working set
-    alone (until 2026-10-25) counted file cache: mariadb's primary sat at 91 % from the cache of
-    its writes, at the limit thousands of times without a kill. RSS (2026-10-25..11-02) missed
-    shared memory - PHP's OPcache, Postgres' `shared_buffers` - on cgroup v2 it is anonymous
-    memory only. Highest over 2026-10-23..11-02: 75 % (mariadb's agent).
-  - `ContainerMemoryPressure`: the container waits for memory (PSI) more than 10 % of the time
-    for 10 minutes - its limit slows it down before it kills it; longer, since brief bursts of
-    reclaim (a backup, an import) are harmless. Highest over those days: 0.25 %.
+  - `ContainerMemoryNearLimit`: the memory the kernel cannot reclaim stays close to the limit
+    (warning: raise the limit soon) or closer still (critical: the kill is near; it silences the
+    warning through the inhibit rule) - briefly, since it should come before the kill. The limit
+    counts all of the container's memory; at the limit the kernel drops file cache first and kills
+    only when that is not enough - and without swap it can free neither anonymous nor shared memory.
+    So the alert measures the working set minus the active file cache, which leaves anonymous,
+    shared and kernel memory. The working set alone (until 2026-10-25) counted file cache: mariadb's
+    primary sat at 91 % from the cache of its writes, at the limit thousands of times without a
+    kill. RSS (2026-10-25..11-02) missed shared memory - PHP's OPcache, Postgres' `shared_buffers` -
+    on cgroup v2 it is anonymous memory only. Highest over 2026-10-23..11-02: 75 % (mariadb's
+    agent).
+  - `ContainerMemoryPressure`: the container keeps waiting for memory (PSI) - its limit slows
+    it down before it kills it; a longer wait than the first, since brief bursts of reclaim (a
+    backup, an import) are harmless. Highest over those days: 0.25 %.
     Hitting the limit as such is no alert: containers with much file cache do it constantly
     (Postgres 2.2 million times in 10 days, unharmed), since the kernel fills the cache up to it.
   - `ContainerOOMKilled` for a restart that an OOM kill caused. A single kill only restarts the
@@ -218,22 +216,24 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   `pod-monitor.yaml`, job `<namespace>/php-fpm`): `PhpFpmRequestsQueued` (requests waiting for a
   worker), `PhpFpmNoIdleWorker` (all busy) and `PhpFpmStatusDown` (php-fpm's status pool,
   which answers even while every worker is busy, does not answer; only the endpoint `metrics`,
-  since a WordPress site's vulnerability check is scraped under the same job as `wordpress`),
-  each after 5 minutes. A slow
+  since a WordPress site's vulnerability check is scraped under the same job as `wordpress`).
+  A slow
   spell like arepazo's (2026-10-11, every request 6-9 s for 2.5 hours) shows up as the first
   two; what the workers wait on is in the app's slow log. php-fpm does not report its pool
   size (`pm.max_children`), so neither alerts nor dashboard assume one: "no idle worker" is
   "at the limit", whatever the limit. The dashboard "php-fpm" (below) shows both.
 - **WordPress' vulnerability check** (`wordpress.yaml`; the metrics come from each site's daily
   check, `kubernetes/charts/wordpress/README.md` "Vulnerability check"): `WordPressVulnerability`
-  (warning), `WordPressVulnerabilityCritical` (CVSS 9 and above or on CISA's KEV list),
-  `WordPressPluginClosed` and `WordPressVulnerabilityCheckStale`. Grouped by the affected item,
+  (warning), `WordPressVulnerabilityCritical` (a CVSS score rated Critical, or exploited in the
+  wild per CISA's KEV list; to the phone), `WordPressPluginClosed` and
+  `WordPressVulnerabilityCheckStale` (no fresh result, or a source unreachable at several checks
+  in a row). Grouped by the affected item,
   not the pod, so a restart opens no new alert; a warning and a critical one never fire for the
   same finding, and they have different names so a critical one does not silence the site's other
-  warnings (the inhibit rule matches on alertname). The first three keep firing 10 minutes after
+  warnings (the inhibit rule matches on alertname). The first three keep firing a while after
   their finding last showed (`keep_firing_for`): one failed scrape resolved an alert and fired it
-  again with a new start (arepazo, 2026-11-28), while a fixed item still clears about 10 minutes
-  after the check.
+  again with a new start (arepazo, 2026-11-28), while a fixed item still clears shortly after the
+  check.
 
 ### Grafana
 
@@ -347,7 +347,7 @@ then `http://localhost:3000` (break-glass: user `admin`, password in 1Password [
 
 ### Before the first sync
 
-Prometheus collects metrics for 30 days, Grafana shows them, and Alertmanager sends alerts to
+Prometheus collects metrics, Grafana shows them, and Alertmanager sends alerts to
 the phone through the ntfy topic from [Gatus](../gatus/README.md) - `critical` at priority 5,
 `warning` at 3, `info` only in Grafana. It needs, before its first sync, `secret/ntfy` and
 `secret/gatus` (see "Before the first sync" in [Gatus](../gatus/README.md#before-the-first-sync))

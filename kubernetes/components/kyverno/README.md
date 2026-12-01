@@ -92,20 +92,21 @@ LimitRanges.
   12.6 GiB; MariaDB alone went from 935 to 604 MiB. The caveat: the kubelet ranks pods for
   eviction by the working set, cache included, against their request, so a cache-heavy pod
   counts as above its request first - but only when a node really runs out of memory.
-- **p95, not p99** (user decision, 2026-11-02): each container's p99 reserves its own rare peak,
-  and they never peak together. The p95s summed (12.2 GiB) match the most the pods ever used at
-  once (12.9 GiB), while p99 x 1.1 booked about 15 GiB. A container above its request is neither
+- **p95, not p99** (user decision, 2026-11-02;
+  [0011](../../../docs/adr/0011-memory-sizing.md)). A container above its request is neither
   slowed nor killed; it only goes first if a node runs out of memory.
-- **Only four namespaces are left out** (the policy's `matchConditions`): `kube-system`,
-  whose pods k3s manages; `system-upgrade`, whose k3s upgrade Jobs set no memory and must not
-  be killed halfway through replacing the binary; and the pod-less `kube-public` and
-  `kube-node-lease`. Infrastructure is covered like any app - a component that needs more
-  than the defaults sets its own values, which always win. `kyverno` gets none regardless:
-  Kyverno's own resource filter (`[*/*,kyverno,*]` in its ConfigMap) ignores its namespace,
-  and its chart sets every container's resources itself. **This list and
-  `k3s_psa_exempt_namespaces`** (see "Pod Security admission" in
-  [`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pod-security-admission))
-  **are independent**: one is about default resources, the other about privileges.
+- **A few namespaces are left out** (the policy's `matchConditions` in
+  [`default-resources.yaml`](default-resources.yaml), the reason for each beside it). Infrastructure
+  is covered like any app - a component that needs more than the defaults sets its own values,
+  which always win. `kyverno` gets none regardless: Kyverno's own resource filter
+  (`[*/*,kyverno,*]` in its ConfigMap) ignores its namespace, and its chart sets every container's
+  resources itself. The Pod Security exemptions are a separate list - "Pod Security admission" in
+  [`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pod-security-admission).
+
+  ```shell
+  yq 'select(.kind == "GeneratingPolicy") | .spec.matchConditions' kubernetes/components/kyverno/default-resources.yaml
+  ```
+
 - **`GeneratingPolicy`, not `ClusterPolicy`**, which is deprecated since Kyverno's CEL-based
   policy types. `generateExisting` covers namespaces created before the policy;
   `synchronize` keeps the LimitRange in step with the policy and removes it with its

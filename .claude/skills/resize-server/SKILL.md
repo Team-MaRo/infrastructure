@@ -39,13 +39,14 @@ the new type, the kured lock and the time.
 **Stop and say why** - and hand over no commands - if:
 
 - `orderable in nbg1: NO` (or `not offered`). Nothing to do until hetzner-watch's ntfy message
-  says `server-type/<type>/nbg1: not orderable -> orderable` (it checks every 5 minutes); then
+  says `server-type/<type>/nbg1: not orderable -> orderable`; then
   run the preflight again. It watches only the types in `WATCH_SERVER_TYPES` in
   `kubernetes/components/hetzner-watch/cronjob.yaml` (comma-separated, e.g. `cx43,cx53`) - offer
   to add the type there, or the message never comes.
-- The kured lock is held, it is 01:00-06:00 (the night's maintenance windows in AGENTS.md - the
-  etcd snapshot moves to 01:00 in winter) or close enough that the resize would run into it (it
-  takes about half an hour), or another node is not Ready.
+- The kured lock is held, it is inside the night's maintenance windows ("The night's
+  maintenance order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order)) or close
+  enough that the resize would run into them (it takes about half an hour), or another node is
+  not Ready.
 - A **downgrade** whose `as <type>` estimate is below the node's own requests (they come back to
   it after the uncordon), or where the other nodes' free room (allocatable minus requested) cannot
   take the node's requests during the drain. Above about 85% of the estimate it fits but is

@@ -9,9 +9,10 @@ k3s_agent: true
 # tofu/cloudflare.
 k3s_node_labels: {}
 
-# An agent runs no API server or etcd, so it needs far less than a server's 1.5 GiB for k3s
-# itself. failSwapOn is here instead of the servers' --kubelet-arg install flag, which agents do
-# not get. Merged into the role's k3s_kubelet_config, which holds the rest.
+# An agent runs no API server or etcd, so it needs far less for k3s itself than the servers'
+# kubeReserved in the role's k3s_kubelet_config (roles/k3s/defaults/main.yml). failSwapOn is
+# here instead of the servers' --kubelet-arg install flag, which agents do not get. Merged into
+# the role's k3s_kubelet_config, which holds the rest.
 k3s_kubelet_config_overrides:
   kubeReserved:
     memory: 512Mi

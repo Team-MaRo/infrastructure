@@ -42,7 +42,7 @@ Chosen option: "MCP Adapter, Claude logging in through Zitadel", built on 2026-1
   write content, never delete it, nothing about people, no code. Everything else any plugin marks
   public for MCP is made private.
 - **MCP Adapter only on patch releases**, a new minor read first; plugins of this kind have had
-  access-control flaws.
+  access-control flaws (AI Engine's MCP let subscribers become admins).
 
 The details are in
 [`kubernetes/charts/wordpress/README.md`,

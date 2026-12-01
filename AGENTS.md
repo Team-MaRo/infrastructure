@@ -18,21 +18,20 @@ Infrastructure for a small Kubernetes cluster, `prod`, on Hetzner Cloud
 nbg1, private network, one public firewall. There is no application code here - everything is
 declarative infrastructure.
 
-- `tofu/` - the cloud resources, one root module per directory ([`tofu/README.md`](tofu/README.md))
+- `tofu/` - the cloud resources, one root module and state key per directory
+  ([`tofu/README.md`](tofu/README.md), [ADR 0065](docs/adr/0065-independent-tofu-modules.md))
 - `cloud-init/node.yaml` - node bootstrap, consumed over HTTPS ([`cloud-init/README.md`](cloud-init/README.md))
 - `ansible/` - configures the running nodes, installs k3s, bootstraps Argo CD ([`ansible/README.md`](ansible/README.md))
 - `kubernetes/` - what runs on the cluster, deployed by Argo CD from `master` ([`kubernetes/README.md`](kubernetes/README.md))
 
-Each of the six tofu directories is a **separate root module with its own state key**
-in the same bucket. They are deliberately independent: none can break another's plan,
-and each needs only its own credentials.
-
-The layers run in order and do not reach back: OpenTofu creates a node, cloud-init
-prepares it once as it boots, Ansible configures it from then on, and Argo CD deploys onto
-the cluster from `kubernetes/`. Each directory has its own README; the root one is only an
-index. **Before changing files under a directory, read the `README.md` of that directory (and
-of its component or role); update it in the same change.** The index is at the end of this
-file.
+The layers run in order and do not reach back
+([ADR 0005](docs/adr/0005-layers-tofu-cloud-init-ansible-argo-cd.md)): OpenTofu creates a node,
+cloud-init prepares it once as it boots, Ansible configures it from then on, and Argo CD deploys
+onto the cluster from `kubernetes/`. Editing cloud-init changes only nodes created or rebuilt
+afterwards; editing Ansible changes nodes on the next run; pushing to `kubernetes/` changes the
+cluster within minutes. Each directory has its own README; the root one is only an index.
+**Before changing files under a directory, read the `README.md` of that directory (and of its
+component or role); update it in the same change.** The index is at the end of this file.
 
 ## Commands
 
@@ -54,39 +53,13 @@ limit comes to refusing genuine use (`scripts/rate-limits.sh [namespace] [--sinc
 `resources` for memory, CPU and disk per node and container against the sizing rule
 (`scripts/resources.py [namespace|node] [--window 14d]`).
 
-No credential is ever exported by hand, and no value belongs in a `.tf` file: each module
-reads its own token from a gitignored `terraform.tfvars`, and every backend reads the Object
-Storage keys from the `d3strukt0r-hetzner` profile in `~/.aws/credentials`. If a plan cannot
-reach the state bucket, check that file first. The credentials model, the state bucket and
-restoring an old state are in `tofu/README.md`.
-
-```sh
-cd tofu/hcloud         # or tofu/objectstorage, tofu/openbao, tofu/zitadel, tofu/infomaniak, tofu/cloudflare
-tofu fmt            # must produce no output
-tofu validate
-tofu init
-tofu plan
-```
-
-`tofu init -backend=false` initialises providers only and needs no credentials -
-useful for `fmt`/`validate` when the S3 keys are not to hand.
-
-Read-only inspection of the live project uses the `hcloud` CLI, which is configured
-with its own token (context `d3strukt0r-infrastructure`), independent of
-`HCLOUD_TOKEN`:
-
-```sh
-hcloud server list -o json
-hcloud firewall list -o json
-```
-
-Ansible runs from `ansible/`, where `ansible.cfg` sets the default inventory:
-
-```sh
-cd ansible
-ansible-inventory --graph          # prod with four hosts (prod_agents: prod-04), home empty
-ansible-playbook prod.yml --check --diff
-```
+No credential is ever exported by hand, and no value belongs in a `.tf` file. Credentials are
+"Credentials" in [`tofu/README.md`](tofu/README.md#credentials) (and what to check when a plan
+cannot reach the state bucket), the state bucket and restoring an old state are
+["State backend"](tofu/README.md#state-backend), running a module is
+["Running a module"](tofu/README.md#running-a-module); read-only inspection of the
+live project with the `hcloud` CLI is in
+[`tofu/hcloud/README.md`, "Running it"](tofu/hcloud/README.md#running-it); running Ansible is "Usage" in [`ansible/README.md`](ansible/README.md#usage).
 
 Applies and playbook runs that change something are the admin's to run, not an agent's.
 
@@ -104,27 +77,23 @@ Applies and playbook runs that change something are the admin's to run, not an a
 
 ## Design principles
 
-- **As little manual care as necessary** ([ADR 0008](docs/adr/0008-as-little-manual-care-as-possible.md)).
-  The cluster is run by one admin with limited
-  operations experience: prefer a self-healing design, even at the cost of an extra component,
-  as long as that component needs no care itself. Before recommending a tool, look for open
-  bugs in the failure paths it would be trusted with. Every manual step that remains gets a
-  written runbook in the README of its directory, and anything that can fail silently gets an
-  alert.
+- **As little manual care as necessary** ([ADR 0008](docs/adr/0008-as-little-manual-care-as-possible.md)):
+  prefer self-healing, even at the cost of an extra component that needs no care itself; every
+  manual step that remains gets a runbook in the README of its directory, every silent failure
+  an alert. Before recommending a tool, look for open bugs in the failure paths it would be
+  trusted with ([ADR 0064](docs/adr/0064-adopting-a-tool.md)).
 - **Self-hosted, with the source available** ([ADR 0007](docs/adr/0007-self-sufficient-open-source.md)):
-  open source preferred, source-available accepted. A hosted or SaaS service only as a bridge
-  with a named replacement (ntfy.sh for alerts until ntfy runs self-hosted, mailomat for app
-  mail until Postal runs); notifications never go
-  through Telegram, Discord or Slack (ntfy, email or Matrix instead). No deeper coupling to
+  open source preferred, source-available accepted, hosted services only as a bridge with a
+  named replacement (ntfy.sh for alerts until ntfy runs self-hosted, mailomat for app mail until
+  Postal runs, [ADR 0080](docs/adr/0080-postal-for-app-mail.md)). Notifications never go
+  through Telegram, Discord or Slack (ntfy, email or Matrix instead); no deeper coupling to
   Cloudflare than DNS and its proxy, since DNS may move in-house one day.
 - **Use the tool's own mechanism** before adding another program: a module's
   `terraform.tfvars`, the backend's AWS profile, a chart value. No sourced env files or extra
   tools just to hold credentials.
-- **Never co-locate pods for speed** (pod affinity to put an app next to its cache or database;
-  user rule, 2026-11-05): a pod must be able to run on any node - tying it to another pod's
-  node defeats what the cluster is for, and it cannot scale, since dozens of sites cannot all
-  share the node of one shared Valkey or database. Latency is cut in the client instead: a local
-  cache, a faster driver.
+- **Never co-locate pods for speed** (no pod affinity to another pod's node;
+  [ADR 0010](docs/adr/0010-no-pod-co-location.md)): latency is cut in the client instead - a
+  local cache, a faster driver.
 
 ## Conventions
 
@@ -156,8 +125,9 @@ section) may still say `zitadel`.
 
 **Every directory documents itself in its `README.md`**, updated in the same change: a tofu
 module, an Ansible role, a Kubernetes component or cluster subdirectory. The README holds the
-design, every setting that differs from upstream and why, and the runbooks; this file holds
-only what applies across directories.
+design, what each setting that differs from upstream is for with a link to its file (the value
+and its reason sit beside it there, [ADR 0001](docs/adr/0001-one-fact-one-home.md)), and the
+runbooks; this file holds only what applies across directories.
 
 **Things are named after what they are** - the `prod` cluster and its nodes - not after the
 tool: `k3s` appears only where something genuinely is k3s (the Ansible role that installs it,
@@ -285,8 +255,8 @@ manifest needs is "What an app pod must look like" in
 ## The night's maintenance order
 
 Everything that restarts or changes a node happens at night and is done by 06:00 Zurich
-time, in windows that never overlap - so an upgrade and a reboot can never take out two
-etcd members at once. All times are Europe/Zurich; the nodes' clocks stay on UTC.
+time, in windows that never overlap ([ADR 0059](docs/adr/0059-night-maintenance-order.md)).
+All times are Europe/Zurich; the nodes' clocks stay on UTC.
 
 | Time | What |
 |---|---|
@@ -310,11 +280,9 @@ touches nodes must fit between them.
 
 ## What a second cluster would need
 
-`kubernetes/` is already laid out per cluster, because once Argo CD is bootstrapped its
-paths are live and moving them risks pruning. Names are per cluster too - servers,
-network, placement group, firewall, label, Ansible group and kubeconfig all say `prod`.
-What is still single-cluster is the *structure*, deliberately left until a second cluster
-is actually coming, since nothing live depends on it:
+`kubernetes/` and all names are per cluster already; the rest stays single-cluster until a
+second cluster comes ([ADR 0068](docs/adr/0068-per-cluster-layout.md)). What that one would
+need:
 
 - **Inventory.** `inventories/hcloud.yml` selects `cluster=prod` into the `prod` group. A
   second cluster is a second source file selecting `cluster=<name>` into its own group,

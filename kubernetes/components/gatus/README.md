@@ -39,15 +39,16 @@ monitoring component it has its own namespace, under the restricted Pod Security
   beside it.
 - **The Watchdog** is the external endpoint `alerting_watchdog`: Alertmanager POSTs to
   `/api/v1/endpoints/alerting_watchdog/external?success=true` with the 32-character token as a
-  Bearer header (anything else is `401`); without one for 5 minutes, Gatus alerts. Alertmanager
-  sends every 2 minutes, not every minute: it checks each `group_interval` (1m) but repeats only
-  after a full `repeat_interval` (1m), which the check misses by a hair every other time.
+  Bearer header (anything else is `401`); without one for a while (`config.yaml`), Gatus alerts.
+  Alertmanager sends every 2 minutes, not every minute: it checks each `group_interval` (1m) but
+  repeats only after a full `repeat_interval` (1m), which the check misses by a hair every other
+  time.
 - **Each WordPress site's uploads are checked apart from its pages**: the uploads proxy is
   rebuilt weekly and rolled out by Keel, and when it breaks every image and file is 404 while
   the pages still load. The check fetches the bucket's `healthcheck.txt` (`ok`, created by
   `tofu/objectstorage`) through the proxy - inside the cluster (`web.<site>.svc`), so Cloudflare's
   cache cannot answer, and with `?nocache=1`, which Varnish passes; the proxy keeps a file at most
-  a minute, the check runs every 5. A file the site references but lacks never turns it red.
+  a minute, the check runs less often. A file the site references but lacks never turns it red.
   `hide-url` keeps the in-cluster address off the public page.
 - **Restarted by Reloader** when Secret `gatus` changes in OpenBao: Gatus reads it as environment
   variables at start ([`../reloader/README.md`](../reloader/README.md)). Its ConfigMap needs no
@@ -90,8 +91,8 @@ into a table of their own and a Grafana dashboard, for uptime beyond 30 days.
 ### Adding or changing a check
 
 Gatus checks the services in `config.yaml` and watches the alerting pipeline itself -
-Alertmanager sends its always-firing `Watchdog` alert to Gatus every two minutes, and when none
-has come for 5 minutes, Gatus alerts through ntfy. There is no admin UI and no login: **adding or
+Alertmanager sends its always-firing `Watchdog` alert to Gatus, and when none comes, Gatus
+alerts through ntfy ("The Watchdog" under "Design"). There is no admin UI and no login: **adding or
 changing a check is editing `config.yaml` and pushing**; Gatus reloads it within about a minute,
 without a restart. A check is one entry:
 
@@ -158,5 +159,5 @@ reserved, so anyone who knows the name could read it.
    and port-forward as above).
 
 On the first start the pod may restart a few times until CloudNativePG has created its
-database. Until Alertmanager sends its first heartbeat, Gatus reports the Watchdog as down after
-5 minutes - a free test of the alert path.
+database. Until Alertmanager sends its first heartbeat, Gatus reports the Watchdog as down - a
+free test of the alert path.

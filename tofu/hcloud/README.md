@@ -79,10 +79,7 @@ immediately. cloud-init still does the work on every boot, just from that name. 
 server therefore means a tofu apply plus a `prod.yml` run - and **never while k3s runs on
 it**; uninstall k3s first, as that rename did.
 
-Things are named after what they are - the `prod` cluster and its nodes - not after the
-tool: `k3s` appears only where something genuinely is k3s (the Ansible role that installs
-it, its paths and flags).
-
+Names follow the naming rule in [`AGENTS.md`, "Conventions"](../../AGENTS.md#conventions).
 The module used to be called `k3s`, with state key `k3s/terraform.tfstate`. `moved.tf`
 maps the old resource addresses to the new ones; the state was copied to the new key with
 `tofu init -migrate-state`.
@@ -131,10 +128,9 @@ using it would plan a replace of every attachment on import.
   set explicitly or the next plan turns them off.
 - `prevent_destroy = true` on `hcloud_server`, `hcloud_network` and
   `hcloud_network_subnet` - OpenTofu refuses to even produce such a plan, and
-  `tofu destroy` fails. The server types are cost-optimized with limited
-  availability; a released node may not be creatable again, so any plan that would
-  destroy or replace one fails instead. Retiring a node means removing that line first,
-  deliberately.
+  `tofu destroy` fails, so does any plan that would destroy or replace a node (why:
+  [ADR 0066](../../docs/adr/0066-tofu-safety-rules.md)). Retiring a node means removing that
+  line first, deliberately.
 
 `prevent_destroy` does not block in-place updates, so a `server_type` resize still
 works (it is a resize with a reboot, not a replace).

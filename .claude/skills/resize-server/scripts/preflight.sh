@@ -107,4 +107,5 @@ echo
 echo "== kured lock (must be empty) and time"
 lock=$(k -n kube-system get ds kured -o jsonpath='{.metadata.annotations.weave\.works/kured-node-lock}') || die "could not read kured's lock"
 echo "lock: ${lock:-none}"
-echo "now: $(date '+%H:%M') - avoid 01:00-06:00 (etcd snapshot at 01:00 in winter, 02:00 in summer; k3s upgrades, OS updates, kured reboots)"
+echo "now: $(date '+%H:%M')"
+echo "night windows: AGENTS.md, \"The night's maintenance order\""

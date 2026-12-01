@@ -54,7 +54,8 @@ containers, PostgreSQL and Redis - too much for four small nodes (research 2026-
 
 Our own Spegel, not k3s's embedded registry, because k3s's built-in Spegel answers every tag
 except `latest` from whichever node has it, without asking upstream - by design, with no setting
-(k3s#12799, our request k3s#15020). Measured 2026-11-19: two floating tags were on three
+(k3s#12799, our request k3s#15020; checked in k3s v1.37.2's `pkg/spegel/spegel.go`). Measured
+2026-11-19: two floating tags (`wordpress:7-php8.5-fpm`, `matomo:5-fpm`) were on three
 different old images across the four nodes while zot and Docker Hub had the new one, so Keel's
 restarts kept getting old images. It was switched off that day and replaced by Spegel itself with
 a filter that refuses tags
