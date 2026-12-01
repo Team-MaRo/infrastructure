@@ -79,7 +79,9 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   - `PhysicalBackup` `mariadb-daily` every night from the replica (schedule and retention in
     `backups.yaml`). Staged on
     the node's disk before the upload, so it sets an ephemeral-storage limit of its own.
-  - **A `.sql.gz` of every database every night** (since 2026-11-18, `database-dumps.yaml`): the
+  - **A `.sql.gz` of every database every night** (since 2026-11-18, `database-dumps.yaml`; the
+    Postgres one works the same way, what differs is in
+    [`../postgres/README.md`](../postgres/README.md#design)): the
     CronJob `database-dumps` dumps each database the server has (but its own) from
     the replica, verified TLS, as the read-only user `dumps`, and uploads
     `logical/<database>.<UTC time>.sql.gz` with its SHA-1 next to it (`.sql.gz.sha1`, `sha1sum`
@@ -317,12 +319,14 @@ To look into the databases by hand, phpMyAdmin is at `https://phpmyadmin.d3struk
 
 ### Dumping and importing one database
 
-**The nightly dump** of a database, from the bucket (read-only with the admin profile):
+**The nightly dump** of a database, from the bucket (read-only with the admin profile); a
+Postgres dump is fetched the same way, from its own bucket:
 
 ```sh
-aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 ls s3://d3strukt0r-prod-mariadb-backups/logical/ | grep <database>
-aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 cp s3://d3strukt0r-prod-mariadb-backups/logical/<database>.<UTC time>.sql.gz .
-aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 cp s3://d3strukt0r-prod-mariadb-backups/logical/<database>.<UTC time>.sql.gz.sha1 .
+bucket=d3strukt0r-prod-mariadb-backups   # d3strukt0r-prod-postgres-backups for a Postgres database
+aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 ls "s3://$bucket/logical/" | grep <database>
+aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 cp "s3://$bucket/logical/<database>.<UTC time>.sql.gz" .
+aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 cp "s3://$bucket/logical/<database>.<UTC time>.sql.gz.sha1" .
 shasum -a 1 -c <database>.<UTC time>.sql.gz.sha1   # "OK", or the file is damaged - take another night's
 ```
 
@@ -350,7 +354,8 @@ gunzip -c <file>.sql.gz | kubectl --context d3strukt0r-prod-admin -n mariadb exe
 
 phpMyAdmin imports a `.sql.gz` too, up to its upload limit (`components/phpmyadmin`).
 
-**A dump run by hand**, e.g. before a risky change (it uploads like the nightly one):
+**A dump run by hand**, e.g. before a risky change (it uploads like the nightly one; for Postgres
+the same in namespace `postgres`, its commands in its README):
 
 ```sh
 kubectl --context d3strukt0r-prod-admin -n mariadb create job --from=cronjob/database-dumps database-dumps-manual

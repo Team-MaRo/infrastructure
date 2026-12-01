@@ -7,6 +7,7 @@ kind: Application
 metadata:
   name: postgres
   namespace: argocd
+  # No finalizer: it has a volume (components/argocd/README.md, "Pruning and the finalizer").
   annotations:
     # Compare on the server, as for the MariaDB: fields the API server and the operator's
     # webhook default would otherwise look like drift.

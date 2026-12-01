@@ -7,6 +7,8 @@ kind: Application
 metadata:
   name: cloudnative-pg
   namespace: argocd
+  # No finalizer: it brings CRDs, and with them would go the Postgres Cluster
+  # (components/argocd/README.md, "Pruning and the finalizer").
 spec:
   project: default
   sources:

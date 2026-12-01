@@ -6,6 +6,7 @@ kind: Application
 metadata:
   name: kyverno
   namespace: argocd
+  # No finalizer: it brings CRDs (components/argocd/README.md, "Pruning and the finalizer").
   annotations:
     # Compare on the server, including what Kyverno's own webhooks add, as Kyverno's Argo CD
     # notes advise - otherwise defaulted and mutated fields show as drift.
