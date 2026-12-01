@@ -104,14 +104,14 @@ The database is `wundexpertinplus` in the shared MariaDB, the uploads are in the
 
 ### Secrets
 
-| OpenBao | 1Password | Holds |
+| OpenBao | Fields | From |
 |---|---|---|
-| `secret/mariadb-apps/wundexpertinplus` | [`MariaDB | Prod | wundexpertinplus`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=iuehqp5c4rhsnawqp5zhvjwgty&h=my.1password.com) | the database password |
-| `secret/wundexpertinplus` | [`Wund Expertin Plus CMS | Prod | App`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6uuspv364f2hs7apwlmevbcujy&h=my.1password.com) | the eight keys and salts, prod-old's |
-| `secret/wundexpertinplus-s3` | [`Hetzner | S3 | prod wundexpertinplus`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=zyx2nlhgljreoo2fsjin3asxde&h=my.1password.com) | the key that writes the uploads |
-| `secret/wundexpertinplus-uploads-proxy-s3` | [`Hetzner | S3 | prod wundexpertinplus uploads-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=efxryvkeefiviz5rcpdtufguye&h=my.1password.com) | the uploads proxy's read-only key |
-| `secret/wundexpertinplus-mailomat` | [`Mailomat | Prod | wundexpertinplus`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2nr3n556yfo6aejcrmfqdzgaom&h=my.1password.com) | the SMTP login and the API token mailomat-watch reads |
-| `secret/wundexpertinplus-oidc` | [`Zitadel | Prod | wundexpertinplus`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2kjoqiwcmo6dtdyuseajil6ymm&h=my.1password.com) | the client secret of the login through Zitadel |
+| `secret/wundexpertinplus` | `auth-key`, `secure-auth-key`, `logged-in-key`, `nonce-key`, `auth-salt`, `secure-auth-salt`, `logged-in-salt`, `nonce-salt` (prod-old's) | 1Password [`Wund Expertin Plus CMS \| Prod \| App`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6uuspv364f2hs7apwlmevbcujy&h=my.1password.com) |
+| `secret/mariadb-apps/wundexpertinplus` | `password` | 1Password [`MariaDB \| Prod \| wundexpertinplus`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=iuehqp5c4rhsnawqp5zhvjwgty&h=my.1password.com) |
+| `secret/wundexpertinplus-s3` | `access-key`, `secret-key` (read and write) | 1Password [`Hetzner \| S3 \| prod wundexpertinplus`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=zyx2nlhgljreoo2fsjin3asxde&h=my.1password.com) |
+| `secret/wundexpertinplus-uploads-proxy-s3` | `access-key`, `secret-key` (read only) | 1Password [`Hetzner \| S3 \| prod wundexpertinplus uploads-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=efxryvkeefiviz5rcpdtufguye&h=my.1password.com) |
+| `secret/wundexpertinplus-oidc` | `client-secret` (its app in Zitadel) | 1Password [`Zitadel \| Prod \| wundexpertinplus`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2kjoqiwcmo6dtdyuseajil6ymm&h=my.1password.com) |
+| `secret/wundexpertinplus-mailomat` | `username`, `password` (the SMTP user at mailomat), `api-token` (its domain's API token, for mailomat-watch) | 1Password [`Mailomat \| Prod \| wundexpertinplus`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2nr3n556yfo6aejcrmfqdzgaom&h=my.1password.com) (an E-Mail item, SMTP section; the token in its API section) |
 
 ## Decisions
 
