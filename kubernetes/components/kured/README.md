@@ -1,6 +1,6 @@
 # kured
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Reboots are kured's (its Helm chart from `https://kubereboot.github.io/charts` with a patch range
 in `targetRevision` of [`kured.yaml`](../../clusters/prod/kured.yaml), so its patch releases
@@ -17,7 +17,9 @@ reached into the morning and so did the descheduler, whose moves took sites offl
 How that window fits between the k3s upgrades and the OS updates is "The night's maintenance
 order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 
-## How it reboots
+## Design
+
+### How it reboots
 
 - **Drain, unlike the k3s upgrade.** A reboot does stop every container, so pods are
   evicted first. OpenBao moves to another node and its volume re-attaches there, so it is
@@ -41,12 +43,6 @@ order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
   without an answer, on the mark alone) - never onto a node that is cordoned or due for a reboot
   itself (`../mariadb/README.md`) - and kured reboots the node on its next round (at most 10
   minutes later).
-- **`NodeRebootPending`** (warning) fires when a node has needed a reboot for over 26 hours -
-  a blocked node is never cordoned, so `NodeCordonedTooLong` does not see it. The metric
-  `kured_reboot_required` comes from the PodMonitor `pod-monitor.yaml`. Check kured's log on the
-  node and the last job of `mariadb-primary-off-rebooting-node` in `mariadb`: its last line says
-  why it did not switch (MariaDB or the other pod not Ready, that pod terminating, its node
-  cordoned or due for a reboot itself).
 - **Memory set in the values** (`resources` in [`values.yaml`](values.yaml), the derivation
   beside it): the chart sets none, and kube-system has no LimitRange
   ([sizing rule](../kyverno/README.md#default-resources)).
@@ -54,7 +50,25 @@ order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
   copy until it restarts - there is no `needrestart` on these nodes - but containers bring
   their own libraries anyway, so this only concerns the few host daemons.
 
-## Watching and testing it
+## Runtime
+
+- **`NodeRebootPending`** (warning) fires when a node has needed a reboot for over 26 hours -
+  a blocked node is never cordoned, so `NodeCordonedTooLong` does not see it. The metric
+  `kured_reboot_required` comes from the PodMonitor `pod-monitor.yaml`. Check kured's log on the
+  node and the last job of `mariadb-primary-off-rebooting-node` in `mariadb`: its last line says
+  why it did not switch (MariaDB or the other pod not Ready, that pod terminating, its node
+  cordoned or due for a reboot itself).
+
+## Decisions
+
+- [0008](../../../docs/adr/0008-as-little-manual-care-as-possible.md) One part-time admin:
+  self-healing by design over manual runbooks
+- [0059](../../../docs/adr/0059-night-maintenance-order.md) Automation that restarts nodes: fixed
+  night windows that never overlap
+
+## Runbooks
+
+### Watching and testing it
 
 kured reboots a node when a kernel update asks for it (`/var/run/reboot-required`), one
 node at a time and only between 04:00 and 05:30 Zurich time: cordon, drain, reboot,

@@ -1,8 +1,12 @@
 # Loki
 
+## Purpose
+
 Log storage (`kubernetes/clusters/prod/loki.yaml`, chart `grafana-community/loki` pinned - the
 chart moved out of `grafana/helm-charts` - values and extra manifests in this directory). How the
 cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
+
+## Context
 
 Alloy ([`../alloy/README.md`](../alloy/README.md)) runs on every node and sends that node's
 container logs (`/var/log/pods`) and whole journal (k3s, kernel, apt, sshd), plus the cluster's
@@ -38,7 +42,16 @@ Loki as a datasource (`additionalDataSources` in the kube-prometheus-stack value
 - **Memory** (`singleBinary.resources` in [`values.yaml`](values.yaml), the derivation beside it;
   [sizing rule](../kyverno/README.md#default-resources)).
 
-## Searching logs
+## Decisions
+
+- [0054](../../../docs/adr/0054-monitoring-stack.md) Metrics, logs and traces on a small cluster:
+  the Prometheus and Grafana stack, single binaries on Object Storage
+- [0057](../../../docs/adr/0057-no-personal-data-in-telemetry.md) Personal data in logs and
+  traces: redacted before storage
+
+## Runbooks
+
+### Searching logs
 
 Every container's log, every node's journal and the cluster's events end up in Loki for 30
 days, searchable in Grafana → Explore → datasource **Loki**. A few queries to start from:
@@ -53,7 +66,7 @@ days, searchable in Grafana → Explore → datasource **Loki**. A few queries t
 
 Logs of pods that no longer exist stay searchable - `kubectl logs` only reaches running ones.
 
-## If Loki cannot write to Object Storage
+### If Loki cannot write to Object Storage
 
 New logs still arrive but pile up on its volume, and its log says so:
 

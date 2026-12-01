@@ -1,6 +1,6 @@
 # descheduler
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Kubernetes places a pod once and never moves it. After a night with reboots, the pods kured's
 drains moved stay where they landed, and the last node rebooted comes back holding little more
@@ -9,7 +9,37 @@ the chart pinned there, values in this directory, namespace `descheduler`) runs 
 and evicts pods from full nodes; the scheduler, which prefers the emptiest node, puts their
 replacements on the empty one.
 
-## What it does
+## Design
+
+- **No CPU limit; memory from the namespace's defaults** (Kyverno's LimitRange,
+  [`default-resources.yaml`](../kyverno/default-resources.yaml)) instead of the chart's CPU limit
+  and memory. Its runs last 3-7 s, shorter than the 30 s
+  scrape, so they cannot be measured; never OOM-killed on the defaults over 14 days, so it stays on
+  them until a kill says otherwise.
+- **`seccompProfile: RuntimeDefault`** in the pod's security context: the restricted Pod Security
+  Standard requires it and the chart leaves it out.
+- **No priority class** instead of the chart's `system-cluster-critical`: a job that runs once a
+  day needs none.
+- **No metrics, no alert of its own**: in CronJob mode it serves no metrics; a failed run raises
+  kube-prometheus-stack's default `KubeJobFailed`.
+
+### What it never evicts
+
+- **`stateful-core` pods** (`priorityThreshold`): the shared databases, OpenBao and the other
+  stateful services ([`../priority-classes/README.md`](../priority-classes/README.md) prints the
+  list). An evicted
+  MariaDB primary forces an unclean failover and a rebuild ([`../mariadb/README.md`](../mariadb/README.md)).
+- **Pods with a volume** (`PodsWithPVC`): Prometheus, Loki and the databases stay, no volume
+  re-attach. Pods with an emptyDir do move (`PodsWithLocalStorage` disabled) - nearly every pod
+  has one.
+- **System-critical pods** (CoreDNS, Traefik, metrics-server), DaemonSet pods and pods without a
+  controller (CloudNativePG's instances among them) - the descheduler's own defaults.
+- **A pod that would not fit elsewhere** (`nodeFit`).
+- **Beyond a PodDisruptionBudget**: evictions go through the Eviction API, like kured's drain.
+
+## Runtime
+
+### What it does
 
 - **A CronJob at 05:50 Zurich time** (`schedule` and `timeZone` in [`values.yaml`](values.yaml)),
   20 minutes after the end of kured's window ([`../kured/README.md`](../kured/README.md)) for a
@@ -30,19 +60,14 @@ replacements on the empty one.
   that cycle. A dry run runs on the admin's machine instead, in a loop, read from its second
   cycle on: "Trying a policy change" below.
 
-## What it never evicts
+## Decisions
 
-- **`stateful-core` pods** (`priorityThreshold`): the shared databases, OpenBao and the other
-  stateful services ([`../priority-classes/README.md`](../priority-classes/README.md) prints the
-  list). An evicted
-  MariaDB primary forces an unclean failover and a rebuild ([`../mariadb/README.md`](../mariadb/README.md)).
-- **Pods with a volume** (`PodsWithPVC`): Prometheus, Loki and the databases stay, no volume
-  re-attach. Pods with an emptyDir do move (`PodsWithLocalStorage` disabled) - nearly every pod
-  has one.
-- **System-critical pods** (CoreDNS, Traefik, metrics-server), DaemonSet pods and pods without a
-  controller (CloudNativePG's instances among them) - the descheduler's own defaults.
-- **A pod that would not fit elsewhere** (`nodeFit`).
-- **Beyond a PodDisruptionBudget**: evictions go through the Eviction API, like kured's drain.
+- [0008](../../../docs/adr/0008-as-little-manual-care-as-possible.md) One part-time admin:
+  self-healing by design over manual runbooks
+- [0059](../../../docs/adr/0059-night-maintenance-order.md) Automation that restarts nodes: fixed
+  night windows that never overlap
+
+## Risks
 
 A single-replica app is down from its eviction until its new pod is Ready, the same gap the
 night's drain gave it. For a WordPress site that is minutes, not seconds - its init containers
@@ -50,21 +75,9 @@ copy WordPress and install the plugins first: on 2026-11-23 arepazo was down 2 m
 robines-portfolio about a minute, and Jetpack's uptime check mailed "offline". That
 is why the run is in the night.
 
-## Design
+## Runbooks
 
-- **No CPU limit; memory from the namespace's defaults** (Kyverno's LimitRange,
-  [`default-resources.yaml`](../kyverno/default-resources.yaml)) instead of the chart's CPU limit
-  and memory. Its runs last 3-7 s, shorter than the 30 s
-  scrape, so they cannot be measured; never OOM-killed on the defaults over 14 days, so it stays on
-  them until a kill says otherwise.
-- **`seccompProfile: RuntimeDefault`** in the pod's security context: the restricted Pod Security
-  Standard requires it and the chart leaves it out.
-- **No priority class** instead of the chart's `system-cluster-critical`: a job that runs once a
-  day needs none.
-- **No metrics, no alert of its own**: in CronJob mode it serves no metrics; a failed run raises
-  kube-prometheus-stack's default `KubeJobFailed`.
-
-## Reading what it did
+### Reading what it did
 
 Its log names every node's usage, which nodes it counted as under- or overutilized, and every
 pod it evicted (or would have, in a dry run); each eviction also leaves an Event with reason
@@ -76,7 +89,7 @@ kubectl --context d3strukt0r-prod-admin -n descheduler logs job/<job name>
 kubectl --context d3strukt0r-prod-admin get events -A --field-selector reason=Descheduled
 ```
 
-## Running it by hand
+### Running it by hand
 
 After a drain during the day (a resize, a manual reboot) there is no need to wait for the
 morning:
@@ -90,7 +103,7 @@ kubectl --context d3strukt0r-prod-admin -n descheduler delete job descheduler-ma
 The last line removes the Job afterwards; the CronJob's own Jobs are cleaned up by its history
 limit.
 
-## Trying a policy change
+### Trying a policy change
 
 Before changing thresholds or protections, see what the new policy would evict: build the
 running version, take the policy from the cluster (or edit a copy), and run it in dry-run mode
@@ -109,7 +122,7 @@ rm -rf /tmp/descheduler
 `go install` does not work for it (the module has replace directives), hence the clone. The
 last line removes the admin kubeconfig copy with the rest.
 
-## Removing it
+### Removing it
 
 The finalizer removes everything the Application deployed, namespace included. Pods it moved
 stay where they are.

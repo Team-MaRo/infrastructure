@@ -1,5 +1,7 @@
 # CloudNativePG
 
+## Purpose
+
 The operator running the shared PostgreSQL for every app that only supports it - Zitadel
 first - the counterpart of the shared MariaDB (user decision, 2026-09-29)
 (`kubernetes/clusters/prod/cloudnative-pg.yaml`, both charts pinned, values in this directory):
@@ -32,12 +34,6 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
   second `targetRevision` in [`cloudnative-pg.yaml`](../../clusters/prod/cloudnative-pg.yaml).
   The archiving itself runs in a sidecar inside each PostgreSQL pod; the Deployment is needed to
   start new PostgreSQL pods and backups, so it tolerates an unreachable or not-ready node for 30 seconds instead of five minutes.
-- **Archiving after a switch** (plugin-barman-cloud#828, "Expected empty archive"): reported to
-  stop archiving after a switchover or failover up to 1.30.0; the operator-side fix is in 1.30.1,
-  and the plugin honours it since 0.14. Not reproduced in four switches (2026-09-29) - each
-  timeline's WAL reached the bucket. The only "failed" archive attempts are CloudNativePG's own
-  "switchover in progress, refusing archiving", retried a second later. Should it ever appear,
-  the workaround is the annotation `cnpg.io/skipEmptyWalArchiveCheck`.
 - **The CRDs come with the operator chart**, marked `helm.sh/resource-policy: keep`, which Argo CD
   honours as `Delete=false` - so, unlike mariadb-operator's, they need no Application of their
   own. The chart renders 1.3 MB (`ServerSideApply=true` required). Bump both charts together.
@@ -52,7 +48,27 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
   cluster -, the Barman Cloud plugin on the LimitRange defaults
   ([`plugin-values.yaml`](plugin-values.yaml)); the measurements are next to them.
 
-## Looking at it
+## Decisions
+
+- [0016](../../../docs/adr/0016-central-shared-databases.md) Backing services on a small cluster:
+  shared, tenant-capable instances instead of one per app
+- [0049](../../../docs/adr/0049-postgres-cloudnative-pg.md) Running the shared PostgreSQL:
+  CloudNativePG with the Barman Cloud plugin
+- [0053](../../../docs/adr/0053-operators-run-twice.md) Failover blocked by a dead operator pod:
+  two replicas of failover operators and webhooks
+
+## Risks
+
+- **Archiving after a switch** (plugin-barman-cloud#828, "Expected empty archive"): reported to
+  stop archiving after a switchover or failover up to 1.30.0; the operator-side fix is in 1.30.1,
+  and the plugin honours it since 0.14. Not reproduced in four switches (2026-09-29) - each
+  timeline's WAL reached the bucket. The only "failed" archive attempts are CloudNativePG's own
+  "switchover in progress, refusing archiving", retried a second later. Should it ever appear,
+  the workaround is the annotation `cnpg.io/skipEmptyWalArchiveCheck`.
+
+## Runbooks
+
+### Looking at it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n cnpg-system get pods,lease,certificate

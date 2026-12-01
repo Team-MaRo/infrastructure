@@ -1,5 +1,7 @@
 # MariaDB
 
+## Purpose
+
 The app database (`kubernetes/clusters/prod/mariadb.yaml`, manifests in this directory, namespace
 `mariadb`): `MariaDB` `mariadb`, image pinned to the 12.3 long-term support line (supported until
 2029-06; the 13.x rolling releases are skipped, the next long-term line is a deliberate upgrade),
@@ -15,7 +17,9 @@ agent's memory follow the cluster's rule
 value in [`mariadb.yaml`](mariadb.yaml); the server's limit leaves room for the file cache of its
 writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
-## Failover
+## Design
+
+### Failover
 
 - **The mitigations for #1628** (the operator's known weak spot, see
   [`../mariadb-operator/README.md`](../mariadb-operator/README.md)):
@@ -57,34 +61,8 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   - **A node drained by hand** gets the same treatment first: switch the primary away
     (`kubectl --context d3strukt0r-prod-admin -n mariadb patch mariadb mariadb --type=merge -p '{"spec":{"replication":{"primary":{"podIndex":<other>}}}}'`),
     wait until `kubectl get mariadb` shows the new primary, then drain.
-- **Known MariaDB bug, accepted: a replica returning under a new IP hangs the primary** (found
-  and reproduced 2026-09-29). When the replica's node dies hard, its connection on the primary
-  stays open - no FIN or RST ever arrives. When the replica comes back as a new pod (new IP), the
-  primary ends that old connection, and `Ack_receiver::remove_slave()` waits for the semi-sync
-  ack receiver thread to confirm - but that thread sits in `poll(..., -1)` on the replica
-  sockets, and unlike `add_slave()`, `remove_slave()` does not wake it with `signal_listener()`
-  (`sql/semisync_master_ack_receiver.cc`, unchanged on MariaDB's main branch). It wakes only when
-  the kernel gives the dead connection up - with `tcp_retries2` 15, up to ~15 minutes.
-  Meanwhile the new replica connection and every new login hang; the liveness probe restarts
-  the primary after 30 s, sometimes followed by a failover and a replica rebuild. It heals
-  itself within about a minute and loses nothing. A replica returning under its old IP does not
-  hit it (its kernel resets the old connection).
-  - Not fixed by `net_write_timeout` (tested at 15 s), and TCP keepalive does not apply (the
-    primary's heartbeats keep the connection in retransmission, not idle).
-  - `net.ipv4.tcp_retries2` would (a dead connection gone in ~12 s at 5), but it is not on
-    Kubernetes' safe sysctl list: it needs `--allowed-unsafe-sysctls` on every kubelet and the
-    `mariadb` namespace out of the restricted Pod Security Standard - too much for this.
-  - Turning semi-sync off would avoid it, but then a failover can lose the last transactions;
-    semi-sync stays (user decision: a replica must always hold every acknowledged commit).
-  - Reproduction, for re-testing a MariaDB upgrade: on the replica's node,
-    `iptables -t raw -I PREROUTING 1 -s <pod ip> -j DROP` and the same with `-d` (the `raw`
-    table, since k3s's kube-router accepts established traffic before the filter chains), write
-    once on the primary, wait a few minutes, force-delete the replica pod, and watch new logins
-    on the primary; remove both rules afterwards. Reported upstream as
-    [MDEV-41349](https://jira.mariadb.org/browse/MDEV-41349) (2026-09-29); once a fixed release
-    is out, the bump is the fix - re-test with the reproduction.
 
-## Pod Security
+### Pod Security
 
 - **Restricted Pod Security** needs securityContexts on the pod (999, the image's mysql user -
   setting `podSecurityContext` replaces the operator's default, so it is repeated), the
@@ -93,7 +71,7 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   operator's own image, **bumped together with the operator**. Custom init or sidecar
   containers cannot pass restricted (mariadb-operator#1835) - none are used.
 
-## Backups and restore
+### Backups and restore
 
 - **Backups** (`backups.yaml`), to `d3strukt0r-prod-mariadb-backups`:
   - `PhysicalBackup` `mariadb-daily` at 23:30 UTC from the replica, kept 30 days. Staged on
@@ -132,8 +110,8 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   - `mariadb-replica-recovery`: a never-scheduled template the operator uses to rebuild a
     replica whose replication stays broken.
   - The CronJob `mariadb-backup-after-switchover` starts `mariadb-daily` on demand after every
-    switch of the primary (see the next-but-one bullet). Every 15 minutes it compares the
-    `PrimarySwitched` condition's time with the backup's `lastScheduleTime`; its Role may only
+    switch of the primary (see "Every switch of the primary" under "Risks"). Every 15 minutes it
+    compares the `PrimarySwitched` condition's time with the backup's `lastScheduleTime`; its Role may only
     read that MariaDB and patch that PhysicalBackup. Image `docker.io/alpine/kubectl`, pinned
     like the others - kubectl alone has no shell for the comparison.
   - Alerts: `MariaDBBinlogArchivingFailing` (`BinlogsArchived` not True for 30 minutes, counted
@@ -164,6 +142,63 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   "as late as possible" still works by giving `LAST RECOVERABLE TIME` exactly (the end of
   the newest file is accepted). Without strict mode a restore that falls short reports
   success anyway.
+- **PITR works only in this replication topology**, not with Galera or a standalone instance.
+
+### Passwords and Argo CD
+
+- **The root password is kept twice**: in Secret `mariadb` (from OpenBao) and in the
+  operator's own `internal-mariadb`, which it compares against to rotate a changed password.
+  An empty password synced first (a failed 1Password lookup, 2026-09-28) left
+  `internal-mariadb` empty while MariaDB initialised with the real one, and the operator
+  looped on "Access denied" until `internal-mariadb` was patched to match - the fix is under
+  "Before the first sync" below. MariaDB itself refuses to initialise without a password, so no
+  empty root was set.
+- **`ServerSideDiff=true` on the Application**: the client-side diff kept the MariaDB
+  OutOfSync after every successful sync, although a server-side apply changes nothing in it.
+
+## Decisions
+
+- [0016](../../../docs/adr/0016-central-shared-databases.md) Backing services on a small cluster:
+  shared, tenant-capable instances instead of one per app
+- [0018](../../../docs/adr/0018-backups-versioned-crosswise.md) Backups against losing the
+  provider: versioned, always deletable, crosswise between Hetzner and home
+- [0041](../../../docs/adr/0041-priority-class-stateful-core.md) Protecting shared data services
+  under memory pressure: a priority class without preemption
+- [0048](../../../docs/adr/0048-mariadb-semi-sync.md) High availability for the shared MariaDB:
+  primary and replica, semi-synchronous, through mariadb-operator
+- [0050](../../../docs/adr/0050-database-tls-trust-manager.md) Verifying shared services'
+  certificates: full verification, CAs distributed by trust-manager
+- [0052](../../../docs/adr/0052-app-objects-in-app-component.md) Where an app's objects in shared
+  services live: in the app's own component
+
+## Risks
+
+- **Known MariaDB bug, accepted: a replica returning under a new IP hangs the primary** (found
+  and reproduced 2026-09-29). When the replica's node dies hard, its connection on the primary
+  stays open - no FIN or RST ever arrives. When the replica comes back as a new pod (new IP), the
+  primary ends that old connection, and `Ack_receiver::remove_slave()` waits for the semi-sync
+  ack receiver thread to confirm - but that thread sits in `poll(..., -1)` on the replica
+  sockets, and unlike `add_slave()`, `remove_slave()` does not wake it with `signal_listener()`
+  (`sql/semisync_master_ack_receiver.cc`, unchanged on MariaDB's main branch). It wakes only when
+  the kernel gives the dead connection up - with `tcp_retries2` 15, up to ~15 minutes.
+  Meanwhile the new replica connection and every new login hang; the liveness probe restarts
+  the primary after 30 s, sometimes followed by a failover and a replica rebuild. It heals
+  itself within about a minute and loses nothing. A replica returning under its old IP does not
+  hit it (its kernel resets the old connection).
+  - Not fixed by `net_write_timeout` (tested at 15 s), and TCP keepalive does not apply (the
+    primary's heartbeats keep the connection in retransmission, not idle).
+  - `net.ipv4.tcp_retries2` would (a dead connection gone in ~12 s at 5), but it is not on
+    Kubernetes' safe sysctl list: it needs `--allowed-unsafe-sysctls` on every kubelet and the
+    `mariadb` namespace out of the restricted Pod Security Standard - too much for this.
+  - Turning semi-sync off would avoid it, but then a failover can lose the last transactions;
+    semi-sync stays (user decision: a replica must always hold every acknowledged commit).
+  - Reproduction, for re-testing a MariaDB upgrade: on the replica's node,
+    `iptables -t raw -I PREROUTING 1 -s <pod ip> -j DROP` and the same with `-d` (the `raw`
+    table, since k3s's kube-router accepts established traffic before the filter chains), write
+    once on the primary, wait a few minutes, force-delete the replica pod, and watch new logins
+    on the primary; remove both rules afterwards. Reported upstream as
+    [MDEV-41349](https://jira.mariadb.org/browse/MDEV-41349) (2026-09-29); once a fixed release
+    is out, the bump is the fix - re-test with the reproduction.
 - **Every switch of the primary leaves a hole in the archive that no later backup closes**: a
   failover, but also the planned switch of an update or a node drain. Reproduced 2026-11-19 in a
   local test cluster with prod's versions (mariadb-operator#2058, open):
@@ -174,8 +209,8 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
     restored at all** - the live database still has the data, only point-in-time recovery lacks
     it.
   - **Nothing after the switch restores from a backup taken before it**: the timeline follows
-    the server the backup came from and stops at the hole. The after-switchover backup (below)
-    makes points *after it* restorable, not the hole: a target in the hole still starts from
+    the server the backup came from and stops at the hole. The after-switchover backup
+    ("Backups and restore") makes points *after it* restorable, not the hole: a target in the hole still starts from
     the older backup. Worse, `LAST RECOVERABLE TIME` then moves past the hole, so it no longer
     shows it.
   - **After a switch back to the old primary, restores can be silently incomplete**: it uploads
@@ -201,21 +236,10 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   `pitr-2026-11-03` once both were back. The way out is a fresh prefix after every replica
   recovery (runbook "After a replica recovery"); the old `PointInTimeRecovery` stays for restores
   up to the switch.
-- **PITR works only in this replication topology**, not with Galera or a standalone instance.
 
-## Passwords and Argo CD
+## Runbooks
 
-- **The root password is kept twice**: in Secret `mariadb` (from OpenBao) and in the
-  operator's own `internal-mariadb`, which it compares against to rotate a changed password.
-  An empty password synced first (a failed 1Password lookup, 2026-09-28) left
-  `internal-mariadb` empty while MariaDB initialised with the real one, and the operator
-  looped on "Access denied" until `internal-mariadb` was patched to match - the fix is under
-  "Before the first sync" below. MariaDB itself refuses to initialise without a password, so no
-  empty root was set.
-- **`ServerSideDiff=true` on the Application**: the client-side diff kept the MariaDB
-  OutOfSync after every successful sync, although a server-side apply changes nothing in it.
-
-## Before the first sync
+### Before the first sync
 
 Its passwords and S3 key go into OpenBao (port-forward and `BAO_TOKEN` as in
 [OpenBao](../openbao/README.md)):
@@ -249,7 +273,7 @@ kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb,pods,physicalback
 kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.replication}' | jq
 ```
 
-## Adding an app
+### Adding an app
 
 1. A generated password in 1Password (`MariaDB | Prod | <app>`), then into OpenBao as
    `secret/mariadb-apps/<app>` with a `password` field (JSON on stdin, as for the root
@@ -286,7 +310,7 @@ kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpa
 To look into the databases by hand, phpMyAdmin is at `https://phpmyadmin.d3strukt0r.dev`
 ([`../phpmyadmin/README.md`](../phpmyadmin/README.md)).
 
-## Dumping and importing one database
+### Dumping and importing one database
 
 **The nightly dump** of a database, from the bucket (read-only with the admin profile):
 
@@ -330,7 +354,7 @@ kubectl --context d3strukt0r-prod-admin -n mariadb create job --from=cronjob/dat
 Delete the Job once it is done (`kubectl --context d3strukt0r-prod-admin -n mariadb delete job
 database-dumps-manual`); a dump that fails shows why in its containers' logs (`dump`, `upload`).
 
-## Queries pile up
+### Queries pile up
 
 `MariaDBQueriesPilingUp` fires when more than 20 queries run at once for a minute (usually 2-5).
 That is what happened on **2026-10-06 at 08:52**: the primary (`mariadb-1`) stopped answering,
@@ -353,14 +377,14 @@ jammed it was not recorded - since then the slow log is on (`myCnf`: over 2 s, t
 3. If a failover followed, check that the old primary rejoined as a replica (`kubectl get mariadb`
    shows both ready) and that the after-switchover backup ran.
 
-## Failover hangs
+### Failover hangs
 
 `MariaDBNoReadyPrimary` means apps cannot write. Most failovers finish on their own within a
 couple of minutes; the known case that does not is a primary whose node died hard
 (mariadb-operator#1628) - the operator waits for the old primary until its node returns.
 
 A primary that restarts once, about a minute, right after the **replica's** node came back from
-a hard failure is a known MariaDB bug ("Known MariaDB bug" under "Failover" above); it heals
+a hard failure is a known MariaDB bug ("Known MariaDB bug" under "Risks" above); it heals
 itself, nothing to do.
 
 1. Look: `kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb` (status
@@ -384,7 +408,7 @@ itself, nothing to do.
 
 **After every switch of the primary** point-in-time recovery cannot go past the old primary's
 last upload until a backup from the new primary exists, and the minutes just before the switch
-stay unrestorable even then ("Backups and restore", the switch bullet). The CronJob
+stay unrestorable even then ("Every switch of the primary" under "Risks"). The CronJob
 `mariadb-backup-after-switchover` starts one within 15 minutes; its log says what it decided
 (`kubectl --context d3strukt0r-prod-admin -n mariadb logs job/<latest job>`). To start one by
 hand - also when `MariaDBBackupFailed` fires:
@@ -393,7 +417,7 @@ hand - also when `MariaDBBackupFailed` fires:
 kubectl --context d3strukt0r-prod-admin -n mariadb patch physicalbackup mariadb-daily --type=merge -p "{\"spec\":{\"schedule\":{\"onDemand\":\"$(date +%s)\"}}}"
 ```
 
-## Binary log archiving stuck
+### Binary log archiving stuck
 
 `MariaDBBinlogArchivingFailing` fires, the MariaDB reports Ready=False with `Error archiving
 binlogs: ... error getting binary log mariadb-bin.NNNNNN metadata`, and `kubectl get pitr`
@@ -419,7 +443,7 @@ Writes are not affected, only point-in-time recovery.
 4. Within ten minutes the agent archives the remaining files; `kubectl get pitr` shows a
    `LAST RECOVERABLE TIME` again and the MariaDB turns Ready.
 
-## A replica recovery hangs
+### A replica recovery hangs
 
 `kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb` stays at "Recovering replicas",
 the rebuilt pod at `Init:0/1`, and the Job `mariadb-<n>-pb-init` is `Failed`. The operator
@@ -455,11 +479,11 @@ chunk magic at offset 0x0`. In this order:
    should not stay on a node that is still due for a reboot - switch it away (see "A planned
    reboot never evicts the primary" under "Failover").
 
-## After a replica recovery
+### After a replica recovery
 
 The recovered server's binary logs start again at `mariadb-bin.000001`, under names its old
 files already have in the archive; once it is primary again nothing would be archived (see
-"Backups and restore"). So after every replica recovery (`kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.conditions}' | jq`
+"A replica recovery restarts that server's binary log numbering" under "Risks"). So after every replica recovery (`kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.conditions}' | jq`
 shows `ReplicaRecovered` with a new time), move the archive to a fresh prefix - before that
 server is primary again if possible, otherwise at once, and in any case within seven days of the
 switch, while the server still has the unarchived files:
@@ -484,7 +508,7 @@ switch, while the server still has the unarchived files:
    position is then always in the archive. On 2026-10-22 the last backup's position was already
    in the new archive (`mariadb-bin.000630`); the backup taken afterwards was not needed.
 
-## Restore to a point in time
+### Restore to a point in time
 
 A restore creates a **new** MariaDB from the backups; the running one is not touched.
 
@@ -514,7 +538,7 @@ A restore creates a **new** MariaDB from the backups; the running one is not tou
    Ready without it means only the nightly backup was restored.
 4. **Check that it holds what it should** - `BinlogsReplayed=True` is not proof. Around a switch
    of the primary a restore can stop early or skip the other server's transactions and still
-   report success ("Backups and restore", the switch bullet; mariadb-operator#2058). Compare
+   report success ("Every switch of the primary" under "Risks"; mariadb-operator#2058). Compare
    the newest rows of a table that is written to often against the target time - e.g. the
    latest `created_at`/`ts` in the app's busiest table, which should lie just before
    `targetRecoveryTime` - and the time of the last switch of the primary (the `PrimarySwitched`
@@ -533,7 +557,7 @@ data there and skips the restore.
 A drill on 2026-09-28 restored the nightly backup plus ten minutes of binary logs in under
 two minutes, to the millisecond.
 
-## Disaster - restore as production
+### Disaster - restore as production
 
 **Untested** (it would mean deleting the production database). Only when the running MariaDB is
 beyond repair - both volumes lost or corrupt; for anything less, restore next to it as above.

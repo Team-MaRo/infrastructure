@@ -1,15 +1,11 @@
 # KubeElasti
 
+## Purpose
+
 Scale to zero: rarely used apps can sleep at zero replicas and wake on the first request
 (`kubernetes/clusters/prod/kubeelasti.yaml`, chart `elasti` pinned, values in this directory,
 namespace `kubeelasti`). How the cluster's manifests fit together is in
 [`kubernetes/README.md`](../../README.md).
-
-Chosen over Sablier because Sablier on Kubernetes can only answer the first request with an
-HTML waiting page, which breaks API clients; KubeElasti **holds** the request until the app is
-ready and answers with the real response (user decision, 2026-09-30). KEDA's HTTP add-on (beta,
-a proxy permanently in front of every app, ~200-350 MiB) and Knative (far heavier) were rejected
-too.
 
 ## Design
 
@@ -47,12 +43,30 @@ too.
 - **GitOps**: the app's Deployment has **no `replicas`** in git, so Argo CD's self-heal leaves the
   operator's scaling alone. The kubeelasti Application has **no finalizer**: the chart carries
   the ElastiService CRD, and removing it would delete every ElastiService.
+
+## Decisions
+
+- [0039](../../../docs/adr/0039-kubeelasti-scale-to-zero.md) Rarely used apps holding memory:
+  scale to zero with KubeElasti, which holds the first request
+- [0064](../../../docs/adr/0064-adopting-a-tool.md) Trusting a tool with unattended failure paths:
+  read its open bugs, then prove it in a throwaway app
+
+Chosen over Sablier because Sablier on Kubernetes can only answer the first request with an
+HTML waiting page, which breaks API clients; KubeElasti **holds** the request until the app is
+ready and answers with the real response (user decision, 2026-09-30). KEDA's HTTP add-on (beta,
+a proxy permanently in front of every app, ~200-350 MiB) and Knative (far heavier) were rejected
+too.
+
+## Risks
+
 - **Known weak spots, accepted**: pre-1.0, one vendor (CNCF Sandbox since 2026-01), no commit for
   weeks at the time of adoption. In 0.1.30, deleting an ElastiService while its app sleeps leaves
   the app at zero (fixed in 0.1.31-rc2): wake an app before removing its ElastiService alone.
   HTTP only (no TCP or TLS passthrough); only a Service's first port is proxied while asleep.
 
-## Letting an app sleep
+## Runbooks
+
+### Letting an app sleep
 
 An app that is rarely used can sleep at zero replicas and wake on its first request, which
 KubeElasti holds until the app is ready (a few seconds - 3 s for a small test app). What an app

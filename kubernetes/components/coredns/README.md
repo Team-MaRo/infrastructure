@@ -1,8 +1,14 @@
 # CoreDNS
 
+## Purpose
+
 The cluster's DNS server is k3s's own: k3s deploys it from its packaged manifest
 (`/var/lib/rancher/k3s/server/manifests/coredns.yaml`) and re-applies that manifest on every start
-and upgrade. This component changes only two things about it:
+and upgrade.
+
+## Design
+
+This component changes only two things about it:
 
 - **Two replicas** (`replicas.yaml`). k3s's manifest sets no replica count, so Kubernetes runs one
   pod - and a drain of its node takes DNS away from the whole cluster. The manifest already spreads
@@ -19,7 +25,7 @@ Hub from the node, worked. DNS was down until about 04:52, and everything resolv
 between failed (`mariadb-flush-binlogs`, for one). With two pods, the other one answers however
 long the moved pod takes to start.
 
-## How the replica count gets in
+### How the replica count gets in
 
 `replicas.yaml` is a **partial** Deployment: name, namespace, an annotation and `spec.replicas`.
 The Application (`clusters/prod/coredns.yaml`) applies it server-side (`ServerSideApply=true`) and
@@ -30,15 +36,24 @@ not start setting one. If a k3s upgrade ever adds it, k3s and Argo CD take turns
 removed at every k3s start and added back by self-heal; then the count has to move into a k3s
 manifest of our own instead.
 
-The trap: Argo CD treats the Deployment as its own. Without `Prune=false,Delete=false` on it,
-removing `replicas.yaml` or the Application would delete CoreDNS, and so DNS. The Application has
-no finalizer for the same reason.
-
 If k3s ever recreates the Deployment (a manifest change it cannot apply in place), it comes back
 with one replica; self-heal sets two again. A sync in the moment the Deployment is gone fails (a
 partial object cannot be created), so the Application retries (`retry`, about 17 minutes).
 
-## Runbook
+## Decisions
+
+- [0034](../../../docs/adr/0034-k3s-bundled-traefik-coredns.md) Ingress controller and cluster
+  DNS: k3s's bundled ones, changed only through overlays
+
+## Risks
+
+The trap: Argo CD treats the Deployment as its own. Without `Prune=false,Delete=false` on it,
+removing `replicas.yaml` or the Application would delete CoreDNS, and so DNS. The Application has
+no finalizer for the same reason.
+
+## Runbooks
+
+### Checking it
 
 Check that both pods run, on two nodes, and that the budget allows one disruption:
 
@@ -48,6 +63,11 @@ kubectl --context d3strukt0r-prod-admin -n kube-system get pods -l k8s-app=kube-
 kubectl --context d3strukt0r-prod-admin -n kube-system get pdb coredns
 ```
 
+With fewer than two schedulable nodes, the second pod stays Pending (the spread allows only one
+per node) - expected on a single-node cluster, not on `prod`.
+
+### Stopping to manage the count
+
 To stop managing the count (removing `replicas.yaml`): the Deployment keeps two replicas and
 Argo CD's annotations, and the Application stays OutOfSync ("requires pruning", which
 `Prune=false` refuses) until the annotations are gone:
@@ -55,6 +75,3 @@ Argo CD's annotations, and the Application stays OutOfSync ("requires pruning", 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n kube-system annotate deploy coredns argocd.argoproj.io/tracking-id- argocd.argoproj.io/sync-options-
 ```
-
-With fewer than two schedulable nodes, the second pod stays Pending (the spread allows only one
-per node) - expected on a single-node cluster, not on `prod`.

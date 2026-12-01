@@ -1,6 +1,6 @@
 # ClamAV
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 The cluster's virus scanner: one `clamd` that uploads are handed to before they reach an app
 (`kubernetes/clusters/prod/clamav.yaml`, plain manifests in this directory, namespace `clamav`).
@@ -8,8 +8,7 @@ The goal is that nobody can upload malware to any app on the cluster - WordPress
 wp-admin, the wedding app, apps to come - without each app setting something up: Traefik's
 plugin `upload-scan` hands each uploaded file to `clamav.clamav.svc:3310`
 ([`traefik/README.md`, "Upload scan"](../traefik/README.md#upload-scan)) and refuses what clamd does
-not call clean. Being rolled out: today it scans the Traefik dashboard's route; every site comes
-next.
+not call clean. Since 2026-11-10 it scans every site Cloudflare proxies.
 
 ## Design
 
@@ -116,22 +115,15 @@ next.
   3310, send several `zINSTREAM` scans at once (EICAR built in memory from two halves, never a
   file), and read `/sys/fs/cgroup/memory.current` minus `inactive_file` from `memory.stat` in the clamd container every second.
 
-## Secrets
+### Secrets
 
 | OpenBao | Fields | 1Password |
 |---|---|---|
 | `secret/clamav-s3` | `access-key`, `secret-key` | [`Hetzner \| S3 \| prod clamav`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=b4q73ophzc3gdk36l4djg4d2eu&h=my.1password.com) |
 
-## Checking it
+## Runtime
 
-```shell
-kubectl --context d3strukt0r-prod-admin -n clamav get pods,networkpolicies
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c clamd --tail=20
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c freshclam --tail=20
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c restore
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c backup --tail=5
-kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd -- clamdcheck.sh
-```
+### Alerts
 
 `ClamavDown` (`rules.yaml`) fires when clamd does not answer for 5 minutes,
 `ClamavSignaturesBehind` when its signatures have been behind ClamAV's newest for 8 hours,
@@ -144,6 +136,26 @@ measured 2026-11-29), inside Prometheus' 10 s scrape timeout; `ClamavSignaturesB
 highest version of the last 10 minutes, and both it and `ClamavSignaturesStale` keep firing for 30
 minutes after the condition last held (`keep_firing_for`), so a missed scrape no longer resolves
 an alert and fires it again (the old age check did 9 times 2026-11-25..28).
+
+## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each
+  tool's own update mechanism instead of hand-bumped pins
+- [0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md) Protecting proxied sites that
+  are not all ours: one fail-closed Traefik chain (Cloudflare only, rate limit, upload scan)
+
+## Runbooks
+
+### Checking it
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n clamav get pods,networkpolicies
+kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c clamd --tail=20
+kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c freshclam --tail=20
+kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c restore
+kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c backup --tail=5
+kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd -- clamdcheck.sh
+```
 
 ### When `ClamavDown` fires
 

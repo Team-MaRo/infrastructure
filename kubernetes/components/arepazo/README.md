@@ -1,5 +1,7 @@
 # arepazo
 
+## Purpose
+
 The WooCommerce shop at `https://www.arepazo.ch` (`arepazo.ch` redirects there;
 `kubernetes/clusters/prod/arepazo.yaml`, namespace `arepazo`). Moved from prod-old, where it ran
 under Docker Compose from images of its own (`d3strukt0r/arepazo`, 2024), with every later
@@ -11,7 +13,9 @@ what runs, the design, the runbooks) with the values in `values.yaml`. The datab
 in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
 (`tofu/objectstorage`); WP-Cron runs WooCommerce's Action Scheduler.
 
-## What is particular to it
+## Design
+
+### What is particular to it
 
 - **Private files never reach the proxy.** WooCommerce and its plugins keep files under uploads
   that must not be public: the invoice PDFs (`wpo_wcpdf_*`), protected downloads
@@ -142,7 +146,7 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
 - **Not migrated**: the `arepazo.d3strukt0r.dev` name (a redirect) and prod-old's public
   phpMyAdmin - the shared one is behind Zitadel.
 
-## Secrets
+### Secrets
 
 | OpenBao | Fields | From |
 |---|---|---|
@@ -158,7 +162,22 @@ A changed value reaches the pod through External Secrets (within five minutes, o
 `kubectl --context d3strukt0r-prod-admin -n arepazo annotate externalsecret --all force-sync=$(date +%s) --overwrite`),
 and Reloader then restarts it (`components/reloader`).
 
-## Checking it
+## Decisions
+
+- [0024](../../../docs/adr/0024-own-charts-official-images.md) Charts and images: own chart for
+  repeated apps, the project's official images over rebundles
+- [0069](../../../docs/adr/0069-wordpress-logins-via-sso.md) Linking identity-provider users to
+  app accounts: by user ID, never by email
+- [0070](../../../docs/adr/0070-matomo-replaces-google-analytics.md) Counting visitors without
+  Google: one Matomo instance for every site
+- [0071](../../../docs/adr/0071-claude-edits-sites-over-mcp.md) An AI agent editing the WordPress
+  sites: Claude over MCP, logged in through Single Sign-On
+- [0080](../../../docs/adr/0080-postal-for-app-mail.md) Apps' outgoing mail without a hosted
+  relay's limits: Postal, mailomat only as a bridge
+
+## Runbooks
+
+### Checking it
 
 ```shell
 helm template arepazo kubernetes/charts/wordpress -n arepazo -f kubernetes/components/arepazo/values.yaml

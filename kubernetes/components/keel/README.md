@@ -1,11 +1,13 @@
 # Keel
 
+## Purpose
+
 Rolls a workload out when a new image is pushed under the floating tag it runs (`:latest`,
 `:nginx-latest`, `:1`, ...), without a commit (`kubernetes/clusters/prod/keel.yaml`, the chart
 pinned there, values and manifests in this directory, namespace `keel`). How the cluster's
 manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
-## Why
+### Why
 
 An app pinned to a version gets a new one through git: bump the tag, push, Argo CD rolls it out.
 An app on a floating tag never changes in git - the tag stays `:latest` while the image behind it
@@ -59,7 +61,18 @@ the digest behind one changes.
   throttling in 0.22.4) and Keel has essentially one maintainer: read the release notes before
   raising the chart's range.
 
-## Opting an app in
+## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each
+  tool's own update mechanism instead of hand-bumped pins
+- [0022](../../../docs/adr/0022-images-on-docker-hub.md) Publishing our own images: Docker Hub
+  until zot is known to handle the load
+- [0064](../../../docs/adr/0064-adopting-a-tool.md) Trusting a tool with unattended failure paths:
+  read its open bugs, then prove it in a throwaway app
+
+## Runbooks
+
+### Opting an app in
 
 On the workload's own `metadata` (not the pod template; with a chart, its deployment-annotations
 value):
@@ -84,7 +97,7 @@ Proven on 2026-10-02 with a throwaway app on `d3strukt0r/keel-test:latest` (remo
 three pushes under the same tag was noticed at the next poll, rolled out exactly once (one new
 ReplicaSet, the image string unchanged), Argo CD stayed in sync, and the last one arrived on ntfy.
 
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n keel logs deploy/keel
