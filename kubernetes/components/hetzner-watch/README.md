@@ -1,18 +1,22 @@
 # Hetzner watch
 
+## Purpose
+
 A look at the Hetzner Cloud API every 5 minutes that tells ntfy when something there
 **changed** - and nothing as long as it stays the same
 (`kubernetes/clusters/prod/hetzner-watch.yaml`, plain manifests in this directory, namespace
 `hetzner-watch`). How the cluster's manifests fit together
 is in [`kubernetes/README.md`](../../README.md).
 
-## What it watches, and why
+## Design
+
+### What it watches, and why
 
 Signals that no other part of the cluster sees:
 
 | Key | Values | Why |
 |---|---|---|
-| `server-type/<type>/nbg1` | `orderable`, `not orderable`, `not offered` | Whether a server of that type can be created in Nuremberg - for a resize waiting on it, or a new node. Only for the types in `WATCH_SERVER_TYPES` - today `cx43`, the type `prod-01` runs and the others wait for. `cx33` (`prod-02..04`) is left out since 2026-11-05: its availability flips several times a day and nothing waits for it - so nothing warns that a rebuilt or replaced cx33 node could not be created right now; check by hand first (`hcloud server-type describe cx33`). |
+| `server-type/<type>/nbg1` | `orderable`, `not orderable`, `not offered` | Whether a server of that type can be created in Nuremberg - for a resize waiting on it, or a new node. Only for the types in `WATCH_SERVER_TYPES` - on 2026-12-01 `cx43`, the type `prod-01` runs and the others wait for. `cx33` (`prod-02..04`) is left out since 2026-11-05: its availability flips several times a day and nothing waits for it - so nothing warns that a rebuilt or replaced cx33 node could not be created right now; check by hand first (`hcloud server-type describe cx33`). |
 | `server-type/<type>/deprecation` | `none` or the announced dates | Hetzner announcing the end of a server type before a rebuild runs into it - for the types in `WATCH_SERVER_TYPES` and every type a server currently uses. |
 | `image/<image>/deprecation` | `none` or the announced dates | The same for the image the servers were created from. |
 | `primary-ip/<ip>/blocked` | `yes`, `no` | Hetzner blocking an address for abuse - since 2026-11-01 outbound mail ports are open, so a compromised app could send spam from them. |
@@ -27,7 +31,7 @@ Not in the API at all: Hetzner's maintenance notices (email, status.hetzner.com)
 Since 2026-10 the API no longer has the datacenter endpoint; availability per location is part of
 the server type (`GET /v1/server_types?name=…` → `locations[].available`).
 
-## How it works
+### How it works
 
 - **`watch.py`** (stdlib Python in `python:3.15-slim`, mounted from a ConfigMap) collects the
   values above as `key: value` lines, compares them with the previous run's and sends one ntfy
@@ -45,7 +49,7 @@ the server type (`GET /v1/server_types?name=…` → `locations[].available`).
   the latest, before the next one is due.
 - **The same ntfy topic as Alertmanager and Gatus** (OpenBao `secret/ntfy`), priority 3.
 
-## The state
+### The state
 
 The previous run's values live in the ConfigMap `hetzner-watch-state`, which **the job creates
 and updates itself - it is deliberately not in git**: Argo CD resets anything it manages to the
@@ -55,14 +59,27 @@ leaves alone, and removing the Application removes them with the namespace.
 The job's ServiceAccount may create ConfigMaps in this namespace and read and replace exactly
 `hetzner-watch-state` (`rbac.yaml`) - nothing else in the cluster.
 
-## The token
+### The token
 
 A **read-only** Hetzner Cloud API token of the project, only for this job, so it can never change
 anything: 1Password [`Hetzner | Cloud API | prod hetzner-watch`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6w2j3saopdpmtpa447cp5gnhke&h=my.1password.com), OpenBao `secret/hetzner-watch`
-(field `hcloud-token`), delivered by the ExternalSecret `hetzner-watch`. Creating it (once):
-Hetzner console → project → Security → API tokens → Generate, name `prod hetzner-watch` (the
-1Password title ends the same way, like the S3 keys' `prod <user>` labels), permission **Read**,
-then
+(field `hcloud-token`), delivered by the ExternalSecret `hetzner-watch` ("Creating the token"
+under "Runbooks").
+
+## Decisions
+
+- [0056](../../../docs/adr/0056-alert-delivery-ntfy.md) Alert delivery that works when the cluster
+  does not: ntfy, priority by severity
+- [0058](../../../docs/adr/0058-watching-external-providers.md) Changes at providers that push
+  nothing: small own watchers reporting changes only
+
+## Runbooks
+
+### Creating the token
+
+Once: Hetzner console → project → Security → API tokens → Generate, name `prod hetzner-watch`
+(the 1Password title ends the same way, like the S3 keys' `prod <user>` labels), permission
+**Read**, then
 
 ```shell
 op item create --account my.1password.com --category 'API Credential' --title 'Hetzner | Cloud API | prod hetzner-watch' 'credential[password]=<token>'
@@ -70,8 +87,6 @@ op item create --account my.1password.com --category 'API Credential' --title 'H
 ```shell
 jq -n --arg t "$(op item get 'Hetzner | Cloud API | prod hetzner-watch' --account my.1password.com --fields credential --reveal)" '{"hcloud-token":$t}' | bao kv put secret/hetzner-watch -
 ```
-
-## Runbooks
 
 ### Run it now
 

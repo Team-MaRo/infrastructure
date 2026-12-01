@@ -1,6 +1,6 @@
 # cert-manager
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 `kubernetes/clusters/prod/cert-manager.yaml` deploys cert-manager from its Helm chart
 (`https://charts.jetstack.io`, a patch range in the Application's `targetRevision`
@@ -15,10 +15,14 @@ trying things, `letsencrypt` for anything serving traffic. `external-secret.yaml
 two Cloudflare tokens from OpenBao; `service-monitor.yaml` and `rules.yaml` are its metrics and
 alerts.
 
+## Context
+
 The databases' CA certificates are distributed by trust-manager, from the same project
 ([`../trust-manager/README.md`](../trust-manager/README.md)).
 
-## How it issues
+## Design
+
+### How it issues
 
 - **DNS-01 over the Cloudflare API**, not HTTP-01: cert-manager proves a name by creating an
   `_acme-challenge` TXT record and deletes it afterwards. No records need preparing, Let's
@@ -58,7 +62,9 @@ The databases' CA certificates are distributed by trust-manager, from the same p
   default limit got it OOM-killed; the controller has its own values, and the webhook stays on
   the LimitRange defaults.
 
-## Metrics and alerts
+## Runtime
+
+### Metrics and alerts
 
 cert-manager's controller is scraped through a ServiceMonitor (`http-metrics` 9402); the
 monitor and the rules get `SkipDryRunOnMissingResource=true` from the shared Component
@@ -66,7 +72,14 @@ monitor and the rules get `SkipDryRunOnMissingResource=true` from the shared Com
 past the renewal time cert-manager set - independent of the lifetime) and
 `CertificateExpiringSoon` (under 7 days, critical).
 
-## Requesting a certificate
+## Decisions
+
+- [0043](../../../docs/adr/0043-certificates-dns-01.md) TLS certificates including internal names
+  and wildcards: Let's Encrypt over DNS-01, CAA limited to it
+
+## Runbooks
+
+### Requesting a certificate
 
 cert-manager gets certificates from Let's Encrypt, proving each name through a temporary
 DNS record in Cloudflare - no DNS preparation, and the name need not be reachable.
@@ -121,7 +134,7 @@ working), then add the annotation; the shim finds the valid Secret and issues no
 Check before that the certificate is not due for renewal in between
 (`kubectl --context d3strukt0r-prod-admin get certificate -A -o custom-columns=NAME:.metadata.name,RENEW:.status.renewalTime`).
 
-## Creating or replacing the Cloudflare tokens
+### Creating or replacing the Cloudflare tokens
 
 The issuers use one Cloudflare token per account. Creating or replacing them:
 

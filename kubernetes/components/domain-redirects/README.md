@@ -1,6 +1,6 @@
 # Domain redirects
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Whole domains that send their visitors to another one (`kubernetes/clusters/prod/domain-redirects.yaml`,
 plain manifests in this directory, namespace `domain-redirects`). Traefik answers the redirect
@@ -38,13 +38,24 @@ them"](../../../tofu/cloudflare/README.md#names-and-what-serves-them)).
   before it is reached.
 - **`cloudflare-only` first**, like every proxied route (charts/cloudflare-only).
 
-## Adding a domain
+## Decisions
+
+- [0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md) Protecting proxied sites that
+  are not all ours: one fail-closed Traefik chain (Cloudflare only, rate limit, upload scan)
+- [0043](../../../docs/adr/0043-certificates-dns-01.md) TLS certificates including internal names
+  and wildcards: Let's Encrypt over DNS-01, CAA limited to it
+- [0045](../../../docs/adr/0045-redirects-live-with-their-app.md) Where redirects live: with the
+  app they lead to, always temporary
+
+## Runbooks
+
+### Adding a domain
 
 Point its apex at the cluster (`tofu/cloudflare`, a proxied CNAME to `prod.d3strukt0r.dev`), add
 the name to `dnsNames` in `certificate.yaml` and to the `match` of both routes - or, for another
 target, a middleware and routes of its own.
 
-## Checking it
+### Checking it
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n domain-redirects get certificate,ingressroute,middleware

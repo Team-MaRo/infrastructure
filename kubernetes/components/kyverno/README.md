@@ -1,6 +1,6 @@
 # Kyverno
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 [`kubernetes/clusters/prod/kyverno.yaml`](../../clusters/prod/kyverno.yaml) deploys the
 `kyverno` Helm chart (its range in the Application's `targetRevision`) with
@@ -12,7 +12,9 @@ registries; `cloudflare-only-routes` (`cloudflare-only-routes.yaml`) refuses a p
 without the `cloudflare-only` middleware. `rbac-limitranges.yaml` lets Kyverno create
 LimitRanges.
 
-## Running Kyverno under Argo CD
+## Design
+
+### Running Kyverno under Argo CD
 
 - **Argo CD settings Kyverno needs**, from Kyverno's own notes: `ServerSideApply=true`
   (huge CRDs), `ServerSideDiff=true,IncludeMutationWebhook=true` on the Application,
@@ -33,71 +35,7 @@ LimitRanges.
 - **Other components' GeneratingPolicies** bring their own aggregated ClusterRole for what they
   generate (as `rbac-limitranges.yaml` does here): kube-prometheus-stack's for NetworkPolicies.
 
-## When Kyverno is down
-
-With Kyverno down, the checks on workloads and routes fail open, but not everything does: what a
-generating policy would have created is missing until the first background scan after Kyverno is
-back, and Kyverno's own webhooks refuse changes to policies and to what they generated - which
-blocks every sync of the apps that bring a policy. Pod Security is enforced by the API server's
-own admission for that reason, not by Kyverno (see "Pod Security admission" in
-[`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pod-security-admission)).
-
-- **Pods and routes are admitted unchecked.** The validating policies `allowed-registries` and
-  `cloudflare-only-routes` set `failurePolicy: Ignore` themselves.
-- **What a generating policy creates is missing until the first background scan after Kyverno is
-  back.** The generating policies, `default-resources` here and `clamav-from-nodes`,
-  `prometheus-from-nodes` and `rabbitmq-from-nodes` in the components that bring them, always
-  register their webhooks as `Ignore`: this Kyverno version hard-codes it for a
-  `GeneratingPolicy`, with no field to change it. The object is created only by the background
-  scan (`generateExisting`, its interval in [`default-resources.yaml`](default-resources.yaml)):
-  - A namespace created while Kyverno is down gets no LimitRange, and pods started there in
-    between run without default requests or limits - this one fails open.
-  - An ingress node that joins, or gets its ingress label, while Kyverno is down gets no
-    `clamav-from-<node>`, `prometheus-from-<node>` or `rabbitmq-from-<node>` NetworkPolicy.
-    Traefik on that node cannot reach clamd, so every upload through it is refused, unless clamd
-    runs on that node (kube-router admits a node's own traffic,
-    [`../clamav/network-policy.yaml`](../clamav/network-policy.yaml)); the same holds for
-    Prometheus' and RabbitMQ's UIs - in effect these fail closed.
-- **Kyverno's own webhooks fail closed** (`Fail`): `validate-policy` checks every create or update
-  of a Kyverno policy, and `protect-generation-labels` every create or update of an object
-  labelled `generate.kyverno.io/policy-name` (what the generating policies created). Any edit of a
-  generated LimitRange or NetworkPolicy is refused while Kyverno is down.
-- **Every sync of `kyverno`, `clamav`, `kube-prometheus-stack` and `rabbitmq` is refused** while
-  Kyverno is down, not only one that changes a policy: none of their Applications sets
-  `ApplyOutOfSyncOnly=true`, so Argo CD dry-runs and applies every object on each sync, the
-  unchanged policies included, and `validate-policy` refuses them. That includes a sync that
-  would deploy a fix to Kyverno itself. `ApplyOutOfSyncOnly=true` on these Applications would let
-  a sync that leaves the policies unchanged pass; it is not set today.
-- The live failure policies, per webhook configuration:
-  `kubectl --context d3strukt0r-prod-admin get validatingwebhookconfigurations,mutatingwebhookconfigurations -o json | jq -r '.items[] | select(.metadata.name | startswith("kyverno")) | .metadata.name as $c | .webhooks[]? | "\($c) \(.name) \(.failurePolicy)"'`.
-  A configuration without webhooks (`kyverno-resource-mutating-webhook-cfg` while no policy
-  mutates) prints no line.
-
-### Runbook: Kyverno down and its sync refused
-
-1. **Sync only Kyverno's Deployments**, which none of Kyverno's `Fail` webhooks covers - a
-   selective sync applies only the resources named, not the policies:
-
-   ```shell
-   argocd app sync kyverno \
-     --resource apps:Deployment:kyverno/kyverno-admission-controller \
-     --resource apps:Deployment:kyverno/kyverno-background-controller \
-     --resource apps:Deployment:kyverno/kyverno-cleanup-controller \
-     --resource apps:Deployment:kyverno/kyverno-reports-controller
-   ```
-
-   Name only the controller that needs the fix if it is one; once the admission controller runs
-   again, a normal sync of all four apps goes through.
-2. **If that is not enough** (the fix is in another object, or the admission controller cannot
-   start), delete the policy webhook configuration. This is destructive and the admin runs it:
-   until Kyverno is back, policy changes are no longer checked at all. Kyverno's admission
-   controller recreates it when it starts.
-
-   ```shell
-   kubectl --context d3strukt0r-prod-admin delete validatingwebhookconfiguration kyverno-policy-validating-webhook-cfg
-   ```
-
-## Default resources
+### Default resources
 
 - **Defaults, never a max.** Requests for CPU, memory and ephemeral storage, limits for memory
   and ephemeral storage - the values are in [`default-resources.yaml`](default-resources.yaml).
@@ -183,25 +121,7 @@ own admission for that reason, not by Kyverno (see "Pod Security admission" in
 - The policy was tested offline with the Kyverno CLI (`kyverno apply <policy> --resource
   <namespaces>`), which is the quickest way to try a change before pushing.
 
-### Checking the defaults
-
-Kyverno gives every namespace a LimitRange `default-resources` with the values in
-[`default-resources.yaml`](default-resources.yaml) - no CPU limit. Setting `resources` on a
-container overrides any of them; there is no maximum.
-
-```shell
-kubectl --context d3strukt0r-prod-admin get limitrange -A
-kubectl --context d3strukt0r-prod-admin get generatingpolicy default-resources
-```
-
-Only `kube-system`, `system-upgrade`, `kube-public` and `kube-node-lease` are left out
-(`components/kyverno/default-resources.yaml`); there, every container sets its memory
-itself. `kyverno` gets none either - Kyverno ignores its own namespace - but its chart sets
-all resources. A new infrastructure component needs no entry here - only its own
-`resources` where the defaults do not fit, and a place in `k3s_psa_exempt_namespaces` in
-Ansible if it needs more than the restricted standard allows.
-
-## Allowed registries
+### Allowed registries
 
 Pod Security cannot say where an image comes from, so that is Kyverno's:
 `kubernetes/components/kyverno/allowed-registries.yaml`, a `ValidatingPolicy` in `Deny`
@@ -239,7 +159,7 @@ values) instead of its default `reg.kyverno.io`.
   [`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pulling-through-zot)).
   Test a policy change offline first: `kyverno apply <policy> --resource <pods and deployments>`.
 
-## Routes only through Cloudflare
+### Routes only through Cloudflare
 
 Every proxied route puts the Middleware `cloudflare-only` first, so only Cloudflare reaches it
 ([`../../charts/cloudflare-only/README.md`](../../charts/cloudflare-only/README.md)). A new route
@@ -264,3 +184,98 @@ the DNS-only names publish. `components/kyverno/cloudflare-only-routes.yaml`, a
 - Tested offline with the CLI of the running version (2026-10-28: the middleware second, missing
   or from another namespace refused; labelled skipped; all 23 live routes passed):
   `docker run --rm -v "$PWD:/w" -w /w ghcr.io/kyverno/kyverno-cli:<running version> apply <policy> --resource <routes>`.
+
+## Decisions
+
+- [0011](../../../docs/adr/0011-memory-sizing.md) Sizing container memory: request from measured
+  use, limit from the expected peak
+- [0012](../../../docs/adr/0012-pod-security-restricted.md) What a pod may do: the restricted Pod
+  Security Standard, enforced by the API server
+- [0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md) Protecting proxied sites that
+  are not all ours: one fail-closed Traefik chain (Cloudflare only, rate limit, upload scan)
+
+## Risks
+
+### When Kyverno is down
+
+With Kyverno down, the checks on workloads and routes fail open, but not everything does: what a
+generating policy would have created is missing until the first background scan after Kyverno is
+back, and Kyverno's own webhooks refuse changes to policies and to what they generated - which
+blocks every sync of the apps that bring a policy. Pod Security is enforced by the API server's
+own admission for that reason, not by Kyverno (see "Pod Security admission" in
+[`ansible/roles/k3s/README.md`](../../../ansible/roles/k3s/README.md#pod-security-admission)).
+
+- **Pods and routes are admitted unchecked.** The validating policies `allowed-registries` and
+  `cloudflare-only-routes` set `failurePolicy: Ignore` themselves.
+- **What a generating policy creates is missing until the first background scan after Kyverno is
+  back.** The generating policies, `default-resources` here and `clamav-from-nodes`,
+  `prometheus-from-nodes` and `rabbitmq-from-nodes` in the components that bring them, always
+  register their webhooks as `Ignore`: this Kyverno version hard-codes it for a
+  `GeneratingPolicy`, with no field to change it. The object is created only by the background
+  scan (`generateExisting`, its interval in [`default-resources.yaml`](default-resources.yaml)):
+  - A namespace created while Kyverno is down gets no LimitRange, and pods started there in
+    between run without default requests or limits - this one fails open.
+  - An ingress node that joins, or gets its ingress label, while Kyverno is down gets no
+    `clamav-from-<node>`, `prometheus-from-<node>` or `rabbitmq-from-<node>` NetworkPolicy.
+    Traefik on that node cannot reach clamd, so every upload through it is refused, unless clamd
+    runs on that node (kube-router admits a node's own traffic,
+    [`../clamav/network-policy.yaml`](../clamav/network-policy.yaml)); the same holds for
+    Prometheus' and RabbitMQ's UIs - in effect these fail closed.
+- **Kyverno's own webhooks fail closed** (`Fail`): `validate-policy` checks every create or update
+  of a Kyverno policy, and `protect-generation-labels` every create or update of an object
+  labelled `generate.kyverno.io/policy-name` (what the generating policies created). Any edit of a
+  generated LimitRange or NetworkPolicy is refused while Kyverno is down.
+- **Every sync of `kyverno`, `clamav`, `kube-prometheus-stack` and `rabbitmq` is refused** while
+  Kyverno is down, not only one that changes a policy: none of their Applications sets
+  `ApplyOutOfSyncOnly=true`, so Argo CD dry-runs and applies every object on each sync, the
+  unchanged policies included, and `validate-policy` refuses them. That includes a sync that
+  would deploy a fix to Kyverno itself. `ApplyOutOfSyncOnly=true` on these Applications would let
+  a sync that leaves the policies unchanged pass; it is not set (2026-12-01).
+- The live failure policies, per webhook configuration:
+  `kubectl --context d3strukt0r-prod-admin get validatingwebhookconfigurations,mutatingwebhookconfigurations -o json | jq -r '.items[] | select(.metadata.name | startswith("kyverno")) | .metadata.name as $c | .webhooks[]? | "\($c) \(.name) \(.failurePolicy)"'`.
+  A configuration without webhooks (`kyverno-resource-mutating-webhook-cfg` while no policy
+  mutates) prints no line.
+
+## Runbooks
+
+### Kyverno down and its sync refused
+
+1. **Sync only Kyverno's Deployments**, which none of Kyverno's `Fail` webhooks covers - a
+   selective sync applies only the resources named, not the policies:
+
+   ```shell
+   argocd app sync kyverno \
+     --resource apps:Deployment:kyverno/kyverno-admission-controller \
+     --resource apps:Deployment:kyverno/kyverno-background-controller \
+     --resource apps:Deployment:kyverno/kyverno-cleanup-controller \
+     --resource apps:Deployment:kyverno/kyverno-reports-controller
+   ```
+
+   Name only the controller that needs the fix if it is one; once the admission controller runs
+   again, a normal sync of all four apps goes through.
+2. **If that is not enough** (the fix is in another object, or the admission controller cannot
+   start), delete the policy webhook configuration. This is destructive and the admin runs it:
+   until Kyverno is back, policy changes are no longer checked at all. Kyverno's admission
+   controller recreates it when it starts.
+
+   ```shell
+   kubectl --context d3strukt0r-prod-admin delete validatingwebhookconfiguration kyverno-policy-validating-webhook-cfg
+   ```
+
+### Checking the defaults
+
+Kyverno gives every namespace a LimitRange `default-resources` with the values in
+[`default-resources.yaml`](default-resources.yaml) - no CPU limit. Setting `resources` on a
+container overrides any of them; there is no maximum.
+
+```shell
+kubectl --context d3strukt0r-prod-admin get limitrange -A
+kubectl --context d3strukt0r-prod-admin get generatingpolicy default-resources
+```
+
+Only `kube-system`, `system-upgrade`, `kube-public` and `kube-node-lease` are left out
+(`components/kyverno/default-resources.yaml`); there, every container sets its memory
+itself. `kyverno` gets none either - Kyverno ignores its own namespace - but its chart sets
+all resources. A new infrastructure component needs no entry here - only its own
+`resources` where the defaults do not fit, and a place in `k3s_psa_exempt_namespaces` in
+Ansible if it needs more than the restricted standard allows.

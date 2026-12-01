@@ -1,5 +1,7 @@
 # goldilocks
 
+## Purpose
+
 Goldilocks shows the VPA recommender's view of each container's requests and limits at
 `https://goldilocks.d3strukt0r.dev`, behind the Zitadel gate (`kubernetes/clusters/prod/goldilocks.yaml`,
 the chart pinned there, values and manifests in this directory, namespace `goldilocks`). From
@@ -8,24 +10,6 @@ sizing" ([`../kube-prometheus-stack/README.md`](../kube-prometheus-stack/README.
 numbers, which Goldilocks displays and the recommender computes
 ([`../vertical-pod-autoscaler/README.md`](../vertical-pod-autoscaler/README.md)). How the cluster's
 manifests fit together is in [`kubernetes/README.md`](../../README.md).
-
-## Reading it
-
-Per namespace and workload, two suggestions for each container, both from VPA's formula (p90 of
-daily peaks + 15 %), not from our rule:
-
-| Goldilocks | Request | Limit |
-|---|---|---|
-| Guaranteed | VPA's target | VPA's target |
-| Burstable | VPA's lower bound | VPA's upper bound |
-
-Next to them it shows what is set now - **as written in the workload**, so a container that lives
-on the namespace's defaults (Kyverno's LimitRange,
-[`default-resources.yaml`](../kyverno/default-resources.yaml), adds them when the pod is created)
-shows "Not Set" here; the Grafana dashboard reads the running pods and shows the real values. The
-bounds are wide while the recommender's history is short (about 8 days to settle), and it reads the working set, file cache included, so cache-heavy
-containers come out higher than our rule. Our values still come from the rule; Goldilocks is the
-second opinion.
 
 ## Design
 
@@ -55,7 +39,14 @@ second opinion.
 - **No Gatus check**: behind the gate the page answers with a redirect; pods not running already
   alert through the chart's default rules.
 
-## Known bugs
+## Decisions
+
+- [0011](../../../docs/adr/0011-memory-sizing.md) Sizing container memory: request from measured
+  use, limit from the expected peak
+
+## Risks
+
+### Known bugs
 
 - FairwindsOps/goldilocks#897: every pod event makes the controller write every VPA in that
   namespace again, even unchanged - watch the API server's load if it ever matters.
@@ -67,7 +58,27 @@ second opinion.
   controller (condition `ConfigUnsupported`), and the operator objects above them cannot be
   targets. Only the Grafana dashboard covers them.
 
-## Removing it
+## Runbooks
+
+### Reading it
+
+Per namespace and workload, two suggestions for each container, both from VPA's formula (p90 of
+daily peaks + 15 %), not from our rule:
+
+| Goldilocks | Request | Limit |
+|---|---|---|
+| Guaranteed | VPA's target | VPA's target |
+| Burstable | VPA's lower bound | VPA's upper bound |
+
+Next to them it shows what is set now - **as written in the workload**, so a container that lives
+on the namespace's defaults (Kyverno's LimitRange,
+[`default-resources.yaml`](../kyverno/default-resources.yaml), adds them when the pod is created)
+shows "Not Set" here; the Grafana dashboard reads the running pods and shows the real values. The
+bounds are wide while the recommender's history is short (about 8 days to settle), and it reads the working set, file cache included, so cache-heavy
+containers come out higher than our rule. Our values still come from the rule; Goldilocks is the
+second opinion.
+
+### Removing it
 
 The finalizer removes everything the Application deployed, but not the VPA objects the controller
 created. Afterwards:

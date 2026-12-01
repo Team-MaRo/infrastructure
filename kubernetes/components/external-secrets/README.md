@@ -1,6 +1,6 @@
 # External Secrets
 
-Back to [`kubernetes/README.md`](../../README.md).
+## Purpose
 
 Workloads never talk to OpenBao. External Secrets reads values from it and writes ordinary
 Kubernetes Secrets, through one `ClusterSecretStore` named `openbao` - OpenBao's `secret/`
@@ -11,16 +11,9 @@ deploys the chart `external-secrets` (its range in the Application's `targetRevi
 directory: its values (`values.yaml`, memory and the ServiceMonitors), the
 store (`cluster-secret-store.yaml`) and the alert (`rules.yaml`).
 
-**Upgrading is raising that range by hand**: External Secrets ships fixes in a new minor about
-every two weeks and rarely a patch, so the range alone left 2.11.0 running past three advisories
-(fixed in 2.13 and 2.15; upgraded 2026-11-16). Read each minor's release notes for template
-changes - templates are what a new version refuses (2.12 removed `fail`, 2.15 caps a rendered
-value at 1 MiB) - and a jump over several minors is fine while the stored CRD version stays `v1`.
-A refused template shows as `ExternalSecretNotSynced`; its status carries only a generic error
-since 2.14, the full one is in
-`kubectl --context d3strukt0r-prod-admin -n external-secrets logs deploy/external-secrets`.
+## Design
 
-## How it is set up
+### How it is set up
 
 - `ServerSideApply=true` is required - the chart's CRDs exceed client-side apply's annotation
   limit - and the store carries `SkipDryRunOnMissingResource=true` because its CRD arrives in
@@ -30,12 +23,10 @@ since 2.14, the full one is in
   logs in with its own token.
 - It only sets what differs from the CRD defaults (`version` v2 and `mountPath` kubernetes are
   defaults).
-- The store may read all of `secret/`, so every namespace that references it reaches every
-  value - fine while one admin runs the cluster.
 - **Memory** for the controller, the cert controller and the webhook is set in
   [`values.yaml`](values.yaml), each value's measurement in the comment beside it.
 
-## Using it
+### Using it
 
 A value goes into OpenBao by hand (see `tofu/openbao/README.md` for the port-forward and
 token), and an `ExternalSecret` next to the workload pulls it in. The store and the refresh
@@ -78,12 +69,37 @@ it themselves. The cost is negligible: a few reads a minute against OpenBao (abo
 value restarts nothing. For an immediate refresh:
 `kubectl --context d3strukt0r-prod-admin -n <namespace> annotate externalsecret --all force-sync=$(date +%s) --overwrite`.
 
+## Runtime
+
 **While OpenBao is unreachable nothing breaks**: a failed refresh leaves the Kubernetes Secret
 as it is - neither emptied nor deleted - and only marks the ExternalSecret `Ready=False`
 (`SecretSyncedError`); it retries on its own. Pods keep the last values; only new
 ExternalSecrets and changed values wait until OpenBao is back.
 
-## An ExternalSecret does not sync
+## Decisions
+
+- [0013](../../../docs/adr/0013-secrets-in-openbao.md) Secrets in a public GitOps repository:
+  OpenBao with External Secrets instead of encrypted values in git
+
+## Risks
+
+- The store may read all of `secret/`, so every namespace that references it reaches every
+  value - fine while one admin runs the cluster.
+
+## Runbooks
+
+### Upgrading
+
+**Upgrading is raising the chart's range by hand**: External Secrets ships fixes in a new minor about
+every two weeks and rarely a patch, so the range alone left 2.11.0 running past three advisories
+(fixed in 2.13 and 2.15; upgraded 2026-11-16). Read each minor's release notes for template
+changes - templates are what a new version refuses (2.12 removed `fail`, 2.15 caps a rendered
+value at 1 MiB) - and a jump over several minors is fine while the stored CRD version stays `v1`.
+A refused template shows as `ExternalSecretNotSynced`; its status carries only a generic error
+since 2.14, the full one is in
+`kubectl --context d3strukt0r-prod-admin -n external-secrets logs deploy/external-secrets`.
+
+### An ExternalSecret does not sync
 
 Prometheus scrapes External Secrets (`serviceMonitor.enabled` in `values.yaml`), and the alert
 **`ExternalSecretNotSynced`** (`rules.yaml`) fires when an ExternalSecret has not been `Ready`
@@ -100,4 +116,3 @@ Usual causes: OpenBao down or sealed (it unseals itself on start), a path or pro
 ExternalSecret that does not exist in OpenBao (a typo, or the value was never written with
 `bao kv put`), or the store's login failing (`kubectl get clustersecretstore openbao`). Once
 the cause is fixed, `force-sync` (above) syncs at once.
-

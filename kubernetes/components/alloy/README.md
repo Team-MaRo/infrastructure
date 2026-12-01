@@ -1,5 +1,7 @@
 # Alloy
 
+## Purpose
+
 Log collection and the traces' entry on every node (`kubernetes/clusters/prod/alloy.yaml`, chart
 `grafana/alloy` pinned, values and extra manifests in this directory). How the cluster's
 manifests fit together is in [`kubernetes/README.md`](../../README.md).
@@ -113,7 +115,9 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   Alloy pod it scraped - filter on the `exported_` ones.
 - Alloy sends no usage statistics (`enableReporting: false`).
 
-## Alerts
+## Runtime
+
+### Alerts
 
 `pod-monitor.yaml` has Prometheus scrape every Alloy pod (job `kube-system/alloy`, label `node`);
 `rules.yaml` alerts, all warnings:
@@ -132,3 +136,10 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   removed or renamed a function - stops Alloy from starting: then `AlloyDown` and
   kube-prometheus-stack's `KubeDaemonSet*` fire instead, logs stop too, and the pod's log says
   `could not perform the initial load successfully`.
+
+## Decisions
+
+- [0054](../../../docs/adr/0054-monitoring-stack.md) Metrics, logs and traces on a small cluster:
+  the Prometheus and Grafana stack, single binaries on Object Storage
+- [0057](../../../docs/adr/0057-no-personal-data-in-telemetry.md) Personal data in logs and
+  traces: redacted before storage

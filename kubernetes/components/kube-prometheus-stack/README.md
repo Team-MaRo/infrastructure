@@ -1,5 +1,7 @@
 # kube-prometheus-stack
 
+## Purpose
+
 Metrics and alerts (`kubernetes/clusters/prod/kube-prometheus-stack.yaml`, chart pinned, values
 and extra manifests in this directory): Prometheus, Alertmanager and Grafana in `monitoring` - an
 ordinary namespace, not PSA-exempt. The LimitRange's defaults
@@ -13,6 +15,8 @@ is no LimitRange there, so it sets its own. Each value is sized by the cluster's
 [`values.yaml`](values.yaml). How the cluster's manifests fit together is in
 [`kubernetes/README.md`](../../README.md).
 
+## Context
+
 Each monitoring component gets its own namespace, under the restricted Pod Security
 Standard; components that need the host (node-exporter, the log collector) go to
 `kube-system` instead. Their UIs are at their own addresses behind the Zitadel login;
@@ -25,7 +29,9 @@ the limit for one app"](../../charts/cloudflare-only/README.md#raising-the-limit
 status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
 [Loki](../loki/README.md) and [Alloy](../alloy/README.md), the traces [Tempo](../tempo/README.md).
 
-## Remote write and who may reach Prometheus
+## Design
+
+### Remote write and who may reach Prometheus
 
 - **Prometheus accepts remote write** (`prometheusSpec.enableRemoteWriteReceiver`): Tempo's
   metrics generator pushes the metrics it computes from traces - `traces_spanmetrics_*` (rate,
@@ -58,7 +64,7 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   `kubectl --context d3strukt0r-prod-admin -n monitoring get networkpolicy` lists `prometheus`
   and one `prometheus-from-<node>` per ingress node.
 
-## Storage and retention
+### Storage and retention
 
 - **Prometheus keeps what fits in 16 GiB** of its 20 GiB volume (`retentionSize: 16GB` -
   Prometheus counts GB as GiB; oldest first), about 23 days at 0.7 GiB a day, and at most 30
@@ -72,25 +78,7 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   come from the chart and from ConfigMaps (the sidecar reads every ConfigMap labelled
   `grafana_dashboard: "1"`).
 
-### Growing Prometheus' volume
-
-The operator does not resize an existing volume. Grow the volume before pushing a larger
-`retentionSize`, or Prometheus fills the old one:
-
-1. Grow the PVC; the CSI driver enlarges the Hetzner volume and its filesystem while Prometheus
-   runs:
-   ```shell
-   kubectl --context d3strukt0r-prod-admin -n monitoring patch pvc prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0 -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
-   ```
-   `kubectl get pvc` shows the new capacity within a minute or two.
-2. Push `storage` and `retentionSize` in `values.yaml`.
-3. The operator replaces the StatefulSet itself, since its volume template cannot change in
-   place (seen 2026-11-02); Prometheus restarts once for the new `retentionSize`. Check:
-   ```shell
-   kubectl --context d3strukt0r-prod-admin -n monitoring get statefulset prometheus-kube-prometheus-stack-prometheus -o jsonpath='{.spec.volumeClaimTemplates[0].spec.resources.requests.storage}'
-   ```
-
-## Scraping k3s
+### Scraping k3s
 
 - **k3s is one process, so three scrapes are disabled** (controller manager, scheduler,
   proxy - there is nothing separate to reach), and with them their alerts and dashboards.
@@ -115,7 +103,7 @@ The operator does not resize an existing volume. Grow the volume before pushing 
 - **node-exporter reads text files** from `/var/lib/prometheus/node-exporter` on each node
   (`--collector.textfile.directory`, through the host root the chart mounts at `/host/root`),
   where [`ansible/roles/node_metrics`](../../../ansible/roles/node_metrics/README.md) writes
-  numbers it cannot read itself - today the inotify instances per user and their limit, and the
+  numbers it cannot read itself - on 2026-12-01 the inotify instances per user and their limit, and the
   pending apt updates per origin.
 - **node-exporter reads systemd** (`--collector.systemd`, off by default): the state of every
   service and timer on the node, over the host's system bus at
@@ -133,7 +121,7 @@ The operator does not resize an existing volume. Grow the volume before pushing 
   git never sets the field, Argo CD sees no difference and needs no `ignoreDifferences` - as
   with cert-manager's own webhook.
 
-## Alerts
+### Alerts
 
 - **Alerts go to ntfy.sh, one topic, two priorities.** Alertmanager's webhook cannot set
   ntfy's priority header, so the priority goes into the topic URL, and there is one receiver
@@ -247,7 +235,7 @@ The operator does not resize an existing volume. Grow the volume before pushing 
   again with a new start (arepazo, 2026-11-28), while a fixed item still clears about 10 minutes
   after the check.
 
-## Grafana
+### Grafana
 
 - **Datasources**: the chart's Prometheus and Alertmanager, plus Loki and Tempo
   (`additionalDataSources`), linked both ways. A log line's `TraceId` (Traefik's JSON access
@@ -257,7 +245,7 @@ The operator does not resize an existing volume. Grow the volume before pushing 
   since Grafana's provisioning would read `${...}` as an environment variable.
 - **Dashboards of our own** are JSON files in `dashboards/`, turned into ConfigMaps labelled
   `grafana_dashboard: "1"` by the `configMapGenerator` in `kustomization.yaml`; Grafana's
-  sidecar loads them from every namespace. Today two:
+  sidecar loads them from every namespace. On 2026-12-01 two:
   - "php-fpm" - per app the workers, queued requests, requests per second, slow requests and
     php-fpm's own log with the slow-log backtraces.
   - "Memory sizing" - per workload and container the memory request and limit set now next to
@@ -298,28 +286,7 @@ Grafana is restarted by Reloader when Secret `grafana-admin` changes in OpenBao 
 variables read at start; `grafana.annotations`, which the chart puts on all its Grafana objects -
 Reloader only acts on the Deployment; [`../reloader/README.md`](../reloader/README.md)).
 
-## Accessing the UIs
-
-**Grafana** is at `https://grafana.d3strukt0r.dev` - "Sign in with OpenID Connect"; its local `admin`
-(password in 1Password [`Grafana | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=25tqaghtajnc3efoop2ve6jfze&h=my.1password.com)) and the port-forward below
-stay as break-glass. **Prometheus** is at `https://prometheus.d3strukt0r.dev` and
-**Alertmanager** at `https://alertmanager.d3strukt0r.dev`, both behind the Zitadel gate
-(`middleware-oauth2-proxy.yaml`, [`../oauth2-proxy/README.md`](../oauth2-proxy/README.md)),
-since neither has a login of its own. Prometheus' address is its `externalUrl`, so the
-"Source" link in an alert message opens the alert's query there; Alertmanager's is set
-explicitly, as the chart would derive `http://`. All three by port-forward:
-
-```shell
-kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
-kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090
-kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-alertmanager 9093:9093
-```
-
-then `http://localhost:3000` (break-glass: user `admin`, password in 1Password [`Grafana | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=25tqaghtajnc3efoop2ve6jfze&h=my.1password.com)),
-`http://localhost:9090` (Status → Targets shows every scrape) and `http://localhost:9093`
-(firing alerts, silences).
-
-## kube-state-metrics and operator objects
+### kube-state-metrics and operator objects
 
 - **kube-state-metrics also reads operator objects** (`customResourceState` in the values): the
   status conditions of `MariaDB` and `PhysicalBackup` become
@@ -344,7 +311,41 @@ then `http://localhost:3000` (break-glass: user `admin`, password in 1Password [
   showed nothing, and rules that join it failed to evaluate (2026-11-02). It runs as one replica,
   so there is one source; during a rollout Prometheus drops the few duplicate samples.
 
-## Before the first sync
+## Decisions
+
+- [0011](../../../docs/adr/0011-memory-sizing.md) Sizing container memory: request from measured
+  use, limit from the expected peak
+- [0054](../../../docs/adr/0054-monitoring-stack.md) Metrics, logs and traces on a small cluster:
+  the Prometheus and Grafana stack, single binaries on Object Storage
+- [0055](../../../docs/adr/0055-alerts-from-exact-numbers.md) Alerting where no metric exists:
+  only the source's exact figure, otherwise no alert
+- [0056](../../../docs/adr/0056-alert-delivery-ntfy.md) Alert delivery that works when the cluster
+  does not: ntfy, priority by severity
+
+## Runbooks
+
+### Accessing the UIs
+
+**Grafana** is at `https://grafana.d3strukt0r.dev` - "Sign in with OpenID Connect"; its local `admin`
+(password in 1Password [`Grafana | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=25tqaghtajnc3efoop2ve6jfze&h=my.1password.com)) and the port-forward below
+stay as break-glass. **Prometheus** is at `https://prometheus.d3strukt0r.dev` and
+**Alertmanager** at `https://alertmanager.d3strukt0r.dev`, both behind the Zitadel gate
+(`middleware-oauth2-proxy.yaml`, [`../oauth2-proxy/README.md`](../oauth2-proxy/README.md)),
+since neither has a login of its own. Prometheus' address is its `externalUrl`, so the
+"Source" link in an alert message opens the alert's query there; Alertmanager's is set
+explicitly, as the chart would derive `http://`. All three by port-forward:
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
+kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090
+kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-alertmanager 9093:9093
+```
+
+then `http://localhost:3000` (break-glass: user `admin`, password in 1Password [`Grafana | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=25tqaghtajnc3efoop2ve6jfze&h=my.1password.com)),
+`http://localhost:9090` (Status → Targets shows every scrape) and `http://localhost:9093`
+(firing alerts, silences).
+
+### Before the first sync
 
 Prometheus collects metrics for 30 days, Grafana shows them, and Alertmanager sends alerts to
 the phone through the ntfy topic from [Gatus](../gatus/README.md) - `critical` at priority 5,
@@ -371,7 +372,25 @@ Gatus sends a "resolved" message if it had reported it down. While Gatus is unre
 Alertmanager reports the failed heartbeats as `AlertmanagerFailedToSendAlerts` after a few
 minutes.
 
-## When an alert arrives
+### Growing Prometheus' volume
+
+The operator does not resize an existing volume. Grow the volume before pushing a larger
+`retentionSize`, or Prometheus fills the old one:
+
+1. Grow the PVC; the CSI driver enlarges the Hetzner volume and its filesystem while Prometheus
+   runs:
+   ```shell
+   kubectl --context d3strukt0r-prod-admin -n monitoring patch pvc prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0 -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
+   ```
+   `kubectl get pvc` shows the new capacity within a minute or two.
+2. Push `storage` and `retentionSize` in `values.yaml`.
+3. The operator replaces the StatefulSet itself, since its volume template cannot change in
+   place (seen 2026-11-02); Prometheus restarts once for the new `retentionSize`. Check:
+   ```shell
+   kubectl --context d3strukt0r-prod-admin -n monitoring get statefulset prometheus-kube-prometheus-stack-prometheus -o jsonpath='{.spec.volumeClaimTemplates[0].spec.resources.requests.storage}'
+   ```
+
+### When an alert arrives
 
 Its message says what fired and where. The cluster's own alerts (`rules.yaml`) carry what to do
 in their description; the chart's are explained in the

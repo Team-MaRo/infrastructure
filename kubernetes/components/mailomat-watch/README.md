@@ -1,12 +1,14 @@
 # mailomat watch
 
+## Purpose
+
 Every event mailomat records for the cluster's mail, copied into Loki, and an alert when a mail is
 lost (`kubernetes/clusters/prod/mailomat-watch.yaml`, plain manifests in this directory, namespace
 `mailomat-watch`). How mail leaves the cluster through mailomat is in
 [`tofu/cloudflare/README.md`, "Sending through
 mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat).
 
-## Why
+### Why
 
 mailomat's free plan sends 200 mails in a rolling 30 days, refuses everything above that, and warns
 no one; it offers no usage figure (support, 2026-11-19). Its Event API does work on the free
@@ -15,7 +17,9 @@ hours; on 2026-11-19 a message's events were still there three days later, until
 ended). This copies every event into our Loki, which keeps it 30 days, and counts them, so a lost
 mail raises an alert from mailomat's own events - not from a count of ours or from log lines.
 
-## How it works
+## Design
+
+### How it works
 
 - **`watch.py`** (stdlib Python in `python:3.15-slim`, mounted from a ConfigMap, Keel) runs as a
   **Deployment** with one pod - not a CronJob, since Prometheus has to scrape its counters.
@@ -38,7 +42,7 @@ mail raises an alert from mailomat's own events - not from a count of ours or fr
 - **A domain's first pass logs what mailomat still has without counting it** - history, not news
   for an alert. From then on every new event is counted.
 
-## The state
+### The state
 
 The IDs of the last 1000 events per domain live in the ConfigMap `mailomat-watch-state`, which
 **the pod creates and updates itself - deliberately not in git** (Argo CD's self-heal would wipe
@@ -46,7 +50,27 @@ it). Saved after the lines are logged: a crash in between logs a few events twic
 losing them (de-duplicate by `id` in a query). Its ServiceAccount may create ConfigMaps in this
 namespace and read and replace exactly that one (`rbac.yaml`).
 
-## Metrics and alerts
+### The tokens
+
+One mailomat API token per sending domain - every domain registered in mailomat, used or not, so
+a new sender is covered from its first mail. **Each app brings its own token**: a Secret in this
+namespace labelled `d3strukt0r.dev/mailomat-token: "true"`, every key a sending domain
+(`mailomat.<domain>`), its value that domain's token. The pod lists those Secrets on every pass
+(its Role may list Secrets here, nothing else), so an app's token arrives within 5 minutes and
+leaves with the app - no restart, no list here. A domain that disappears also stops being
+reported, so `MailomatWatchStale` does not fire for an app that was removed.
+
+| Domain | Brought by | Token in OpenBao |
+|---|---|---|
+| `mailomat.arepazo.ch`, `mailomat.robines.space`, `mailomat.wundexpertinplus.com`, the private repository's site | the WordPress chart, `mailomatWatch.domain` in the site's values (`kubernetes/charts/wordpress/templates/mailomat-token.yaml`) | field `api-token` of `secret/<site>-mailomat`, next to the site's SMTP login |
+| `mailomat.d3strukt0r.dev` (Zitadel, Matomo, the WordPress site d3strukt0r-portfolio - no single owner) | this component, `external-secrets.yaml` (`mailomat-token-shared`); the site d3strukt0r-portfolio brings the same token again through the WordPress chart (its `secret/d3strukt0r-portfolio-mailomat`), harmless since the pod keys tokens by domain | `secret/mailomat-watch`, one field per domain; 1Password [`Mailomat | API | mailomat.d3strukt0r.dev`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=3h3sz5lq3fi2n647in6k73iham&h=my.1password.com) |
+
+A new app that sends mail sets its own Secret the same way (any name, the label, one key per
+domain); nothing here changes.
+
+## Runtime
+
+### Metrics and alerts
 
 On `:9100/metrics` (PodMonitor), `/healthz` for the liveness probe:
 
@@ -66,7 +90,34 @@ There is **no alert on the 200-mail limit**: mailomat publishes no usage figure,
 rebuilt from our copies is ours, not mailomat's. Going over the limit shows up as
 `not_accepted`, which `MailomatMailLost` reports.
 
-## Searching sent mail
+## Decisions
+
+- [0055](../../../docs/adr/0055-alerts-from-exact-numbers.md) Alerting where no metric exists:
+  only the source's exact figure, otherwise no alert
+- [0058](../../../docs/adr/0058-watching-external-providers.md) Changes at providers that push
+  nothing: small own watchers reporting changes only
+- [0080](../../../docs/adr/0080-postal-for-app-mail.md) Apps' outgoing mail without a hosted
+  relay's limits: Postal, mailomat only as a bridge
+
+## Runbooks
+
+### When an alert fires
+
+- **`MailomatMailLost`**: run the query from the alert. `not_accepted` from every domain at once
+  usually means the free plan's limit - wait until older mails leave the 30-day window, or send
+  less; `failure_perm` for one recipient is that address (gone, full, blocking us) - tell the
+  sender's app owner.
+- **`MailomatWatchStale`**: `kubectl --context d3strukt0r-prod-admin -n mailomat-watch logs
+  deploy/mailomat-watch | grep '"error"'`. A `401` is a revoked or wrong token - create a new one
+  and rebuild the secret ("Creating a token" below).
+
+### See what it logs now
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n mailomat-watch logs deploy/mailomat-watch --tail=20
+```
+
+### Searching sent mail
 
 In Grafana (Explore, Loki):
 
@@ -77,20 +128,7 @@ In Grafana (Explore, Loki):
 sum by (domain) (count_over_time({namespace="mailomat-watch", container="watch"} | json | eventType="accepted" [30d]))   # mails per domain, by hand
 ```
 
-## The tokens
-
-One mailomat API token per sending domain - every domain registered in mailomat, used or not, so
-a new sender is covered from its first mail. **Each app brings its own token**: a Secret in this
-namespace labelled `d3strukt0r.dev/mailomat-token: "true"`, every key a sending domain
-(`mailomat.<domain>`), its value that domain's token. The pod lists those Secrets on every pass
-(its Role may list Secrets here, nothing else), so an app's token arrives within 5 minutes and
-leaves with the app - no restart, no list here. A domain that disappears also stops being
-reported, so `MailomatWatchStale` does not fire for an app that was removed.
-
-| Domain | Brought by | Token in OpenBao |
-|---|---|---|
-| `mailomat.arepazo.ch`, `mailomat.robines.space`, `mailomat.wundexpertinplus.com`, the private repository's site | the WordPress chart, `mailomatWatch.domain` in the site's values (`kubernetes/charts/wordpress/templates/mailomat-token.yaml`) | field `api-token` of `secret/<site>-mailomat`, next to the site's SMTP login |
-| `mailomat.d3strukt0r.dev` (Zitadel, Matomo, the WordPress site d3strukt0r-portfolio - no single owner) | this component, `external-secrets.yaml` (`mailomat-token-shared`); the site d3strukt0r-portfolio brings the same token again through the WordPress chart (its `secret/d3strukt0r-portfolio-mailomat`), harmless since the pod keys tokens by domain | `secret/mailomat-watch`, one field per domain; 1Password [`Mailomat | API | mailomat.d3strukt0r.dev`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=3h3sz5lq3fi2n647in6k73iham&h=my.1password.com) |
+### Creating a token
 
 Creating a token: mailomat → the domain (selector at the top) → API → "Neues API Token
 erstellen" (shown once). Into 1Password and OpenBao:
@@ -110,24 +148,3 @@ erstellen" (shown once). Into 1Password and OpenBao:
   ```shell
   d=mailomat.<domain>; bao kv patch secret/mailomat-watch "$d=$(op item get "Mailomat | API | $d" --account my.1password.com --fields credential --reveal)"
   ```
-
-A new app that sends mail sets its own Secret the same way (any name, the label, one key per
-domain); nothing here changes.
-
-## Runbooks
-
-### When an alert fires
-
-- **`MailomatMailLost`**: run the query from the alert. `not_accepted` from every domain at once
-  usually means the free plan's limit - wait until older mails leave the 30-day window, or send
-  less; `failure_perm` for one recipient is that address (gone, full, blocking us) - tell the
-  sender's app owner.
-- **`MailomatWatchStale`**: `kubectl --context d3strukt0r-prod-admin -n mailomat-watch logs
-  deploy/mailomat-watch | grep '"error"'`. A `401` is a revoked or wrong token - create a new one
-  and rebuild the secret (above).
-
-### See what it logs now
-
-```shell
-kubectl --context d3strukt0r-prod-admin -n mailomat-watch logs deploy/mailomat-watch --tail=20
-```
