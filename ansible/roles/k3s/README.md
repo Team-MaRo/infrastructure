@@ -218,6 +218,15 @@ the shape of k3s's own hardening guide. A change to the file restarts k3s one no
 - **One app is exempt too, temporarily**: `wedding-manuele-robine`, whose images run as root
   (supervisord, nginx, php-fpm and cron on port 80). A TODO next to the entry: make the images
   rootless, then remove it. No other app goes on the list.
+- **An exempt namespace is not evaluated at all** - no refusal, no warning, no audit entry - so
+  an exemption hides its violations entirely; each one needs its reason and its end next to the
+  entry.
+- **Root inside a pod through user namespaces needs version `latest`.** Since policy version
+  1.35 the restricted level lets a pod with `hostUsers: false` run as root without a feature
+  gate (`runAsNonRoot` and `runAsUser` are not checked; the gate
+  `UserNamespacesPodSecurityStandards` that relaxed them before was removed in 1.35), while every
+  other restricted rule still applies. That holds as long as `psa.yaml` enforces version
+  `latest` and no namespace pins an older one.
 - **The namespace label can override the default.** A namespace labelled
   `pod-security.kubernetes.io/enforce: baseline` (or `privileged`) gets that instead, so whoever
   may edit namespaces - only the admin, on 2026-11-30 - can loosen it. Prefer adding a namespace

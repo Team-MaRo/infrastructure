@@ -149,8 +149,10 @@ BEGIN {
     if (fence) continue
     line = strip_code(line)
     while (match(line, /\]\([^)]*\)/)) {
+      # check() runs match() itself, which overwrites RSTART and RLENGTH.
+      rest = substr(line, RSTART + RLENGTH)
       check(file, dir, lineno, substr(line, RSTART + 2, RLENGTH - 3))
-      line = substr(line, RSTART + RLENGTH)
+      line = rest
     }
   }
   close(cmd)
