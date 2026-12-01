@@ -3,8 +3,8 @@
 ## Purpose
 
 Scale to zero: rarely used apps can sleep at zero replicas and wake on the first request
-(`kubernetes/clusters/prod/kubeelasti.yaml`, chart `elasti` pinned, values in this directory,
-namespace `kubeelasti`). How the cluster's manifests fit together is in
+(`kubernetes/clusters/prod/kubeelasti.yaml`, chart `elasti` on a patch range, values in this
+directory, namespace `kubeelasti`). How the cluster's manifests fit together is in
 [`kubernetes/README.md`](../../README.md).
 
 ## Design
@@ -55,7 +55,8 @@ namespace `kubeelasti`). How the cluster's manifests fit together is in
 
 - **Known weak spots**: the project's state at adoption is in
   [0039](../../../docs/adr/0039-kubeelasti-scale-to-zero.md). In 0.1.30, deleting an
-  ElastiService while its app sleeps leaves the app at zero (fixed in 0.1.31-rc2): wake an app
+  ElastiService while its app sleeps leaves the app at zero (fixed only in the pre-release
+  0.1.31-rc2 of 2026-08-06; no release with it on 2026-12-01): wake an app
   before removing its ElastiService alone. HTTP only (no TCP or TLS passthrough); only a
   Service's first port is proxied while asleep.
 

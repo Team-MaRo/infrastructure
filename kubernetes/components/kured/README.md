@@ -7,15 +7,15 @@ Reboots are kured's (its Helm chart from `https://kubereboot.github.io/charts` w
 themselves; the reboot window and the rest in [`values.yaml`](values.yaml), in `kube-system`; until
 2026-11-17 the pinned release manifest). A kernel update leaves `/var/run/reboot-required` behind -
 written by unattended-upgrades' hook in `/etc/kernel/postinst.d/` - and kured, checking periodically
-inside its window (04:00-05:30 Zurich time; `period` and the window in
-[`values.yaml`](values.yaml)), takes a lock on its own DaemonSet, cordons and **drains** the node,
-reboots it and uncordons it once it is back; then the next node may take the lock. The pods a drain
-moved stay where they landed, so the last node rebooted comes back nearly empty; the descheduler
-moves some back after the window ([`../descheduler/README.md`](../descheduler/README.md)); the
-window ends early enough that this happens at night too (since 2026-11-23; before, the window
-reached into the morning and so did the descheduler, whose moves took sites offline for minutes).
-How that window fits between the k3s upgrades and the OS updates is "The night's maintenance order"
-in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
+inside its nightly window (`period` and the window in [`values.yaml`](values.yaml)), takes a lock
+on its own DaemonSet, cordons and **drains** the node, reboots it and uncordons it once it is
+back; then the next node may take the lock. The pods a drain moved stay where they landed, so
+the last node rebooted comes back nearly empty; the descheduler moves some back after the window
+([`../descheduler/README.md`](../descheduler/README.md)); the window ends early enough that this
+happens at night too (since 2026-11-23; before, the window reached into the morning and so did the
+descheduler, whose moves took sites offline for minutes). How that window fits between the k3s
+upgrades and the OS updates, and its times, are "The night's maintenance order" in
+[`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 
 ## Design
 

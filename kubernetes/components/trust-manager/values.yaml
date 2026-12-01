@@ -1,4 +1,4 @@
-# Helm values for trust-manager; the chart version is pinned in the cluster's Application. Only
+# Helm values for trust-manager; the chart's patch range is in the cluster's Application. Only
 # what differs from the chart's defaults is set.
 
 app:

@@ -3,9 +3,9 @@
 ## Purpose
 
 The VPA recommender: Kubernetes' own estimate of the memory and CPU each container should request
-(`kubernetes/clusters/prod/vertical-pod-autoscaler.yaml`, the chart pinned there, values in this
-directory, namespace `vertical-pod-autoscaler`). From the Kubernetes autoscaler project. It is a
-second opinion next to our own sizing rule (Grafana's dashboard "Memory sizing",
+(`kubernetes/clusters/prod/vertical-pod-autoscaler.yaml`, the chart's patch range there, values
+in this directory, namespace `vertical-pod-autoscaler`). From the Kubernetes autoscaler project.
+It is a second opinion next to our own sizing rule (Grafana's dashboard "Memory sizing",
 [`../kube-prometheus-stack/README.md`](../kube-prometheus-stack/README.md)); nothing acts on what
 it says. How the cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
 

@@ -72,8 +72,8 @@ The database is `robines_portfolio` in the shared MariaDB, the uploads are in th
   `robines.space` since its DMARC record is relaxed
   ([`../../../tofu/cloudflare/README.md`, "Sending through
   mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat)). No IP restriction on the
-  SMTP user: the password is its only guard. The mailomat plan's 200 mails a month are shared with
-  the other sites ([`../arepazo/README.md`](../arepazo/README.md)).
+  SMTP user: the password is its only guard. It shares mailomat's sending limit with every app
+  ([`../mailomat-watch/README.md`](../mailomat-watch/README.md#why)).
 - **Counted in Matomo** (site 2, since 2026-10-23; [the chart's "Web
   analytics"](../../charts/wordpress/README.md#web-analytics)): cookieless for everyone, with
   cookies for whoever allows statistics in the WPConsent banner

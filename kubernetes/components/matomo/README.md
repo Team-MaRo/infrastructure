@@ -85,8 +85,9 @@ plugin fails (Matomo's own login form), its password in 1Password
 Scheduled email reports (and invitations) go out through mailomat like the cluster's other mail
 (`tofu/cloudflare/README.md`, "Sending through mailomat"): from `Matomo <matomo@d3strukt0r.dev>`,
 logged in as `matomo@mailomat.d3strukt0r.dev` on `smtp.mailomat.cloud:587` with STARTTLS. The
-reports are sent by the archive CronJob, so both it and the web pod get the password. They count
-against mailomat's 200 mails a month shared by every app. The settings are in
+reports are sent by the archive CronJob, so both it and the web pod get the password. They share
+mailomat's sending limit with every app
+([`../mailomat-watch/README.md`](../mailomat-watch/README.md#why)). The settings are in
 `common.config.ini.php`, not in the UI's "E-Mail-Server-Einstellungen", which would write
 `config.ini.php` - rebuilt at every start.
 
@@ -157,7 +158,8 @@ site holds empty days). Only superusers see them. The account's last property, D
 
 Visitor locations come from DB-IP's free city database (IP to City Lite, CC BY 4.0 - DB-IP asks
 for "IP Geolocation by DB-IP" wherever the data is shown publicly; Matomo's reports are not).
-The CronJob `geoip` fetches it on the 3rd of each month into the bucket
+The CronJob `geoip` ([`cronjob-geoip.yaml`](cronjob-geoip.yaml)) fetches it once a month into
+the bucket
 (`geoip/DBIP-City-Lite.mmdb`); `prepare` copies it into `misc/` at every start, where Matomo
 looks for that file name. A failed run raises `KubeJobFailed`; Matomo keeps the previous
 database until then. If the bucket fails at a start, `prepare` fetches the current month's file
@@ -167,9 +169,9 @@ without it, guessing the country from the browser's language. To fill the bucket
 
 ### Archiving
 
-The CronJob `archive` runs `core:archive` every hour at :05 in a pod of its own (`prepare.sh
+The CronJob `archive` runs `core:archive` every hour in a pod of its own (`prepare.sh
 archive`: code and configuration only), with PHP's memory limit raised to what Matomo asks for
-when archiving (`PHP_MEMORY_LIMIT` and `resources` in
+when archiving (`schedule`, `PHP_MEMORY_LIMIT` and `resources` in
 [`cronjob-archive.yaml`](cronjob-archive.yaml), the reasons beside them). Reports of the current
 day appear within the hour. A failed run raises `KubeJobFailed`; the next run catches up.
 

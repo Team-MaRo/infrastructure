@@ -3,8 +3,9 @@
 ## Purpose
 
 The login gate: UIs without a Zitadel login of their own - the Traefik dashboard, phpMyAdmin,
-Prometheus, Alertmanager and Goldilocks - sit behind oauth2-proxy (`kubernetes/clusters/prod/oauth2-proxy.yaml`, chart pinned, values and extra
-objects in this directory, namespace `oauth2-proxy`). Traefik asks it about every request (a
+Prometheus, Alertmanager and Goldilocks - sit behind oauth2-proxy
+(`kubernetes/clusters/prod/oauth2-proxy.yaml`, chart on a patch range, values and extra objects in
+this directory, namespace `oauth2-proxy`). Traefik asks it about every request (a
 `forwardAuth` Middleware); it never proxies a request itself (`upstreams: static://202`). How the
 cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
@@ -20,9 +21,10 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
   to every name under the domain - all of them on the cluster since the old server went
   (2026-10-04). It is encrypted with the cookie secret.
 - **A confidential client** (`tofu/zitadel/apps_oauth2_proxy.tf`, auth method BASIC), not a
-  public one with PKCE like Argo CD's or Grafana's: oauth2-proxy refuses to run without a secret. The secret Zitadel returned at creation is in the
-  tofu state, so it was regenerated in the console at once; the live one and the cookie secret
-  are in 1Password [`Zitadel | Prod | oauth2-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=7ckbf72eceri3t2s3cy7c5du2y&h=my.1password.com) and OpenBao `secret/oauth2-proxy`, delivered
+  public one with PKCE like Argo CD's or Grafana's: oauth2-proxy refuses to run without a
+  secret. The secret Zitadel returned at creation is in the tofu state, so it was regenerated
+  in the console at once; the live one and the cookie secret are in 1Password
+  [`Zitadel | Prod | oauth2-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=7ckbf72eceri3t2s3cy7c5du2y&h=my.1password.com) and OpenBao `secret/oauth2-proxy`, delivered
   by the ExternalSecret `oauth2-proxy` (the client ID, not secret, is written into its
   template).
 - **The Middleware exists once per guarded namespace** (`kube-system`, `phpmyadmin`,

@@ -3,8 +3,8 @@
 ## Purpose
 
 Restarts a workload when a Secret or ConfigMap it reads only at start changes
-(`kubernetes/clusters/prod/reloader.yaml`, the stakater/reloader chart pinned there, values in
-this directory, namespace `reloader`). How the cluster's manifests fit together is in
+(`kubernetes/clusters/prod/reloader.yaml`, the stakater/reloader chart's patch range there,
+values in this directory, namespace `reloader`). How the cluster's manifests fit together is in
 [`kubernetes/README.md`](../../README.md).
 
 ## Context

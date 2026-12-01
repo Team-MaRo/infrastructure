@@ -1,4 +1,4 @@
-# Helm values for kube-prometheus-stack; the chart version is pinned in the cluster's
+# Helm values for kube-prometheus-stack; the chart's patch range is in the cluster's
 # Application. Namespace monitoring gets Kyverno's LimitRange like any app namespace, so only
 # containers that need more than its defaults (kubernetes/components/kyverno/default-resources.yaml)
 # set resources here.

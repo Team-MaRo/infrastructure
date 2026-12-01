@@ -21,9 +21,10 @@ in [`../rabbitmq-operators/`](../rabbitmq-operators/README.md).
   being OOM-killed, and a free-disk threshold blocks them before the volume is full: stopping
   while there is room left keeps its own writes and paging memory to disk working (the threshold
   at least the memory watermark, as RabbitMQ advises); a full disk would crash it instead.
-  Consumers keep working through either alarm, and it clears by itself. The first figures were
-  measured in a local kind cluster; re-sized by the
-  [sizing rule](../kyverno/README.md#default-resources) once prod has a week of data.
+  Consumers keep working through either alarm, and it clears by itself. The figures were
+  measured in a local kind cluster (2026-11-19) and on 2026-12-01 not yet re-sized from prod's
+  data by the [sizing rule](../kyverno/README.md#default-resources), although prod has run it
+  since 2026-11-19.
 - **Restricted Pod Security** through `override.statefulSet`: the pod gets `runAsNonRoot` and the
   seccomp profile, both containers no privilege escalation and no capabilities - the operator
   leaves them out. Tested under an enforcing namespace in kind.

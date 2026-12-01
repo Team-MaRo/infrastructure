@@ -2,8 +2,9 @@
 
 ## Purpose
 
-k3s takes its scheduled snapshots (k3s's default schedule, 00:00 and 12:00 UTC; the midnight one
-opens "The night's maintenance order" in
+k3s takes its scheduled snapshots (k3s's default schedule, in the `k3s_config` comment in
+[`ansible/roles/k3s/defaults/main.yml`](../../../../ansible/roles/k3s/defaults/main.yml); the
+night's one opens "The night's maintenance order" in
 [`AGENTS.md`](../../../../AGENTS.md#the-nights-maintenance-order)) onto each server's disk and uploads
 each to `d3strukt0r-prod-etcd` with the cluster's own S3 key. The ExternalSecret in this
 directory (`external-secret.yaml`, Application `etcd-snapshots`, in the cluster directory

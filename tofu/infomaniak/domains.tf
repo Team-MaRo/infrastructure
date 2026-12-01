@@ -4,7 +4,7 @@ locals {
   cloudflare_nameservers = ["brenda.ns.cloudflare.com.", "wesley.ns.cloudflare.com."]
 
   # dnssec is the expected state at the registry, i.e. whether a DS record exists in
-  # the parent zone. None of these have DNSSEC enabled today.
+  # the parent zone. None of these had DNSSEC enabled on 2026-12-01.
   domains = {
     "d3st.dev"               = { dnssec = false }
     "d3st.org"               = { dnssec = false }

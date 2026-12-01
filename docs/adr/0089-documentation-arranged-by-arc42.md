@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-30
 decision-makers: [D3strukt0r]
 ---
@@ -55,9 +55,9 @@ directory already fit, and it is meant to be tailored rather than filled in comp
   instead of re-explaining them.
 - Bad, because every README has to be reordered once - done together with removing the copies
   ([0001](0001-one-fact-one-home.md)), which touches every README anyway.
-- Bad, because the overview's links must follow when a README or record is renamed. The link
-  check planned in [0001](0001-one-fact-one-home.md) is meant to catch that; until it is built,
-  a rename needs a search for its links.
+- Bad, because the overview's links must follow when a README or record is renamed - which the
+  link check in [0001](0001-one-fact-one-home.md)'s "Confirmation" catches (the hook before a
+  commit, the workflow on every push).
 
 ## Pros and Cons of the Options
 
@@ -83,8 +83,9 @@ directory already fit, and it is meant to be tailored rather than filled in comp
 
 ## More Information
 
-- The per-README outline is applied in the same pass as the clean-up of copies; until then the
-  READMEs keep their present order. Next stage (decided, not built).
+- Applied on 2026-12-01 in the same pass as the clean-up of copies
+  ([0001](0001-one-fact-one-home.md)): a376a52, 45ea894 and 2129e93 (link check, anchors, one
+  home per fact), then 2fe4b19 to b829339 (every README arranged by arc42 and trimmed).
 - arc42: https://arc42.org/overview, its documentation: https://docs.arc42.org/
 - C4 model: https://c4model.com/
 - Diátaxis: https://diataxis.fr/

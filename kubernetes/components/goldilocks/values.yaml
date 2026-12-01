@@ -1,4 +1,4 @@
-# Helm values for Goldilocks; the chart version is pinned in the cluster's Application. Only what
+# Helm values for Goldilocks; the chart's patch range is in the cluster's Application. Only what
 # differs from the chart's and Goldilocks' defaults is set.
 
 image:

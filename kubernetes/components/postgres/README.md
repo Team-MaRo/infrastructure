@@ -59,8 +59,8 @@ manifests fit together is in [`kubernetes/README.md`](../../README.md).
     S3-compatible stores reject - the plugin docs' workaround) and memory for the sidecar, whose
     uploads need more than the LimitRange's default limit. No region is set: Hetzner accepts
     requests signed for boto3's default (tested 2026-09-29).
-  - `ScheduledBackup` `postgres-daily` every night, from the replica (the cluster's default
-    target), and once right away when created.
+  - `ScheduledBackup` `postgres-daily` every night (`schedule` in `backups.yaml`), from the
+    replica (the cluster's default target), and once right away when created.
   - **A `.sql.gz` of every database every night** (since 2026-11-18, `database-dumps.yaml`): the
     CronJob `database-dumps` dumps each database (but `postgres`, the templates and the unused
     `app`) with `pg_dump` from a replica (`postgres-ro`), verified TLS, and uploads

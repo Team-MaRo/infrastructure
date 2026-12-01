@@ -199,7 +199,8 @@ values written into each Application. A staged rollout needs the chart in a regi
 ### What runs
 
 One pod (`templates/deployment.yaml`) and two CronJobs (`templates/cronjob.yaml`,
-`templates/cronjob-plugin-updates.yaml`), in a namespace named after the site:
+`templates/cronjob-plugin-updates.yaml`), a third with WooCommerce
+(`templates/cronjob-geoip.yaml`), in a namespace named after the site:
 
 | Container | Image | Does |
 |---|---|---|
@@ -211,6 +212,7 @@ One pod (`templates/deployment.yaml`) and two CronJobs (`templates/cronjob.yaml`
 | `uploads-proxy` | `ghcr.io/nginx/nginx-s3-gateway/nginx-oss-s3-gateway` | serves `/wp-content/uploads/` from the private bucket |
 | CronJob `wp-cron` | `curlimages/curl` | calls `http://web/wp-cron.php` ("WP-Cron from a CronJob") |
 | CronJob `plugin-updates` | `docker.io/alpine/kubectl` | at night restarts the pod when a plugin or theme has a newer release its range allows ("Nightly updates") |
+| CronJob `geoip` (with WooCommerce) | `curlimages/curl` | fetches DB-IP's country database into the site's bucket once a month ("WooCommerce") |
 
 Beside them: the Service and Ingress `web` (cert-manager creates the Certificate `web-tls` from
 its annotation; the Service also carries nginx's metrics port 9253 for `plugin-updates`), the
@@ -606,10 +608,11 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
   country database ("IP to Country Lite", CC BY 4.0) in the pod at `/var/lib/geoip/`, else no
   country. Requests from inside the cluster (probes, `wp-cron`) and names not proxied through
   Cloudflare carry no header and use the database. The CronJob `geoip`
-  (`templates/cronjob-geoip.yaml`) fetches it on the 3rd of each month into the site's bucket under
-  `geoip/` (outside `uploads/`, so the uploads proxy never serves it), and every start copies it into
-  the pod; if the bucket has none yet, the start fetches this or last month's straight from DB-IP,
-  and without either the site starts and goes by the header alone. WooCommerce's MaxMind
+  (`templates/cronjob-geoip.yaml`, its `schedule`) fetches it once a month into the site's bucket
+  under `geoip/` (outside `uploads/`, so the uploads proxy never serves it), and every start
+  copies it into the pod; if the bucket has none yet, the start fetches this or last month's
+  straight from DB-IP, and without either the site starts and goes by the header alone.
+  WooCommerce's MaxMind
   integration is removed, so it no longer downloads its own database into the bucket nor asks for
   a licence key. DB-IP asks for "IP Geolocation by DB-IP" wherever the data is shown publicly;
   WooCommerce only uses it internally. To fill the bucket now:
@@ -635,14 +638,15 @@ kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- 
 
 - **WP-Cron from a CronJob.** WordPress would run its scheduled tasks on visitors' page loads by
   calling its own public address; `DISABLE_WP_CRON` turns that off and the CronJob calls
-  `wp-cron.php` through the Service every five minutes - on time, independent of visitors, past
-  any basic auth on the Ingress, and a failing run shows as a failed Job. While the pod is missing
-  (a node drained for a reboot, the new pod still assembling WordPress) curl retries every 30 s
-  for up to 5 minutes instead of failing; a kured reboot failed a run that way (2026-10-18). An
-  outage that keeps php-fpm busy for longer still fails the run (Object Storage, 2026-10-26) -
-  the alert is right then, and a longer retry would only hide the outage. A
-  finished Job deletes itself a day later (`ttlSecondsAfterFinished`), so KubeJobFailed fires once
-  and clears itself; the run's output stays in Loki: `{namespace="<site>", container="wp-cron"}`.
+  `wp-cron.php` through the Service (`schedule` in `templates/cronjob.yaml`) - on time,
+  independent of visitors, past any basic auth on the Ingress, and a failing run shows as a
+  failed Job. While the pod is missing (a node drained for a reboot, the new pod still
+  assembling WordPress) curl retries every 30 s for up to 5 minutes instead of failing; a kured
+  reboot failed a run that way (2026-10-18). An outage that keeps php-fpm busy for longer still
+  fails the run (Object Storage, 2026-10-26) - the alert is right then, and a longer retry would
+  only hide the outage. A finished Job deletes itself a day later (`ttlSecondsAfterFinished`), so
+  KubeJobFailed fires once and clears itself; the run's output stays in Loki:
+  `{namespace="<site>", container="wp-cron"}`.
 - **Patient probes.** Startup and readiness go through WordPress (`/robots.txt`), but with a
   long timeout and rarely (`templates/deployment.yaml`, the derivation beside them): under load
   PHP sometimes needs more than the default timeout, and three slow answers in a row take the pod
@@ -663,18 +667,18 @@ Every site checks WordPress, its plugins and its themes once a day for known vul
 and for plugins wordpress.org has closed; Prometheus alerts like on anything else (rules in
 [`../../components/kube-prometheus-stack/wordpress.yaml`](../../components/kube-prometheus-stack/wordpress.yaml)).
 
-- **How**: the must-use plugin `files/vulnerability-check.php` schedules a daily event at 00:45
-  Zurich time in WordPress' own cron (run by the CronJob `wp-cron`), asks for every installed item
-  and stores the result in the option `vulnerability_check`. A daily event moves by an hour when
-  the clocks change, so an event at any other time (also one an older version scheduled at a
-  pod's first start) is scheduled anew at the next request. `files/vulnerability-metrics.php` - outside the
-  directory WordPress loads plugins from, started with `SHORTINIT` so no plugin or theme runs -
-  serves it on nginx's metrics port as `/wordpress` (cluster-internal, like `/metrics`), scraped
-  every minute through the PodMonitor (a longer interval leaves gaps past Prometheus' five-minute
-  lookback, and the alerts' `for` would keep restarting). That endpoint carries the label
-  `endpoint="wordpress"` (a relabeling): on the same port as `/metrics` its `up` and `scrape_*`
-  series had the same labels as php-fpm's, and Prometheus rejected one of the two samples as out
-  of order.
+- **How**: the must-use plugin `files/vulnerability-check.php` schedules a daily event at night
+  (its time in that file) in WordPress' own cron (run by the CronJob `wp-cron`), asks for every
+  installed item and stores the result in the option `vulnerability_check`. A daily event moves
+  by an hour when the clocks change, so an event at any other time (also one an older version
+  scheduled at a pod's first start) is scheduled anew at the next request.
+  `files/vulnerability-metrics.php` - outside the directory WordPress loads plugins from, started
+  with `SHORTINIT` so no plugin or theme runs - serves it on nginx's metrics port as `/wordpress`
+  (cluster-internal, like `/metrics`), scraped every minute through the PodMonitor (a longer
+  interval leaves gaps past Prometheus' five-minute lookback, and the alerts' `for` would keep
+  restarting). That endpoint carries the label `endpoint="wordpress"` (a relabeling): on the same
+  port as `/metrics` its `up` and `scrape_*` series had the same labels as php-fpm's, and
+  Prometheus rejected one of the two samples as out of order.
 - **Sources**: known vulnerabilities from [WPVulnerability.net](https://www.wpvulnerability.net/)
   (free, no account, CC0 data; it gathers CVE/NVD, Patchstack, WPScan and Wordfence), one
   request per item; closures from api.wordpress.org (`error: closed` with date and reason). The
@@ -707,7 +711,7 @@ the next restart (arepazo ran PDF Invoices 6.0.0, CVSS 7.2, for days after 6.0.1
 a site restarts when anything it installs from wordpress.org has a newer release its version or
 range in the values allows - any release, not only security fixes (decided 2026-11-29).
 
-- **What triggers a restart**: the daily check (00:45, "Vulnerability check") compares, for every
+- **What triggers a restart**: the daily check ("Vulnerability check") compares, for every
   line of the site's `plugins.txt` (`templates/configmap.yaml`; the init container copies it and
   `files/plugin-range.php` next to the metrics script, since php-fpm does not mount `/config`),
   the installed version on disk with the release the init container would pick from wordpress.org's
@@ -724,11 +728,12 @@ range in the values allows - any release, not only security fixes (decided 2026-
   pod's version. So any restart - kured, the descheduler, Keel, a values change, by hand - clears
   the updates it brought at once, not only the next check. An item missing from the file, or a pod
   without it, reports the check's own result, so an update never disappears unseen.
-- **The restart**: the CronJob `plugin-updates` (`templates/cronjob-plugin-updates.yaml`) at 05:55
-  Zurich time ([AGENTS.md, "The night's maintenance
+- **The restart**: the CronJob `plugin-updates` (`schedule` in
+  `templates/cronjob-plugin-updates.yaml`; the times are [AGENTS.md, "The night's maintenance
   order"](../../../AGENTS.md#the-nights-maintenance-order)): after kured's reboots and the
   descheduler, which restart pods anyway - a site one of them restarted has installed
-  the update and is not restarted again - and done by 06:00, a rollout taking 1-2.5 minutes. It
+  the update and is not restarted again - and done before the morning, a rollout taking 1-2.5
+  minutes. It
   reads `http://web:9253/wordpress` through the Service - no internet, and WordPress' pod gets no
   rights in the API - and when it lists an update runs `kubectl rollout restart deployment/web` and
   `kubectl rollout status --timeout=12m`. A rolling update with a surge of one: the old pod serves

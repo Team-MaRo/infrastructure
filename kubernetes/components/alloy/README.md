@@ -3,7 +3,7 @@
 ## Purpose
 
 Log collection and the traces' entry on every node (`kubernetes/clusters/prod/alloy.yaml`, chart
-`grafana/alloy` pinned, values and extra manifests in this directory). How the cluster's
+`grafana/alloy` on a patch range, values and extra manifests in this directory). How the cluster's
 manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
 Alloy runs on every node and sends that node's container logs (`/var/log/pods`) and whole

@@ -2,9 +2,10 @@
 
 ## Purpose
 
-Log storage (`kubernetes/clusters/prod/loki.yaml`, chart `grafana-community/loki` pinned - the
-chart moved out of `grafana/helm-charts` - values and extra manifests in this directory). How the
-cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
+Log storage (`kubernetes/clusters/prod/loki.yaml`, chart `grafana-community/loki` on a patch
+range - the chart moved out of `grafana/helm-charts` - values and extra manifests in this
+directory). How the cluster's manifests fit together is in
+[`kubernetes/README.md`](../../README.md).
 
 ## Context
 
