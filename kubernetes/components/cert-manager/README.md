@@ -24,10 +24,9 @@ The databases' CA certificates are distributed by trust-manager, from the same p
 
 ### How it issues
 
-- **DNS-01 over the Cloudflare API**, not HTTP-01: cert-manager proves a name by creating an
-  `_acme-challenge` TXT record and deletes it afterwards. No records need preparing, Let's
-  Encrypt never has to reach the cluster, and it works for cluster-internal names and
-  wildcards. Every zone's CAA records (since 2026-09-26) allow only Let's Encrypt, which
+- **DNS-01 over the Cloudflare API** ([0043](../../../docs/adr/0043-certificates-dns-01.md)):
+  cert-manager proves a name by creating an `_acme-challenge` TXT record and deletes it
+  afterwards. Every zone's CAA records (since 2026-09-26) allow only Let's Encrypt, which
   cert-manager uses; Cloudflare adds its own CAs for its edge certificates by itself
   ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md#caa-only-lets-encrypt)).
 - **Two tokens, one per Cloudflare account** - a token cannot span accounts. Each issuer
@@ -68,9 +67,10 @@ The databases' CA certificates are distributed by trust-manager, from the same p
 
 cert-manager's controller is scraped through a ServiceMonitor (`http-metrics` 9402); the
 monitor and the rules get `SkipDryRunOnMissingResource=true` from the shared Component
-`shared/monitoring-sync-options`, since the CRD belongs to another Application. Alerts: `CertificateNotReady` (1 h), `CertificateRenewalOverdue` (2 days
-past the renewal time cert-manager set - independent of the lifetime) and
-`CertificateExpiringSoon` (under 7 days, critical).
+`shared/monitoring-sync-options`, since the CRD belongs to another Application. Alerts
+([`rules.yaml`](rules.yaml)): `CertificateNotReady`, `CertificateRenewalOverdue` (past the
+renewal time cert-manager set - independent of the lifetime) and `CertificateExpiringSoon`
+(close to expiry, critical).
 
 ## Decisions
 

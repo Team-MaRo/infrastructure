@@ -11,22 +11,21 @@ namespace. Argo CD itself is [`../argocd/`](../argocd/README.md).
 
 ### Why it is separate
 
-**Nothing in `components/argocd/` may need another component's CRDs**: the bootstrap applies
-it to a fresh cluster before cert-manager, External Secrets or the Prometheus operator exist.
-Argo CD's webhook secret and its ServiceMonitors are therefore
-`components/argocd-integrations/`, an Application of their own (with the finalizer). Its
-certificate used to be here too (a `Certificate` needs cert-manager's CRD); since 2026-10-20
-cert-manager creates it from the annotation on Argo CD's own Ingress
-(`components/argocd/ingress.yaml`) - an annotation needs no CRD, so a fresh cluster applies it
-before cert-manager exists, and the certificate follows once cert-manager runs.
+Argo CD's own component may need no other component's CRDs, since the bootstrap applies it before
+they exist - "The installation" in
+[`../argocd/README.md`](../argocd/README.md#the-installation). Argo CD's webhook secret and its
+ServiceMonitors are therefore here, an Application of their own (with the finalizer). Its
+certificate sat in `components/argocd/` until 2026-09-30, which would have broken a rebuild, then
+here (a `Certificate` needs cert-manager's CRD); since 2026-10-20 cert-manager creates it from the
+annotation on Argo CD's own Ingress (`components/argocd/ingress.yaml`) - an annotation needs no
+CRD, so a fresh cluster applies it before cert-manager exists, and the certificate follows once
+cert-manager runs.
 
 ### What it holds
 
 - `external-secrets.yaml` - the GitHub webhook secret, from OpenBao `secret/argocd-webhook`
   (1Password [`GitHub | infrastructure | Argo CD webhook`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=gknq7z4job2lgkcpzszvucaxay&h=my.1password.com)).
-  `argocd-secret` carries only the reference `$argocd-webhook:github-secret`, and the Secret it
-  names needs the label `app.kubernetes.io/part-of: argocd`. How the webhook works is "How
-  quickly a push arrives" in
+  How the webhook and this Secret work is "How quickly a push arrives" in
   [`../argocd/README.md`](../argocd/README.md#how-quickly-a-push-arrives).
 - `repository-infrastructure-private.yaml` - read access to `Team-MaRo/infrastructure-private`,
   which the Application `private` (`clusters/prod/private.yaml`) syncs: a fine-grained token of
@@ -39,8 +38,8 @@ before cert-manager exists, and the certificate follows once cert-manager runs.
   what runs keeps running, only new commits stop arriving.
 - `service-monitor.yaml` - Argo CD is scraped through one ServiceMonitor (every Argo CD
   metrics Service has the `part-of: argocd` label and a `metrics` port).
-- `rules.yaml` - the alerts `ArgoCDApplicationOutOfSync` and `ArgoCDApplicationUnhealthy`
-  (30 min).
+- `rules.yaml` - the alerts `ArgoCDApplicationOutOfSync` (an Application not in sync with git)
+  and `ArgoCDApplicationUnhealthy` (any health but Healthy or Suspended).
 
 Each monitor and rule gets `SkipDryRunOnMissingResource=true` from the shared Component
 `shared/monitoring-sync-options`, since the CRD belongs to another Application.

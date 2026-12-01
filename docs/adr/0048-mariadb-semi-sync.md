@@ -98,7 +98,7 @@ Proposed on 2026-11-24, declined.
 ## More Information
 
 - [`kubernetes/components/mariadb-operator/README.md`](../../kubernetes/components/mariadb-operator/README.md) -
-  why not Galera, the operator's weak spot, the operator running twice
+  the operator's weak spot, the operator running twice
   ([0053](0053-operators-run-twice.md)).
 - [`kubernetes/components/mariadb/README.md`](../../kubernetes/components/mariadb/README.md) -
   failover settings, the semi-sync hang, backups and point-in-time recovery, runbooks.

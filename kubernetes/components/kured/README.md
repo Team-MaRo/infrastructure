@@ -2,20 +2,20 @@
 
 ## Purpose
 
-Reboots are kured's (its Helm chart from `https://kubereboot.github.io/charts` with a patch range
-in `targetRevision` of [`kured.yaml`](../../clusters/prod/kured.yaml), so its patch releases
-arrive by themselves; the reboot window and the rest in [`values.yaml`](values.yaml), in
-`kube-system`; until 2026-11-17 the pinned release manifest). A kernel update leaves
-`/var/run/reboot-required` behind - written by unattended-upgrades' hook in
-`/etc/kernel/postinst.d/` - and kured, checking every 10 minutes inside its window (04:00-05:30
-Zurich time), takes a lock on its own DaemonSet, cordons and **drains** the node, reboots it and
-uncordons it once it is back; then the next node may take the lock. The pods a drain moved
-stay where they landed, so the last node rebooted comes back nearly empty; the descheduler
+Reboots are kured's (its Helm chart from `https://kubereboot.github.io/charts` with a patch range in
+`targetRevision` of [`kured.yaml`](../../clusters/prod/kured.yaml), so its patch releases arrive by
+themselves; the reboot window and the rest in [`values.yaml`](values.yaml), in `kube-system`; until
+2026-11-17 the pinned release manifest). A kernel update leaves `/var/run/reboot-required` behind -
+written by unattended-upgrades' hook in `/etc/kernel/postinst.d/` - and kured, checking periodically
+inside its window (04:00-05:30 Zurich time; `period` and the window in
+[`values.yaml`](values.yaml)), takes a lock on its own DaemonSet, cordons and **drains** the node,
+reboots it and uncordons it once it is back; then the next node may take the lock. The pods a drain
+moved stay where they landed, so the last node rebooted comes back nearly empty; the descheduler
 moves some back after the window ([`../descheduler/README.md`](../descheduler/README.md)); the
 window ends early enough that this happens at night too (since 2026-11-23; before, the window
 reached into the morning and so did the descheduler, whose moves took sites offline for minutes).
-How that window fits between the k3s upgrades and the OS updates is "The night's maintenance
-order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
+How that window fits between the k3s upgrades and the OS updates is "The night's maintenance order"
+in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 
 ## Design
 
@@ -41,8 +41,7 @@ order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
   CronJob `mariadb-primary-off-rebooting-node` switches the primary away when the primary's node
   has the mark **and** kured's metric `kured_reboot_required` is 1 there (read from Prometheus;
   without an answer, on the mark alone) - never onto a node that is cordoned or due for a reboot
-  itself (`../mariadb/README.md`) - and kured reboots the node on its next round (at most 10
-  minutes later).
+  itself (`../mariadb/README.md`) - and kured reboots the node on its next round.
 - **Memory set in the values** (`resources` in [`values.yaml`](values.yaml), the derivation
   beside it): the chart sets none, and kube-system has no LimitRange
   ([sizing rule](../kyverno/README.md#default-resources)).
@@ -52,12 +51,13 @@ order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 
 ## Runtime
 
-- **`NodeRebootPending`** (warning) fires when a node has needed a reboot for over 26 hours -
-  a blocked node is never cordoned, so `NodeCordonedTooLong` does not see it. The metric
-  `kured_reboot_required` comes from the PodMonitor `pod-monitor.yaml`. Check kured's log on the
-  node and the last job of `mariadb-primary-off-rebooting-node` in `mariadb`: its last line says
-  why it did not switch (MariaDB or the other pod not Ready, that pod terminating, its node
-  cordoned or due for a reboot itself).
+- **`NodeRebootPending`** (warning, `kube-prometheus-stack/rules.yaml`) fires when a node has needed
+  a reboot through a missed window and the next - a blocked node is never cordoned, so
+  `NodeCordonedTooLong` does not see it. The metric `kured_reboot_required` comes from the
+  PodMonitor `pod-monitor.yaml`. Check kured's log on the node and the last job of
+  `mariadb-primary-off-rebooting-node` in `mariadb`: its last line says why it did not switch
+  (MariaDB or the other pod not Ready, that pod terminating, its node cordoned or due for a reboot
+  itself).
 
 ## Decisions
 
@@ -71,8 +71,7 @@ order" in [`AGENTS.md`](../../../AGENTS.md#the-nights-maintenance-order).
 ### Watching and testing it
 
 kured reboots a node when a kernel update asks for it (`/var/run/reboot-required`), one
-node at a time and only between 04:00 and 05:30 Zurich time: cordon, drain, reboot,
-uncordon.
+node at a time and only inside its window: cordon, drain, reboot, uncordon.
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n kube-system logs -l name=kured --prefix   # every node

@@ -50,8 +50,8 @@ install, so a new node starts with them, and on a node already running k3s a cha
 it and waits for `readyz` before moving on - one node at a time, thanks to `serial: 1`, so
 etcd never loses its quorum. k3s reads drop-ins even without a `config.yaml` (checked in its
 source). The first use is `disable: [local-storage]`, which removed the local-path
-provisioner and its StorageClass: node disks are 40 GB and hold the OS, and data there dies
-with the node.
+provisioner and its StorageClass: node disks are 40 GB and hold the OS
+([ADR 0017](../../../docs/adr/0017-hetzner-volumes-retain.md)).
 
 Besides that it holds the etcd snapshot upload to S3, the WireGuard
 backend for the pod network (`flannel-backend: wireguard-native`, which encrypts pod traffic
@@ -70,62 +70,43 @@ replaces k3s's as a whole**, maps included. What a group of nodes sets different
 `k3s_kubelet_config_overrides`, merged into `k3s_kubelet_config` key by key - a group setting
 `k3s_kubelet_config` itself would replace the whole map.
 
-What it sets, and why (measured 2026-10-06):
+What it sets - the values and their derivations, with the measurements behind them, are the
+comments beside them in [`defaults/main.yml`](defaults/main.yml):
 
-- **`evictionHard`**: k3s sets only `imagefs.available` and `nodefs.available` (5% each), which
-  drops the kubelet's memory threshold - no pod was ever evicted for memory, and prod-03 went
-  down to 78 MiB available. `memory.available: 200Mi` has the kubelet evict pods (those
-  furthest over their requests first) before the kernel's OOM killer chooses, which could hit
-  k3s or etcd. The two disk values are k3s's, repeated because the map is replaced.
-- **`kubeReserved: 2304Mi` and `systemReserved: 256Mi`** on the servers take memory k3s itself
-  and the OS use out of the node's allocatable, so the scheduler stops placing pods into it:
-  allocatable drops from 7.6 GiB to 4998 MiB on a cx33 (on `prod-01`, a cx43 since 2026-11-05:
-  from 15.3 GiB to 12861 MiB). Measured 2026-11-13..19 under a 2304MiB GOMEMLIMIT: k3s (API
-  server, etcd, controllers, kubelet) peaked at 2.5-2.6 GiB, containerd, the rest of the OS and
-  the kernel about 0.4 GiB besides. 1.5 GiB is k3s's baseline with embedded etcd ([resource
-  profiling](https://docs.k3s.io/reference/resource-profiling)); above that it grows mostly with
-  the CRDs - 133 here, whose schemas the API server keeps parsed several times over - and the
-  controllers watching them. 2304Mi (from 1536Mi on 2026-11-19) fits k3s under the 2048MiB limit
-  plus the OS, rounded down so a drained `prod-01`'s pods still fit on the other nodes (about
-  1 GiB to spare). The workers reserve 512Mi (below).
-- **`GOMEMLIMIT=2048MiB` for k3s on the servers** (`k3s_gomemlimit`), not a kubelet setting: an
+- **`evictionHard`**: k3s's defaults drop the kubelet's memory threshold, so `memory.available`
+  is set to have the kubelet evict pods (those furthest over their requests first) before the
+  kernel's OOM killer chooses, which could hit k3s or etcd. The two disk values are k3s's,
+  repeated because the map is replaced.
+- **`kubeReserved` and `systemReserved`** on the servers take memory k3s itself and the OS use
+  out of the node's allocatable, so the scheduler stops placing pods into it. The workers
+  reserve less (below).
+- **`GOMEMLIMIT` for k3s on the servers** (`k3s_gomemlimit`), not a kubelet setting: an
   `Environment=` line in the systemd drop-in `/etc/systemd/system/k3s.service.d/50-ansible.conf`.
-  Go otherwise lets k3s's heap grow to twice what is live before collecting: measured 2026-11-13,
-  2.1-2.4 GiB RSS (peaks 2.8-3.1 GiB in 7 days) for a live heap of 0.6-0.9 GiB, 1.35 GiB at most
-  on the server holding the leaders of etcd, the controller manager and the scheduler - which
-  server that is changes with restarts. The limit is soft: near it Go collects more often, above
-  it Go caps the collector at about half the CPU and lets memory grow, so it never kills k3s. A
-  live heap at the limit would cost that CPU. 2304MiB (2026-11-13) cut k3s's peaks to 2.5-2.6
-  GiB from 2.8-3.1, and the limit was lowered to 2048MiB on 2026-11-19. That costs CPU on the
-  largest server: at 2048MiB garbage collection took 23 % of k3s's CPU on `prod-01` on average,
-  43 % at most (measured 2026-11-23; earlier figures of 4 % and 0.6 % came from the wrong
-  metric). Agents run no API server or etcd and get none. `kubeReserved` is the
-  scheduler's view of the same memory, sized from this measurement.
-- **`imageMaximumGCAge: 72h`** deletes images no container has used for three days, however full
-  the disk is. Without it only the kubelet's threshold cleans, above 85 % of the 37 GiB, and old
-  versions from floating tags and chart releases pile up: 13.8-18.6 GiB of images per node on
-  2026-11-08, prod-02 at 78 % used. The kubelet does not keep image ages across a restart: after
-  every start it deletes nothing by age until the full period has passed, then every image not
-  used since that start (`freeOldImages` in its source). k3s restarted after 11, 5, 1-2 and 3 days
-  in the 17 days before - with a week, the cleanup would have run once. A deleted image comes back
-  from zot when a pod needs it; k3s's pinned pause image is never deleted. The
-  first age-based cleanup comes 72 h after a node's restart; `k3s crictl --timeout 60s rmi
-  --prune` on a node frees the space at once (only images no container uses). With crictl's
+  Go otherwise lets k3s's heap grow to twice what is live before collecting. The limit is soft:
+  near it Go collects more often, above it Go caps the collector at about half the CPU and lets
+  memory grow, so it never kills k3s - a live heap at the limit costs that CPU. Agents run no API
+  server or etcd and get none. `kubeReserved` is the scheduler's view of the same memory.
+- **`imageMaximumGCAge`** deletes images no container has used for that long, however full the
+  disk is; without it only the kubelet's disk threshold cleans, and old versions from floating
+  tags and chart releases pile up. The kubelet does not keep image ages across a restart, so the
+  first age-based cleanup comes that long after a node's restart. To free the space at once on a
+  node: `k3s crictl --timeout 60s rmi --prune` (only images no container uses). With crictl's
   default 2 s timeout most removals report `DeadlineExceeded`, although containerd completes them
   (2026-11-08).
 
 **What is capped and what is not.** The kubelet's default `enforceNodeAllocatable: [pods]`
 turns the reservation into a hard limit **for the pods together**: their cgroup
-(`kubepods.slice`) gets `memory.max` = capacity minus both reservations, 5198 MiB on a cx33
-server (13061 MiB on `prod-01`, 6990 MiB on the worker). k3s and the OS get **no** limit -
+(`kubepods.slice`) gets `memory.max` = capacity minus both reservations (the commands below read
+it per node): 5198 MiB on a cx33 server, 13061 MiB on `prod-01`, 6990 MiB on the worker
+(measured 2026-11-19, with the reservations of that day). k3s and the OS get **no** limit -
 enforcing `kubeReserved`/`systemReserved` would put one on k3s and etcd, so the role does not.
-Three things can then happen as memory fills up, per node (the figures for a cx33 server):
+Three things can then happen as memory fills up, per node:
 
 | What | When | Effect |
 |---|---|---|
-| Eviction, pods' share | pods together above ~4.9 GiB (allocatable minus 200 MiB) | the kubelet evicts pods |
-| Eviction, whole node | less than 200 MiB free of the 7.6 GiB - k3s grew past its reservation | the kubelet evicts pods |
-| Cgroup limit | pods together at 5198 MiB, faster than the kubelet reacted | the kernel kills a process inside a pod - never k3s |
+| Eviction, pods' share | pods together above allocatable (`kubepods.slice`'s `memory.max` minus `memory.available`) | the kubelet evicts pods |
+| Eviction, whole node | less than `memory.available` free on the node - k3s grew past its reservation | the kubelet evicts pods |
+| Cgroup limit | pods together at `kubepods.slice`'s `memory.max`, faster than the kubelet reacted | the kernel kills a process inside a pod - never k3s |
 
 Pods using more than their requests go first, the PriorityClass `stateful-core` last among those
 ([`kubernetes/components/priority-classes/README.md`](../../../kubernetes/components/priority-classes/README.md)).
@@ -149,13 +130,10 @@ ansible 'prod:!prod_agents' -b -m ansible.builtin.shell \
 
 **Kernel parameters (`k3s_sysctls`) and node labels (`k3s_node_labels`)** are the role's
 too. The sysctls go to `/etc/sysctl.d/50-ansible-k3s.conf` and apply at once, without a
-restart. `net.ipv4.ip_unprivileged_port_start = 80` lets Traefik listen on 80/443 on the host
-network without root. `fs.inotify.max_user_instances = 1024` replaces Debian's 128: containerd,
-k3s and every container running as root share root's inotify instances, prod-01 held 114 of
-the 128 on 2026-11-20, and at the limit new containers that watch files fail to start ("too
-many open files"). Watches stay at the kernel's default (at most 665 used of 61023,
-2026-11-22). Use and limit are measured by [`node_metrics`](../node_metrics/README.md), and
-`NodeInotifyInstancesHigh` warns at 80 %. Labels are set with `k3s kubectl label` on
+restart; each value and its reason (Traefik on 80/443 without root, root's inotify instances)
+is the comment beside it in [`defaults/main.yml`](defaults/main.yml). inotify use and limit are
+measured by [`node_metrics`](../node_metrics/README.md), and `NodeInotifyInstancesHigh` warns
+before the limit. Labels are set with `k3s kubectl label` on
 `k3s_init_node`, after reading the current ones, because k3s's `node-label` only applies at a
 node's first registration and a kubelet may not set `node-role.kubernetes.io/*` on itself. That
 uses the admin kubeconfig every server has and agents lack. `group_vars/prod.yml` labels every
@@ -165,11 +143,11 @@ node `node-role.kubernetes.io/ingress=true` (see
 
 ### Workers
 
-**A worker is a k3s agent**: kubelet, containerd and flannel, no API server and no etcd - so
-it adds capacity for workloads without touching etcd's quorum (three members stay three) and
-costs far less memory than a server. A server in Hetzner with the label `role=agent`
-(`tofu/hcloud`) lands in the inventory group **`prod_agents`**, whose
-`group_vars/prod_agents.yml` sets `k3s_agent: true`. The role then:
+**A worker is a k3s agent**: kubelet, containerd and flannel, no API server and no etcd - etcd
+stays at three members; an agent never runs as a server
+([ADR 0003](../../../docs/adr/0003-three-etcd-servers-plus-agents.md)). A server in Hetzner
+with the label `role=agent` (`tofu/hcloud`) lands in the inventory group **`prod_agents`**,
+whose `group_vars/prod_agents.yml` sets `k3s_agent: true`. The role then:
 
 - installs `k3s agent` against `k3s_init_node`'s private address with the server token, read
   from that node (`tasks/agent_join.yml`), with only `--node-ip` and `--flannel-iface`;
@@ -179,8 +157,8 @@ costs far less memory than a server. A server in Hetzner with the label `role=ag
 - skips the Pod Security and authentication files, which only an API server reads;
 - restarts `k3s-agent` instead of `k3s`, and asks `k3s_init_node` whether the node is Ready
   (`tasks/wait_node_ready.yml`), since an agent has no API to ask;
-- reserves less memory (`kubeReserved: 512Mi`) and sets `failSwapOn` in the kubelet drop-in, as
-  agents do not get the servers' install flags (`k3s_kubelet_config_overrides`);
+- reserves less memory and sets `failSwapOn` in the kubelet drop-in, as agents do not get the
+  servers' install flags (`k3s_kubelet_config_overrides` in `group_vars/prod_agents.yml`);
 - sets no ingress label: workers run no Traefik and have no DNS record.
 
 A dry run of a worker that does not exist yet can only show the drop-ins; the join needs the
@@ -203,10 +181,8 @@ The cluster was installed at k3s `v1.37.0+k3s1` (Kubernetes 1.37, containerd 2.3
 Debian 13 with kernel 6.12, and upgrades itself from there (see
 [`kubernetes/components/system-upgrade-controller/README.md`](../../../kubernetes/components/system-upgrade-controller/README.md)). That combination clears every requirement for **per-pod
 user namespaces** (`hostUsers: false`), which are GA and locked since Kubernetes 1.36 and need
-Linux 6.3+, containerd 2.0+ and an idmap-capable filesystem. This is the answer to wanting
-Podman's rootless property: k3s's own `--rootless` mode is experimental and, per its docs,
-multi-node rootless clusters are unsupported, so it is a single-node mode and not an option
-here.
+Linux 6.3+, containerd 2.0+ and an idmap-capable filesystem - rootless inside the pods rather
+than rootless k3s ([ADR 0012](../../../docs/adr/0012-pod-security-restricted.md)).
 
 The installer script is pinned as well: the role fetches `install.sh` from the release's
 own tag (`raw.githubusercontent.com/k3s-io/k3s/<k3s_version>/install.sh`), not from
@@ -218,12 +194,9 @@ own tag (`raw.githubusercontent.com/k3s-io/k3s/<k3s_version>/install.sh`), not f
 ### Pod Security admission
 
 Every namespace runs under the restricted Pod Security Standard, enforced by the API server
-itself (Pod Security Admission), not by Kyverno, which lets pods through unchecked while it is
-down, refuses policy changes until it is back and generates nothing until the first background
-scan after that ("When Kyverno is down" in
-[`kubernetes/components/kyverno/README.md`](../../../kubernetes/components/kyverno/README.md#when-kyverno-is-down)).
-The built-in admission cannot be down while the API server is up
-([ADR 0012](../../../docs/adr/0012-pod-security-restricted.md)).
+(Pod Security Admission) - why not Kyverno: [ADR 0012](../../../docs/adr/0012-pod-security-restricted.md)
+and "When Kyverno is down" in
+[`kubernetes/components/kyverno/README.md`](../../../kubernetes/components/kyverno/README.md#when-kyverno-is-down).
 
 - **Restricted means**, for every container: `runAsNonRoot`, `allowPrivilegeEscalation: false`,
   `capabilities.drop: [ALL]` (only `NET_BIND_SERVICE` may be added back), `seccompProfile:
@@ -281,9 +254,7 @@ k3s's pod network, Flannel, runs the `wireguard-native` backend (`flannel-backen
 `k3s_config`) instead of the default `vxlan`: every pair of nodes is joined by a WireGuard
 tunnel, interface `flannel-wg`, UDP 51820 over the private interface (`--flannel-iface`).
 Each node generates its own key pair and Flannel publishes the public keys as node
-annotations; nothing to manage. So all pod-to-pod traffic that leaves a node - External
-Secrets reading from OpenBao, later databases - is encrypted on the Hetzner private network,
-without TLS per service. The control plane (API server, kubelet, etcd) already used TLS.
+annotations ([ADR 0035](../../../docs/adr/0035-wireguard-pod-network.md)).
 
 - **The Hetzner firewall needs nothing**: it applies to the public side, not the private
   network the tunnels use.
@@ -298,7 +269,8 @@ without TLS per service. The control plane (API server, kubelet, etcd) already u
 
 ### etcd snapshots to Object Storage
 
-k3s takes its scheduled snapshots (00:00 and 12:00 UTC) onto each server's disk and uploads
+k3s takes its scheduled snapshots (k3s's default schedule, in the `k3s_config` comment in
+[`defaults/main.yml`](defaults/main.yml)) onto each server's disk and uploads
 each to `d3strukt0r-prod-etcd`. The bucket, the pruning and the restore are in
 [`kubernetes/clusters/prod/etcd-snapshots/README.md`](../../../kubernetes/clusters/prod/etcd-snapshots/README.md);
 what is k3s configuration is here.
@@ -306,23 +278,19 @@ what is k3s configuration is here.
 - **Retention is 5 (the default) - per node on disk, but in total in the bucket.** All three
   servers prune the same `etcd-snapshot-*` names in the one bucket, so it holds the newest 5
   of all of them: about a day, the last two rounds (seen 2026-09-29, the docs do not say so).
-  Every pruned snapshot stays readable for 7 more days as a noncurrent version (object lock
-  and the bucket's lifecycle rule), so a week can be restored, the older part by version ID -
-  see
+  Every pruned snapshot stays readable as a noncurrent version while the bucket's lock and
+  lifecycle rule keep it ([`tofu/objectstorage/etcd.tf`](../../../tofu/objectstorage/etcd.tf)),
+  the older part
+  restored by version ID - see
   [`kubernetes/clusters/prod/etcd-snapshots/README.md`](../../../kubernetes/clusters/prod/etcd-snapshots/README.md). Raising it
   would be `etcd-snapshot-retention` in `k3s_config`, which sets the S3 retention too: the
   Secret has no retention key, and the `etcd-s3-retention` flag, like every `etcd-s3-*` flag,
   would make k3s ignore the Secret.
 - **All S3 settings come from Secret `kube-system/k3s-etcd-snapshot-s3-config`.**
   `k3s_config` sets only `etcd-s3: true` and `etcd-s3-config-secret`; per k3s's docs, **any
-  other `etcd-s3-*` flag makes it ignore the Secret.** The Secret is built by the
-  ExternalSecret in `kubernetes/clusters/prod/etcd-snapshots/` (Application
-  `etcd-snapshots`, in the cluster directory rather than `components/` because the bucket
-  is prod's): endpoint, region `nbg1` and bucket in git, the cluster's own S3 key from
-  OpenBao `secret/etcd-snapshot-s3` (`access-key`, `secret-key`). That key is kept in
-  1Password ([`Hetzner | S3 | prod etcd snapshots`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=w2po7jqmxren7y7eruj73p5w4a&h=my.1password.com)) and copied into OpenBao with `bao kv put`
-  (command in the etcd-snapshots README); a restore uses the admin key instead. Console label
-  `prod etcd snapshots`.
+  other `etcd-s3-*` flag makes it ignore the Secret.** How the Secret is built, and the key
+  behind it:
+  [`kubernetes/clusters/prod/etcd-snapshots/README.md`](../../../kubernetes/clusters/prod/etcd-snapshots/README.md).
 
 ### Pulling through zot
 
@@ -336,31 +304,13 @@ Every node's containerd pulls through the cluster's own registry, zot at
   `docker.io/library/busybox` is fetched as `registry.d3strukt0r.dev/docker.io/library/busybox`.
   Manifests keep the original names, and Kyverno's allowed registries are unchanged.
 - **Order per pull**: the node's own Spegel, then zot, then the origin registry, which k3s always
-  tries last. Each of the six mirrors lists `k3s_spegel_url` (`http://<the node's private
-  IP>:30020`) before zot.
-- **Spegel shares layers between the nodes, by digest only**
-  ([`kubernetes/components/spegel/README.md`](../../../kubernetes/components/spegel/README.md)):
-  its registry filter answers every tag with 404, so containerd asks zot for the tag and then
-  fetches the manifest and layers by digest from a node that has them. Listed in
-  `registries.yaml` rather than written by Spegel itself, because k3s regenerates containerd's
-  `certs.d` from this file on every start - an entry only Spegel wrote would vanish with the next
-  k3s restart. k3s applies a mirror's `rewrite` to every endpoint, so Spegel gets
-  `docker.io/library/...` paths; harmless, since it looks layers up by digest alone. Not
-  reachable from outside (NodePort 30020 is not in the public firewall). While a node's Spegel is
-  down, containerd gets a refused connection and goes on to zot at once.
-- **zot**: a broken zot slows pulls down; it does not stop them - zot gives up on an unreachable
-  upstream within about 8 s, so the origin comes next ([zot README,
-  "Mirror"](../../../kubernetes/components/zot/README.md#mirror); before 2026-11-12 it held a pull
-  for minutes). zot asks the origin for every tag (a HEAD request, which Docker Hub does not count
-  against its pull limit), so a floating tag always resolves to the image it points to now.
-- **Not k3s's embedded registry** (`embedded-registry`, off since 2026-11-19): k3s's built-in
-  Spegel **answers every tag except `latest` from whichever node has it, without asking
-  upstream** - by design, with no setting to change it (k3s#12799, our request k3s#15020; checked
-  in v1.37.2's `pkg/spegel/spegel.go`). So floating tags never moved: measured 2026-11-19,
-  `wordpress:7-php8.5-fpm` and `matomo:5-fpm` were on three different old images across the four
-  nodes while zot and Docker Hub had the new one, and Keel's restarts kept getting the old image.
-  Our own Spegel (above) keeps the layer sharing without that. Should k3s add the setting, the
-  built-in one could replace it again (no DaemonSet, no PSA exemption).
+  tries last; each mirror lists `k3s_spegel_url` before zot. How a pull goes through Spegel:
+  [`kubernetes/components/spegel/README.md`](../../../kubernetes/components/spegel/README.md).
+- **zot**: a broken zot only slows pulls; containerd falls back to the origin ([zot README,
+  "Mirror"](../../../kubernetes/components/zot/README.md#mirror)).
+- **Not k3s's embedded registry**: `embedded-registry` is off since 2026-11-19 - it answers tags
+  from peers without asking upstream
+  ([ADR 0040](../../../docs/adr/0040-image-pulls-spegel-zot.md)).
 - **Our own registry** (`registry.d3strukt0r.dev`) has only Spegel as its mirror endpoint, no
   rewrite: k3s adds the registry itself last, so a pull asks the node's Spegel, then zot
   directly, with the login below. Spegel serves what a node holds without a login - any pod

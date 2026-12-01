@@ -31,12 +31,9 @@ the version in that Traefik's `go.mod` (`.githooks/test-upload-scan`,
 
 ### Why the host network
 
-**Why the host network**: the cluster is single-stack IPv4, and k3s's servicelb only
-rewrites IPv4 packets to a pod (iptables DNAT; a pod without an IPv6 address has nothing to
-rewrite IPv6 to). On the host network Traefik accepts IPv6 directly and talks to the pods
-over the IPv4 pod network, reaching pods on other nodes through the WireGuard tunnels. Its
-Service is `ClusterIP` (`service.spec.type` in this chart, not `service.type`), so servicelb
-no longer claims 80/443.
+Traefik runs on the host network
+([0042](../../../docs/adr/0042-ingress-on-host-network.md)). Its Service is `ClusterIP`
+(`service.spec.type` in this chart, not `service.type`), so servicelb no longer claims 80/443.
 
 ### How it is set up
 
@@ -55,8 +52,8 @@ no longer claims 80/443.
   shared Component `shared/monitoring-sync-options`, since the CRD belongs to another
   Application.
 - **The access log records only failed and slow requests** (`accessLog` in
-  `helmchartconfig.yaml`, user decision 2026-10-06): status 400-599 or over 2 s, as JSON on
-  stdout, so Alloy ships it to Loki (30 days). Headers are dropped except `CF-Connecting-IP` (the
+  `helmchartconfig.yaml`, user decision 2026-10-06; the thresholds are its `filters`), as JSON
+  on stdout, so Alloy ships it to Loki. Headers are dropped except `CF-Connecting-IP` (the
   visitor; the client address Traefik sees is Cloudflare's) and `User-Agent`; query strings are
   dropped from the path. Search it in Grafana's Explore:
   `{namespace="kube-system", container="traefik"} | json | DownstreamStatus >= 500`. Traefik's
@@ -85,16 +82,15 @@ no longer claims 80/443.
   ranges (anyone else gets 403 - Traefik on the host network sees the connecting Cloudflare
   server as the client, so that check needs no header), then limits each visitor, grouped by
   `CF-Connecting-IP` (429 above it, logged; the default numbers in that chart's
-  `files/middleware.yaml`); an app whose genuine use needs more raises its own copy ([cloudflare-only README,
-  "Raising the limit for one
-  app"](../../charts/cloudflare-only/README.md#raising-the-limit-for-one-app)). A scanner's 1249
-  requests in a minute (2026-10-07) had got the Traefik on prod-02 OOM-killed. Both are per route,
-  not on the entry point: names that are not proxied (the registry, later Forgejo) share port 443,
-  must stay reachable directly and carry no `CF-Connecting-IP` - on the entry point their clients
-  would all share one bucket. Behind the chain, `CF-Connecting-IP` can only come from Cloudflare,
-  which the rate limit, the sites' nginx and the xmlrpc allowlist rely on. A route that names the
-  middleware without its namespace's copy existing is switched off (404) - it fails closed. The
-  chain's last step is the upload scan ("Upload scan" below).
+  `files/middleware.yaml`); an app whose genuine use needs more raises its own copy
+  ([cloudflare-only README, "Raising the limit for one
+  app"](../../charts/cloudflare-only/README.md#raising-the-limit-for-one-app)). The limit came after
+  the burst under "Memory" above. Both are per route, not on the entry point
+  ([0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md)).
+  Behind the chain, `CF-Connecting-IP` can only come from Cloudflare, which the rate limit, the
+  sites' nginx and the xmlrpc allowlist rely on. A route that names the middleware without its
+  namespace's copy existing is switched off (404) - it fails closed. The chain's
+  last step is the upload scan ("Upload scan" below).
 - **Every request is traced** (`tracing.otlp` in `helmchartconfig.yaml`, the default sample rate
   1.0): Traefik sends a span per request over OTLP gRPC to the Alloy on its node
   (`alloy.kube-system.svc:4317`, resolved through `ClusterFirstWithHostNet`), which forwards it
@@ -115,19 +111,16 @@ no longer claims 80/443.
 - **Plugins only in local mode**: the source in a volume, not downloaded at start - a failed
   download would break every route that uses its middleware. The one on 2026-12-01 is our upload
   scan ("Upload scan").
-- **A Hetzner Load Balancer fits on top without changing Traefik**: targets by label over the
-  private network, TCP 80 and 443 passed through (TLS stays at Traefik), health checks, PROXY
-  protocol for client IPs, and one address (IPv4 and IPv6) in DNS instead of one per node. The
-  firewall could then close 80/443 on the nodes' public side. With PROXY protocol trusted from
-  the balancer (`proxyProtocol.trustedIPs` on the entry points), Traefik takes the original
-  address as the client again, so `cloudflare-only` works unchanged.
+- **With a Hetzner Load Balancer** ([0042](../../../docs/adr/0042-ingress-on-host-network.md),
+  not decided), TLS stays at Traefik, and Traefik trusts PROXY protocol from the balancer in
+  `proxyProtocol.trustedIPs` on the entry points, so `cloudflare-only` keeps working unchanged.
 
 ### Upload scan
 
-Every uploaded file is to be handed to the shared clamd before the app gets it
-([`clamav/README.md`](../clamav/README.md)), so nobody can upload malware to any app on the
-cluster without each app setting something up. Our own plugin does it, `plugins/upload-scan`
-(Go, standard library only, with tests). Its settings are the Middleware `upload-scan` in
+Our own plugin, `plugins/upload-scan` (Go, standard library only, with tests), hands every
+uploaded file to the shared clamd ([`clamav/README.md`](../clamav/README.md)) before the app gets
+it ([0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md)). Its settings are the
+Middleware `upload-scan` in
 [`../../charts/cloudflare-only/files/middleware.yaml`](../../charts/cloudflare-only/files/middleware.yaml),
 which every app with a proxied route gets a copy of, so all copies carry the same settings - the
 scan's memory is sized by the first one Traefik builds.
@@ -275,13 +268,13 @@ scan's memory is sized by the first one Traefik builds.
   clamd's start took about 7 s either way). A session clamd breaks off fails the part it was on,
   and the next part opens a new one within the same slot. clamd keeps an open session among the
   connections it polls, so its `MaxQueue` has to stay above four per Traefik
-  ([`clamav/README.md`](../clamav/README.md)). Traefik's own read timeout (300 s on `web` and
-  `websecure`, `helmchartconfig.yaml`; its default of 60 s cut off large uploads over slow
-  connections) bounds receiving the body, counted from the request's start; the scan after it
-  does not count, since Go lifts that deadline once the body is read. Waits for memory - once the
-  first byte is there, and between pieces - fall inside it. Cloudflare passes an upload on as it
-  arrives, apparently after collecting about its first MiB (2026-11-08: 2 MiB sent throttled took
-  44 s in the browser and 21 s at the plugin), so a slow sender's time counts here. Cloudflare
+  ([`clamav/README.md`](../clamav/README.md)). Traefik's own read timeout (`readTimeout` on `web`
+  and `websecure` in `helmchartconfig.yaml`, raised because the default cut off large uploads
+  over slow connections) bounds receiving the body, counted from the request's start; the scan
+  after it does not count, since Go lifts that deadline once the body is read. Waits for memory -
+  once the first byte is there, and between pieces - fall inside it. Cloudflare passes an upload
+  on as it arrives, apparently after collecting about its first MiB (2026-11-08: 2 MiB sent
+  throttled took 44 s in the browser and 21 s at the plugin), so a slow sender's time counts here. Cloudflare
   waits up to 125 s for the first bytes of the answer and then between any two (its Proxy Read
   Timeout, fixed below Enterprise), and allows 30 s for writing the request to us (its Proxy Write
   Timeout, fixed; its docs do not say whether per write or in total). A 10 s stall passed
@@ -347,20 +340,19 @@ scan's memory is sized by the first one Traefik builds.
   recording rule `upload_scan:lines:new10m` counts a series new within the last 10 minutes with
   its whole value, and Alloy keeps a series for 24 hours without lines rather than 5 minutes -
   the pattern for any alert on log lines. **`UploadScanInfected`** (warning, so it reaches the
-  phone - info goes nowhere): malware found in the last 10 minutes. **`UploadScanRefusing`**
-  (warning): more than 20 refusals in 10 minutes, malware and clients that hung up (`aborted`,
-  499) left out; silenced while `ClamavDown` fires, which explains it
+  phone - info goes nowhere): malware found. **`UploadScanRefusing`** (warning): more refusals
+  than its threshold in `rules.yaml`, malware and clients that hung up (`aborted`, 499) left out;
+  silenced while `ClamavDown` fires, which explains it
   ([`../kube-prometheus-stack/README.md`](../kube-prometheus-stack/README.md)). Both resolve by
   themselves; the thresholds are a start, to be tuned once sites send traffic.
-- **On every site Cloudflare proxies** (2026-11-10): the last step of the **`cloudflare-only`
-  chain** ([`../../charts/cloudflare-only/README.md`](../../charts/cloudflare-only/README.md)),
-  which every proxied route puts first - so every app is covered without setting anything up,
-  and DNS-only routes (the registry) are not. Not on the entry points: an entry-point middleware
-  runs before a route's `cloudflare-only`, so a client talking to a node directly would be
-  buffered and scanned before its 403, and DNS-only routes would be scanned too. On the routes
-  behind the Zitadel gate the scan runs before the login, like on any public form. While clamd
-  is down, every scanned body on every site is refused - also a login form the scan reads; the
-  way back needs no login (`ClamavDown` in [`../clamav/README.md`](../clamav/README.md)).
+- **On every site Cloudflare proxies**: the last step of the **`cloudflare-only` chain**
+  ([`../../charts/cloudflare-only/README.md`](../../charts/cloudflare-only/README.md),
+  [0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md)). Not on the entry points: an
+  entry-point middleware runs before a route's `cloudflare-only`, so a client talking to a node
+  directly would be buffered and scanned before its 403, and DNS-only routes would be scanned too.
+  On the routes behind the Zitadel gate the scan runs before the login, like on any public form.
+  While clamd is down, every scanned body on every site is refused - also a login form the scan
+  reads; the way back needs no login (`ClamavDown` in [`../clamav/README.md`](../clamav/README.md)).
 - **Rolled out in steps**, each one only once the one before was live: the plugin loaded with no
   route using it (a node whose Traefik has not restarted yet does not know the plugin and would
   answer a route that uses it with 404; a plugin that fails to load would take that route down
@@ -418,9 +410,7 @@ Rejected: **keeping Cloudflare's `always_use_https`** - it works without a chang
 
 ## Risks
 
-- Unlike Traefik on the host network, pods cannot reach IPv6-only destinations; if that is ever
-  needed, a forward proxy on the host network is the targeted fix, dual-stack (a rebuild) the
-  complete one.
+- Pods cannot reach IPv6-only destinations ([0036](../../../docs/adr/0036-ipv4-only-cluster.md)).
 - The upload scan: base64 inside small JSON stays unscannable (accepted).
 
 ## Runbooks
@@ -476,22 +466,14 @@ go run github.com/traefik/yaegi/cmd/yaegi@<version> test .
 ```
 
 Checked against PHP itself (2026-11-06, again 2026-11-16 with Traefik 3.7.18 and Yaegi 0.16.3,
-same result): Traefik 3.7.15 with the plugin in front of PHP 8.3 and a
-stand-in clamd that records the SHA-256 of every stream it gets. The yardstick is byte-exact:
-every file PHP stores must have reached clamd exactly - an extra line break or a cut file would
-miss clamd's whole-file hash signatures, which EICAR, lenient about trailing bytes, does not
-show. 40 crafted uploads (boundary tricks, duplicate and uppercase parameters, file names twice
-or with `filename*`, LF and mixed line endings, folded headers, header lines without a colon,
-preambles, parts after the closing delimiter, no closing boundary, quoted-printable, 25 files,
-raw bodies), real uploads from Chrome, and 1,600 random multipart bodies (random line endings,
-junk header lines, missing or extra delimiters, epilogues, random file bytes): no stored file
-was missed. The random bodies found two cases the crafted ones had not (a part whose content
-starts with a `--boundary` line - PHP treats it as content when the part has a
-`Content-Disposition`, as a delimiter when not); both are unit tests now. The only bodies not
-scanned are the small form and JSON bodies without `Content-Disposition` skipped on purpose,
-which PHP does not store as files. Repeat it after every change to how the plugin cuts multipart
-bodies - it runs the plugin in report mode, so every body reaches PHP:
-`plugins/upload-scan/compare/run.sh` ([`compare/README.md`](plugins/upload-scan/compare/README.md)).
+same result): Traefik 3.7.15 with the plugin in front of PHP 8.3, by the method in
+[`compare/README.md`](plugins/upload-scan/compare/README.md). 40 crafted uploads, real uploads
+from Chrome and 1,600 random multipart bodies: no stored file was missed. The random bodies
+found two cases the crafted ones had not (a part whose content starts with a `--boundary` line -
+PHP treats it as content when the part has a `Content-Disposition`, as a delimiter when not);
+both are unit tests now. The only bodies not scanned are the small form and JSON bodies without
+`Content-Disposition` skipped on purpose, which PHP does not store as files. Repeat it after
+every change to how the plugin cuts multipart bodies: `plugins/upload-scan/compare/run.sh`.
 
 The repo's pre-commit hook (`.githooks/test-upload-scan`) runs both on the staged versions whenever a
 commit touches the plugin, `helmchartconfig.yaml`, `kustomization.yaml` or the Middleware's file

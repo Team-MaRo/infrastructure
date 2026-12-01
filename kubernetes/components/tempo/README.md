@@ -18,12 +18,12 @@ is in [`kubernetes/README.md`](../../README.md).
   with Tempo's own key - the bucket policy admits only that key and the admin key. The key comes
   from OpenBao `secret/tempo-s3` through the ExternalSecret `tempo-s3` as environment variables
   that the config expands (`-config.expand-env`); Reloader restarts Tempo when it changes.
-- **30 days**, as Loki's logs, so a trace link in a log line stays valid as long as the line
-  (`tempo.retention: 720h`; the chart renders it into the backend worker's
-  `compaction.block_retention`, its default is 24 h). The bucket is unversioned and its lifecycle
-  rule only clears unfinished uploads - Tempo's compactor deletes old blocks itself. A block
-  goes once its newest span is 30 days old; with a day per block ("Memory" below) its oldest
-  spans stay up to a day longer.
+- **Retention** (`tempo.retention` in [`values.yaml`](values.yaml)): the chart
+  renders it into the backend worker's `compaction.block_retention` (its default is 24 h), and it
+  matches Loki's, so a trace link in a log line stays valid as long as the line. The bucket is
+  unversioned and its lifecycle rule only clears unfinished uploads - Tempo's compactor deletes old
+  blocks itself. A block goes once its newest span is past the retention; with a day per block
+  ("Memory" below) its oldest spans stay up to a day longer.
 - **No volume**: the WAL and the blocks not yet in S3 live on an emptyDir at `/var/tempo` - a few
   MB, cleared once uploaded. A deleted pod loses at most the last seconds of spans, which
   tracing can afford, and there is no live-store PVC to go wrong (grafana/tempo#8004). The root
@@ -39,8 +39,8 @@ is in [`kubernetes/README.md`](../../README.md).
   address or user agent. Alloy also removes, from any sender, the text of database queries and of
   errors (operation, table and error type stay), who the user is and e-mail addresses
   ([`../alloy/README.md`](../alloy/README.md)). Only
-  the admin reads them, in Grafana; they serve finding faults and slow requests, and go after 30
-  to 31 days.
+  the admin reads them, in Grafana; they serve finding faults and slow requests, and go with the
+  retention.
 - **The metrics generator is on**: from the spans it computes request rate, errors and duration
   per service and operation (`traces_spanmetrics_*`) and who calls whom
   (`traces_service_graph_*`), and pushes them into Prometheus by remote write
@@ -54,7 +54,7 @@ is in [`kubernetes/README.md`](../../README.md).
     steps and its calls to others stay in the traces, and the calls still draw the service
     graph (its own processor). On 2026-11-12, 1558 span-metric series came almost all from
     Zitadel's internal Go function spans; 304 were server spans.
-  - **At most 5000 series** (`max_active_series`), a cap against a sender gone wrong: beyond it
+  - **A cap on series** (`max_active_series`), against a sender gone wrong: beyond it
     new series land in one overflow series, and `TempoSpanMetricsLimited` fires.
 - **The finalizer is on** ([Pruning and the
   finalizer](../argocd/README.md#pruning-and-the-finalizer)): Tempo brings no CRDs and no
@@ -67,9 +67,9 @@ is in [`kubernetes/README.md`](../../README.md).
   past its former limit within a second (OOMKilled) - too fast for the 30 s memory samples to
   show; the pod cgroup's `container_memory_max_usage_bytes` caught it. Three settings answer it:
   - **Fewer blocks.** Compaction merges only blocks of the same window, by default an hour: the
-    bucket held 647 blocks, 576 of them a single hour of about 0.5 MB. With a day as the window
-    (`compaction_window: 24h`) 30 days are about 50 blocks, and a lookup reads about a
-    thirteenth of the files.
+    bucket held 647 blocks, 576 of them a single hour of about 0.5 MB. With a day as the window,
+    30 days (the retention in [`values.yaml`](values.yaml)) are about 50 blocks, and a lookup
+    reads about a thirteenth of the files.
   - **Fewer jobs at once.** The querier works on 20 batches at once by default, and the frontend
     packs several jobs into one batch (`max_batch_size` 7, a lookup job weighing 2), all run at
     once. With `max_concurrent_queries: 4` and `max_batch_size: 1` it is 4 jobs. It slows every
@@ -89,15 +89,15 @@ is in [`kubernetes/README.md`](../../README.md).
 
 `rules.yaml`, all warnings:
 
-- **`TempoNoSpansReceived`**: no span for an hour (and 15 minutes more). Traefik traces every
+- **`TempoNoSpansReceived`**: no span for a while. Traefik traces every
   request and Gatus alone makes some every minute, so this is a broken sender, Alloy or receiver.
-- **`TempoBackendErrors`**: requests to the bucket answered 403 (key, policy) or 5xx (Hetzner)
-  for 15 minutes. A 404 is normal - Tempo looks for files before they exist.
+- **`TempoBackendErrors`**: requests to the bucket answered 403 (key, policy) or 5xx (Hetzner).
+  A 404 is normal - Tempo looks for files before they exist.
 - **`TempoBlocksFailing`**: blocks that could not be flushed, finished or compacted - traces that
   never reach the bucket.
 - **`TempoRemoteWriteFailing`**: the metrics generator's samples refused by Prometheus (its
   NetworkPolicy, or remote write switched off).
-- **`TempoSpanMetricsLimited`**: the metrics generator reached its 5000 series; find the span names
+- **`TempoSpanMetricsLimited`**: the metrics generator reached its cap; find the span names
   that multiply ("The metrics generator is on" under "Design"), fix the sender, or raise the cap if
   they are legitimate.
 

@@ -90,27 +90,35 @@ k3s_config:
 # A drop-in replaces every field it names, maps included.
 #
 # evictionHard: k3s's defaults set only the two disk thresholds, which drops the kubelet's
-# memory one - nothing evicted pods before a node ran out of memory. With memory.available the
+# memory one - nothing evicted pods before a node ran out of memory (measured 2026-10-06: no
+# pod was ever evicted for memory, and prod-03 went down to 78 MiB available). With memory.available the
 # kubelet evicts pods (those furthest over their requests first) before the kernel's OOM killer
 # picks anything, k3s and etcd included. The disk thresholds are k3s's own, repeated because the
 # map is replaced as a whole.
 #
 # kubeReserved and systemReserved take memory that k3s itself and the OS use out of the node's
-# allocatable, so the scheduler stops placing pods into it. Measured 2026-11-13..19 with
-# GOMEMLIMIT 2304MiB: k3s (API server, etcd, controllers, kubelet) peaked at 2.5-2.6 GiB, the OS
-# with containerd and the kernel about 0.4 GiB besides. kubeReserved is sized for k3s under the
-# 2048MiB limit below (~2.3 GiB) plus that 0.4 GiB, minus systemReserved, rounded down to 2304Mi
-# so the pods of a drained prod-01 still fit on the other nodes (~1 GiB to spare). The agents
-# reserve less (inventories/group_vars/prod_agents.yml). The pods together are capped at capacity minus both reservations (the
-# kubelet's default enforceNodeAllocatable: [pods]); k3s and the OS are not - enforcing their
-# reservations would put a hard memory limit on k3s and etcd.
+# allocatable, so the scheduler stops placing pods into it: allocatable dropped from 7.6 GiB to
+# 4998 MiB on a cx33 (prod-01, a cx43 since 2026-11-05: from 15.3 GiB to 12861 MiB). Measured
+# 2026-11-13..19 with GOMEMLIMIT 2304MiB: k3s (API server, etcd, controllers, kubelet) peaked at
+# 2.5-2.6 GiB, the OS with containerd and the kernel about 0.4 GiB besides. 1.5 GiB is k3s's
+# baseline with embedded etcd (https://docs.k3s.io/reference/resource-profiling); above that it
+# grows mostly with the CRDs - 133 here, whose schemas the API server keeps parsed several times
+# over - and the controllers watching them. kubeReserved is sized for k3s under the 2048MiB limit
+# below (~2.3 GiB) plus that 0.4 GiB, minus systemReserved, rounded down to 2304Mi (from 1536Mi
+# on 2026-11-19) so the pods of a drained prod-01 still fit on the other nodes (~1 GiB to spare).
+# The agents reserve less (inventories/group_vars/prod_agents.yml). The pods together are capped
+# at capacity minus both reservations (the kubelet's default enforceNodeAllocatable: [pods]); k3s
+# and the OS are not - enforcing their reservations would put a hard memory limit on k3s and
+# etcd.
 #
 # imageMaximumGCAge deletes images no container has used for that long, however full the disk:
 # old versions from floating tags and chart releases otherwise fill the 37 GiB until the
-# kubelet's 85 % threshold. The kubelet forgets image ages when it restarts and deletes nothing
-# by age until that long after its start, and k3s restarts every few days (upgrades, reboots) -
-# so 3 days, not a week, or it would rarely get to clean. A deleted image comes back from zot
-# when a pod needs it.
+# kubelet's 85 % threshold (13.8-18.6 GiB of images per node on 2026-11-08, prod-02 at 78 %
+# used). The kubelet forgets image ages when it restarts (freeOldImages in its source) and
+# deletes nothing by age until that long after its start, then every image not used since that
+# start. k3s restarts every few days (upgrades, reboots; after 11, 5, 1-2 and 3 days in the 17
+# days before 2026-11-08) - so 3 days, not a week, or it would rarely get to clean. A deleted
+# image comes back from zot when a pod needs it; k3s's pinned pause image is never deleted.
 k3s_kubelet_config:
   evictionHard:
     memory.available: 200Mi
@@ -135,7 +143,9 @@ k3s_kubelet_config_overrides: {}
 # often; above it Go caps the collector at about half the CPU and lets memory grow, so it never
 # kills k3s - but a live heap at the limit costs that CPU. 2304MiB from 2026-11-13 cut the peaks
 # to 2.5-2.6 GiB (from 2.8-3.1); 2048MiB since 2026-11-19, at which garbage collection took 23 %
-# of k3s's CPU on prod-01 on average and 43 % at most (measured 2026-11-23). In Go's units (MiB).
+# of k3s's CPU on prod-01 on average and 43 % at most (measured 2026-11-23; earlier figures of
+# 4 % and 0.6 % came from the wrong metric). Which server leads changes with restarts. In Go's
+# units (MiB).
 # Agents run no API server or etcd and get none.
 k3s_gomemlimit: 2048MiB
 
@@ -184,7 +194,8 @@ k3s_registries:
 # any local non-root process could bind those ports too; these nodes run nothing but k3s.
 # max_user_instances: Debian's default of 128 inotify instances per user is too few, since
 # containerd, k3s and every container running as root all count as root - prod-01 held 114
-# on 2026-11-20, and at the limit new containers that watch files fail to start. The limit
+# on 2026-11-20, and at the limit new containers that watch files fail to start ("too many open
+# files"). The limit
 # only caps use; an unused instance costs nothing. Watches stay at the default (665 used of
 # 61023 at most, 2026-11-22). node_metrics reports both, with an alert at 80 %.
 k3s_sysctls:

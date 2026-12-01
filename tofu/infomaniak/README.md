@@ -36,13 +36,10 @@ Nine domains are registered at Infomaniak and delegated to Cloudflare; Infomania
 registrar only. `tofu/infomaniak/domains.tf` declares the expected delegation and DNSSEC state,
 and `tofu/infomaniak/domains_checks.tf` asserts against reality on every plan.
 
-There is deliberately no registrar resource. Infomaniak's API has
-`PUT /2/domains/{domain}/nameservers` but **no GET** - `GET /2/domains/domains`
-returns `contacts, created_at, expires_at, id, is_premium, name, options,
-resale_status, status, tld` and nothing about nameservers. Without a read there can be
-no import and no drift detection, so a resource would claim success forever. The
-`Infomaniak/infomaniak` provider does not help either: its domain surface is only
-zones and records *hosted at Infomaniak*, which these domains do not use.
+There is deliberately no registrar resource ([ADR 0044](../../docs/adr/0044-domains-registrar-and-dns.md)).
+Infomaniak's API has `PUT /2/domains/{domain}/nameservers` but **no GET** -
+`GET /2/domains/domains` returns `contacts, created_at, expires_at, id, is_premium, name,
+options, resale_status, status, tld` and nothing about nameservers.
 
 So the TLD registry is queried instead, which is authoritative for delegation:
 

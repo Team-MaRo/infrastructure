@@ -16,7 +16,7 @@ With one pod each, the operator and its webhook may sit on the very node that di
 
 In the first failover test (2026-09-28) the primary's node was powered off; the single webhook
 pod died with it, the failover could not write, and it hung until the node was declared gone by
-hand.
+hand, with the out-of-service taint.
 
 How many replicas do the operators that perform failovers run?
 

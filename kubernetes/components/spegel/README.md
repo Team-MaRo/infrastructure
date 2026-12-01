@@ -15,8 +15,8 @@ is public) with a patch range in `targetRevision` of
 ### How a pull goes
 
 containerd tries each mirror endpoint in turn and moves on at a refused connection, a 404 or any
-other error. For the six registries Kyverno allows (our own: below), `registries.yaml`
-(`k3s_registries` in `ansible/roles/k3s/defaults/main.yml`) lists:
+other error. For the registries [Kyverno allows](../kyverno/README.md#allowed-registries) (our own:
+below), `registries.yaml` (`k3s_registries` in `ansible/roles/k3s/defaults/main.yml`) lists:
 
 1. **The node's own Spegel**, `http://<the node's private IP>:30020` - answers manifests and
    layers **by digest** when another node has them (a miss costs about 20 ms,
@@ -60,7 +60,7 @@ manifests and layers by digest pass. `resolveTags: false` stays set so the inten
 |---|---|
 | `containerdMirrorAdd: false` | k3s writes the endpoint (above) |
 | `containerdSock`, `containerdContentPath`, `containerdRegistryConfigPath` | k3s's containerd lives under `/run/k3s` and `/var/lib/rancher/k3s`, not the stock paths |
-| `mirroredRegistries` | the six registries Kyverno allows and our own, the same as `k3s_registries` |
+| `mirroredRegistries` | the registries [Kyverno allows](../kyverno/README.md#allowed-registries) (our own included), the same as `k3s_registries` |
 | `registryFilters`, `resolveTags: false` | tags never (above) |
 | `debugWebEnabled: false` | its debug pages are on by default |
 

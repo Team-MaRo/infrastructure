@@ -3,13 +3,14 @@
 ## Purpose
 
 The shared PostgreSQL for every app that only supports it (`kubernetes/clusters/prod/postgres.yaml`,
-manifests in this directory, namespace `postgres`): `Cluster` `postgres`, 2 instances on 10 GB
-each, one per node, run by CloudNativePG ([`../cloudnative-pg/README.md`](../cloudnative-pg/README.md)).
-Apps connect to the Service **`postgres-rw`** (`postgres-rw.postgres.svc:5432`), which follows
-the primary (`postgres-ro` reads from the replica). It is backed up every night and its WAL is
-archived continuously (a new file at least every 5 minutes), so it can be restored to any moment
-in the last 30 days. How the cluster's manifests fit together is in
-[`kubernetes/README.md`](../../README.md).
+manifests in this directory, namespace `postgres`): `Cluster` `postgres`, a primary and a replica
+on a volume each, one per node (`instances` and `storage` in [`cluster.yaml`](cluster.yaml)), run
+by CloudNativePG ([`../cloudnative-pg/README.md`](../cloudnative-pg/README.md)). Apps connect to
+the Service **`postgres-rw`** (`postgres-rw.postgres.svc:5432`), which follows the primary
+(`postgres-ro` reads from the replica). It is backed up every night and its WAL is archived
+continuously (a new file at least every 5 minutes, CloudNativePG's default), so it can be restored
+to any moment the backups still cover ([`backups.yaml`](backups.yaml)). How the cluster's
+manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
 ## Design
 
@@ -47,38 +48,40 @@ in the last 30 days. How the cluster's manifests fit together is in
   way, over the Cluster's inline `managed.roles`) and `Database` objects in `postgres`. The role's
   password comes from a `kubernetes.io/basic-auth` Secret there, built by an ExternalSecret from
   OpenBao `secret/postgres-apps/<app>`; the app's own namespace gets the same value by a second
-  ExternalSecret. No app reads CloudNativePG's generated Secrets. These objects sit in the
-  app's own component (`components/<app>/database.yaml`, with `namespace: postgres`), not in
-  the postgres component: everything about an app stays in one folder (user decision,
-  2026-09-29). Steps in "Adding an app" under "Runbooks".
+  ExternalSecret. No app reads CloudNativePG's generated Secrets. These objects sit in the app's own
+  component (`components/<app>/database.yaml`, with `namespace: postgres`)
+  ([0052](../../../docs/adr/0052-app-objects-in-app-component.md)). Steps in "Adding an app" under
+  "Runbooks".
 - **Backups** (`backups.yaml`), to `d3strukt0r-prod-postgres-backups`:
-  - `ObjectStore` `postgres-backups`: WAL and base backups gzipped, `retentionPolicy: 30d`. Its
-    `instanceSidecarConfiguration` sets `AWS_REQUEST_CHECKSUM_CALCULATION` and
+  - `ObjectStore` `postgres-backups`: WAL and base backups gzipped, kept for its `retentionPolicy`.
+    Its `instanceSidecarConfiguration` sets `AWS_REQUEST_CHECKSUM_CALCULATION` and
     `AWS_RESPONSE_CHECKSUM_VALIDATION` to `when_required` (boto3's checksum headers, which
-    S3-compatible stores reject - the plugin docs' workaround) and memory for the sidecar,
-    whose uploads need more than the LimitRange's default limit. No region is set: Hetzner accepts
+    S3-compatible stores reject - the plugin docs' workaround) and memory for the sidecar, whose
+    uploads need more than the LimitRange's default limit. No region is set: Hetzner accepts
     requests signed for boto3's default (tested 2026-09-29).
-  - `ScheduledBackup` `postgres-daily` at 23:00 UTC, from the replica (the cluster's default
+  - `ScheduledBackup` `postgres-daily` every night, from the replica (the cluster's default
     target), and once right away when created.
   - **A `.sql.gz` of every database every night** (since 2026-11-18, `database-dumps.yaml`): the
-    CronJob `database-dumps` at 22:30 UTC dumps each database (but `postgres`, the templates and
-    the unused `app`) with `pg_dump` from a replica (`postgres-ro`), verified TLS, and uploads
+    CronJob `database-dumps` dumps each database (but `postgres`, the templates and the unused
+    `app`) with `pg_dump` from a replica (`postgres-ro`), verified TLS, and uploads
     `logical/<database>.<UTC time>.sql.gz` with its SHA-1 next to it (`.sql.gz.sha1`, `sha1sum`
-    format, of the compressed file); files older than 30 days are deleted there (the
-    bucket has no expiry of its own). Plain SQL, content only - no `CREATE DATABASE` or
+    format, of the compressed file); old files are deleted there (the age in `database-dumps.yaml`;
+    the bucket has no expiry of its own). Plain SQL, content only - no `CREATE DATABASE` or
     `\connect`, `--no-owner --no-privileges` -, so a dump imports into whatever database it is
-    pointed at ("Dumping and importing one database"). CloudNativePG has no logical backup of
-    its own. Its role `dumps` only reads (`pg_read_all_data`) and logs in by a client certificate
-    CloudNativePG issues and renews (`clientCertificate`, Secret `dumps-client-cert`): no
-    password anywhere; `pg_hba` in `cluster.yaml` admits it by certificate only.
-    `DatabaseDumpsMissing` fires when no run has succeeded for a day.
-- **Alerts** (`rules.yaml`, from the instances' metrics through `pod-monitor.yaml` - the Cluster's
-  `enablePodMonitor` is deprecated): `PostgresNoReadyPrimary` (critical, 5 minutes),
+    pointed at ("Dumping and importing one database";
+    [0018](../../../docs/adr/0018-backups-versioned-crosswise.md)). Its role `dumps` only reads
+    (`pg_read_all_data`) and logs in by a client certificate CloudNativePG issues and renews
+    (`clientCertificate`, Secret `dumps-client-cert`): no password anywhere; `pg_hba` in
+    `cluster.yaml` admits it by certificate only. `DatabaseDumpsMissing` fires when no run has
+    succeeded lately.
+- **Alerts** (`rules.yaml`, with their durations and thresholds, from the instances' metrics
+  through `pod-monitor.yaml` - the Cluster's `enablePodMonitor` is deprecated):
+  `PostgresNoReadyPrimary` (critical),
   `PostgresReplicaMissing`, `PostgresReplicaLagging`, `PostgresWALArchivingFailing` (a failure
   newer than the last success - a quiet database archives nothing for hours without that being a
-  problem), `PostgresBackupFailed` (last backup failed, or none for 26 hours),
-  `PostgresQueriesWaiting` (more than five connections waiting on locks for a minute) and
-  `PostgresLongTransaction` (a transaction open for more than five minutes).
+  problem), `PostgresBackupFailed` (last backup failed, or none for too long),
+  `PostgresQueriesWaiting` (connections waiting on locks) and `PostgresLongTransaction` (a
+  transaction open too long).
 - **`ServerSideDiff=true` on the Application** from the start, the MariaDB lesson.
 - **A `DatabaseRole`'s password Secret must carry `cnpg.io/reload: "true"`.** CloudNativePG
   applies a role only when its spec or its Secret changes; the first attempt raced the operator

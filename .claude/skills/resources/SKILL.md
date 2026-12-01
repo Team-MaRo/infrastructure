@@ -61,11 +61,11 @@ Answer the user's question first, then in this order, short:
    failure would leave pods Pending. Then nodes whose USED MAX comes near their total (memory
    pressure evicts pods before it OOM-kills the node).
 2. **Containers at risk of being OOM-killed**: `oom-killed` and `over-limit-risk`. First decide
-   whether WS MAX is an **expected** peak - something the software genuinely does (a backup, a
-   heavy query or trace lookup, wp-cli at a start; say what it is) - or a sign of trouble: real
-   memory climbing for days without coming back down (a leak), a jump after an upgrade, a spike
-   with a known bug behind it. Only an expected peak becomes the limit (by the rule); trouble is
-   reported for investigation and the limit stays, because revealing it is the limit's job. Look
+   whether WS MAX is an **expected** peak ("How the values are sized" in
+   [`kyverno/README.md`](../../../kubernetes/components/kyverno/README.md#default-resources);
+   say what the software was doing) or a sign of trouble: real memory climbing for days without
+   coming back down (a leak), a jump after an upgrade, a spike with a known bug behind it.
+   Report trouble for investigation instead of raising the limit. Look
    at the container over time (Grafana "Memory sizing", one workload; or a range query on
    `workload_container:memory_real:max_bytes`) before calling it either. A container that holds
    data by design (Traefik with upload-scan bodies) is sized from that design, not the rule - its

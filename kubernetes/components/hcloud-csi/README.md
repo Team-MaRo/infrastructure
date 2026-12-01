@@ -26,14 +26,14 @@ controller manager is needed.
   volumes per server (the driver reports it to the scheduler), 10 GB minimum, nbg1 only, price
   linear per GB. A node that vanished without being deleted keeps its volumes until tainted
   `node.kubernetes.io/out-of-service`.
-- **`reclaimPolicy: Retain`** (`storageClasses` in `values.yaml`): Hetzner has **no backups of
-  volumes** and Argo CD prunes, so a deleted PVC leaves a `Released` PV and the volume, to be
-  removed by hand (see below). reclaimPolicy is immutable on a StorageClass.
-- **Consolidate at the service, not the disk.** PVCs are namespaced and RWO, so sharing one
-  between apps does not work. One Postgres cluster (CloudNativePG, a database per app,
-  backups to S3), files in S3, Redis without a volume. Databases want the volume mounted
-  directly - never NFS, SMB or S3 as primary storage. A shared POSIX folder, if ever needed,
-  is an NFS server on one volume.
+- **`reclaimPolicy: Retain`** (`storageClasses` in `values.yaml`;
+  [0017](../../../docs/adr/0017-hetzner-volumes-retain.md)): a deleted PVC leaves a `Released` PV
+  and the volume, to be removed by hand (see below). reclaimPolicy is immutable on a
+  StorageClass.
+- **Consolidate at the service, not the disk**
+  ([0017](../../../docs/adr/0017-hetzner-volumes-retain.md)). Databases want the volume mounted
+  directly - never NFS, SMB or S3 as primary storage. A shared POSIX folder, if ever needed, is
+  an NFS server on one volume.
 - **The token** (`kube-system/hcloud`, from `ansible/secrets.yml`) is project-wide
   read+write - Hetzner cannot scope tokens, and volumes must live in the servers' project.
   The driver's code calls only volume endpoints plus a read of servers; server

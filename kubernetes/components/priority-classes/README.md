@@ -24,9 +24,9 @@ Its value ([`stateful-core.yaml`](stateful-core.yaml)) is far below k3s's own
   the kubelet evicts pods using more than their requests, lower priority first - so these go
   last. A pod within its requests is evicted only if nothing else frees enough.
 - **What it does not change: scheduling.** `preemptionPolicy: Never` - one of these that does
-  not fit on a node waits like any other pod and pushes nothing off. Whenever a drained node's
-  pods do not all fit on the others, preemption would turn every drain (kured, upgrades) into a
-  chain of evictions. Worth reconsidering only once a drained node's pods always fit elsewhere.
+  not fit on a node waits like any other pod and pushes nothing off
+  ([0041](../../../docs/adr/0041-priority-class-stateful-core.md), which also says when to
+  reconsider it).
 - **No finalizer**: a pod naming a class that does not exist is refused at creation, so
   removing the Application must not delete the classes.
 - **Adding a workload**: only for state the rest of the cluster cannot do without. Everything

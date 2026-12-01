@@ -8,10 +8,9 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
 
 ## Context
 
-Alloy ([`../alloy/README.md`](../alloy/README.md)) runs on every node and sends that node's
-container logs (`/var/log/pods`) and whole journal (k3s, kernel, apt, sshd), plus the cluster's
-Kubernetes events, to Loki, which keeps them 30 days in `d3strukt0r-prod-loki`. Grafana has
-Loki as a datasource (`additionalDataSources` in the kube-prometheus-stack values).
+Logs arrive from Alloy (what it sends: [`../alloy/README.md`](../alloy/README.md)) and are kept
+in `d3strukt0r-prod-loki`. Grafana has Loki as a datasource (`additionalDataSources` in the
+kube-prometheus-stack values).
 
 ## Design
 
@@ -28,15 +27,15 @@ Loki as a datasource (`additionalDataSources` in the kube-prometheus-stack value
 - **Its key** is its own (console label `prod loki`, OpenBao `secret/loki-s3`), delivered by
   the ExternalSecret `loki-s3` as environment variables that `-config.expand-env` fills into
   the config. The bucket policy admits only it and the admin key.
-- **Retention is the compactor's** (`retention_period: 720h`, `delete_request_store: s3`);
+- **Retention is the compactor's** (`retention_period` and `delete_request_store: s3` in
+  [`values.yaml`](values.yaml));
   the bucket's lifecycle rule only clears uploads that never completed.
 - **Its chart's RBAC is not used.** Loki's rules sidecar would bring a ClusterRole reading every
   Secret; with the ruler and sidecar off and `rbac.namespaced`, no RBAC is rendered. Alerts on
   log lines go through Alloy's metrics and Prometheus instead
   ([`../alloy/README.md`](../alloy/README.md)).
-- **Labels**: `namespace`, `pod`, `container`, `node`, `app` for containers; `job="node-journal"`,
-  `unit`, `node` for the journal; `job="loki.source.kubernetes_events"` for events. Anything
-  else is searched in the line, not labelled - Loki stays fast with few labels.
+- **Labels** are set by Alloy ("Labels" under "Design" in
+  [`../alloy/README.md`](../alloy/README.md)); anything else is searched in the line.
 - **Restarted by Reloader** when Secret `loki-s3` changes in OpenBao (environment variables read at
   start; `singleBinary.annotations`, [`../reloader/README.md`](../reloader/README.md)).
 - **Memory** (`singleBinary.resources` in [`values.yaml`](values.yaml), the derivation beside it;
@@ -53,8 +52,8 @@ Loki as a datasource (`additionalDataSources` in the kube-prometheus-stack value
 
 ### Searching logs
 
-Every container's log, every node's journal and the cluster's events end up in Loki for 30
-days, searchable in Grafana → Explore → datasource **Loki**. A few queries to start from:
+Every container's log, every node's journal and the cluster's events end up in Loki for its
+retention, searchable in Grafana → Explore → datasource **Loki**. A few queries to start from:
 
 ```
 {namespace="gatus"}                                        # one namespace's containers
