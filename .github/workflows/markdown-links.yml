@@ -1,0 +1,27 @@
+---
+# Every relative Markdown link and heading anchor in the repository, on every push and pull request
+# that changes a Markdown file - the same check as .githooks/check-markdown-links, which runs only
+# where the hook is enabled (docs/adr/0001-one-fact-one-home.md, "Confirmation").
+name: markdown-links
+
+on:
+  push:
+    paths:
+      - '**.md'
+      - .githooks/check-markdown-links
+      - .github/workflows/markdown-links.yml
+  pull_request:
+    paths:
+      - '**.md'
+      - .githooks/check-markdown-links
+      - .github/workflows/markdown-links.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: .githooks/check-markdown-links --all
