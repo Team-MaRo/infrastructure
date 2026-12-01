@@ -9,6 +9,8 @@ kind: Application
 metadata:
   name: root
   namespace: argocd
+  # No finalizer: the root is part of the foundation, and deleting it must never take every
+  # Application with it (components/argocd/README.md, "Pruning and the finalizer").
 spec:
   project: default
   source:

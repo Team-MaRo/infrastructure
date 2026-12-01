@@ -4,7 +4,8 @@
 # kubernetes/clusters/prod, read with the token in
 # kubernetes/components/argocd-integrations/repository-infrastructure-private.yaml.
 #
-# No finalizer, like root: deleting this file must never take those apps with it.
+# No finalizer, like root: deleting this file must never take those apps with it - it is part of
+# the foundation (components/argocd/README.md, "Pruning and the finalizer").
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

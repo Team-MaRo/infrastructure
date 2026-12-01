@@ -79,10 +79,10 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
 - **Object cache in valkey-cache, database 2** (since 2026-10-20; the chart's "An object cache in
   valkey-cache"): before it, loading WordPress alone took 834 database queries, and every page
   1.5-2 s.
-- **Counted in Matomo** (site 1, since 2026-10-23; the chart's "Web analytics"): cookieless for
-  everyone, with cookies for whoever allows statistics in the WPConsent banner
-  (`wpconsent-cookies-banner-privacy-suite` with `wp-consent-api`); orders reported from the server
-  with the token of Matomo's user `arepazo-tracking`. It replaced Google Analytics the same day:
+- **Counted in Matomo** (site 1, since 2026-10-23; [the chart's "Web
+  analytics"](../../charts/wordpress/README.md#web-analytics), the consent banner included); orders
+  reported from the server with the token of Matomo's user `arepazo-tracking`. It replaced Google
+  Analytics the same day:
   MonsterInsights and Google Analytics for WooCommerce were deactivated, their options, table and
   scheduled tasks deleted by hand (their own uninstall fails outside wp-admin), and they left the
   plugin list. Matomo's orders and revenue are checked against WooCommerce's own reports; the
@@ -90,8 +90,7 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   "Google Analytics history"](../matomo/README.md#google-analytics-history)), Matomo's own visits
   from 2026-10-21 on (tracking, and the nginx log for the first days); Matomo drops the URL
   parameter `key` here, the order key in WooCommerce's thank-you URLs. **Reports in wp-admin** from
-  Connect Matomo as on every site (the chart's "Web analytics"), with Matomo's user
-  `arepazo-reports` (1Password
+  Connect Matomo, with Matomo's user `arepazo-reports` (1Password
   [`Matomo | Prod | arepazo-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6swvhnxx6ohlzfsrnvi7nfbbz4&h=my.1password.com)).
 - **Login through Zitadel** (since 2026-10-21; the chart's "Login through Zitadel" and
   "Registration in Zitadel"): the project "Arepazo" in `tofu/zitadel`, granted to the
@@ -129,12 +128,10 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   the sender stays wp-admin's (`Arepazo <info@arepazo.ch>`). The domain's own mail stays at
   Microsoft 365; mailomat signs as `mailomat.arepazo.ch`, which DMARC's relaxed alignment counts
   for `arepazo.ch` ([`../../../tofu/cloudflare/README.md`,
-  "Sending through mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat)). No IP
-  restriction on the SMTP user (user decision): the password is its only guard - rotate it in
-  mailomat, then in 1Password and OpenBao, if it may have leaked.
-  - **Shares mailomat's sending limit with every app**
-    ([`../mailomat-watch/README.md`](../mailomat-watch/README.md#why)). An order sends about
-    three (to the customer, to the shop, on completion).
+  "Sending through mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat)). Its
+  SMTP user's guard and the shared sending limit are the chart's ["Mail through
+  mailomat"](../../charts/wordpress/README.md#design).
+  - **An order sends about three mails** (to the customer, to the shop, on completion).
   - **The invoice PDF goes along as an attachment**: mailomat allows attachments on FREE (to
     test every feature, support ticket #1972, 2026-10) but not on LITE - only from PRO. If they
     are ever refused, switch the invoice plugin (WooCommerce → PDF Invoices) from attaching to a

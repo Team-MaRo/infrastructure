@@ -7,6 +7,8 @@ kind: Application
 metadata:
   name: mariadb-operator
   namespace: argocd
+  # No finalizer: counted with mariadb-operator-crds.yaml among the apps that bring CRDs
+  # (components/argocd/README.md, "Pruning and the finalizer").
 spec:
   project: default
   sources:

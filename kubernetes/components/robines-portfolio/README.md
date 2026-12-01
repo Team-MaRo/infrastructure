@@ -71,21 +71,20 @@ The database is `robines_portfolio` in the shared MariaDB, the uploads are in th
   domain's own mail stays at addy; mailomat signs as `mailomat.robines.space`, which counts for
   `robines.space` since its DMARC record is relaxed
   ([`../../../tofu/cloudflare/README.md`, "Sending through
-  mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat)). No IP restriction on the
-  SMTP user: the password is its only guard. It shares mailomat's sending limit with every app
-  ([`../mailomat-watch/README.md`](../mailomat-watch/README.md#why)).
+  mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat)). Its SMTP user's guard
+  and the shared sending limit are the chart's ["Mail through
+  mailomat"](../../charts/wordpress/README.md#design).
 - **Counted in Matomo** (site 2, since 2026-10-23; [the chart's "Web
-  analytics"](../../charts/wordpress/README.md#web-analytics)): cookieless for everyone, with
-  cookies for whoever allows statistics in the WPConsent banner
-  (`wpconsent-cookies-banner-privacy-suite` with `wp-consent-api`). It replaced Google Analytics the
-  same day: MonsterInsights was deactivated, its data deleted through "Daten löschen" (the chart's
+  analytics"](../../charts/wordpress/README.md#web-analytics)); its consent banner is the one the
+  later sites copied, with an X/Twitter service beside Matomo for its embeds. It replaced Google
+  Analytics the same day: MonsterInsights was deactivated, its data deleted through "Daten
+  löschen" (the chart's
   runbook "Plugins") and what its routine leaves by hand, and it left the plugin list; Jetpack's
   Stats, Blaze, AI and Subscriptions modules were switched off. The history is in Matomo too: Google
   Analytics' from 2025-10-14 to 2026-10-20 ([Matomo's README, "Google Analytics
   history"](../matomo/README.md#google-analytics-history)), Matomo's own visits from 2026-10-21 on.
-  **Reports in wp-admin** come from Connect Matomo, set up as the chart's "Web analytics"
-  describes, with site 2 and the token of Matomo's user `robines-portfolio-reports` (**view** on
-  site 2 only, 1Password
+  **Reports in wp-admin** come from Connect Matomo, with Matomo's user `robines-portfolio-reports`
+  (**view** on site 2 only, 1Password
   [`Matomo | Prod | robines-portfolio-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2bvamnjfc432k5yuuuzidzu3re&h=my.1password.com)).
 - **Not migrated**: prod-old's Duplicator package (`wp-content/backups-dup-lite`, 222 MB, from
   2025-10-14) and the `robines-portfolio.d3strukt0r.dev` name.

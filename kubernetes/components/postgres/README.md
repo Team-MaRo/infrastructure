@@ -61,19 +61,15 @@ manifests fit together is in [`kubernetes/README.md`](../../README.md).
     requests signed for boto3's default (tested 2026-09-29).
   - `ScheduledBackup` `postgres-daily` every night (`schedule` in `backups.yaml`), from the
     replica (the cluster's default target), and once right away when created.
-  - **A `.sql.gz` of every database every night** (since 2026-11-18, `database-dumps.yaml`): the
-    CronJob `database-dumps` dumps each database (but `postgres`, the templates and the unused
-    `app`) with `pg_dump` from a replica (`postgres-ro`), verified TLS, and uploads
-    `logical/<database>.<UTC time>.sql.gz` with its SHA-1 next to it (`.sql.gz.sha1`, `sha1sum`
-    format, of the compressed file); old files are deleted there (the age in `database-dumps.yaml`;
-    the bucket has no expiry of its own). Plain SQL, content only - no `CREATE DATABASE` or
-    `\connect`, `--no-owner --no-privileges` -, so a dump imports into whatever database it is
-    pointed at ("Dumping and importing one database";
-    [0018](../../../docs/adr/0018-backups-versioned-crosswise.md)). Its role `dumps` only reads
-    (`pg_read_all_data`) and logs in by a client certificate CloudNativePG issues and renews
-    (`clientCertificate`, Secret `dumps-client-cert`): no password anywhere; `pg_hba` in
-    `cluster.yaml` admits it by certificate only. `DatabaseDumpsMissing` fires when no run has
-    succeeded lately.
+  - **A `.sql.gz` of every database every night** (since 2026-11-18, `database-dumps.yaml`), a
+    CronJob `database-dumps` like the MariaDB's - file names, checksum, retention, alerts in its
+    ["Backups and restore"](../mariadb/README.md#backups-and-restore). What differs here: it
+    skips `postgres`, the templates and the unused `app`; it runs `pg_dump` from a replica
+    (`postgres-ro`), plain SQL without `\connect`, `--no-owner --no-privileges`; the bucket has
+    no expiry of its own. Its role `dumps` only reads (`pg_read_all_data`) and logs in by a
+    client certificate CloudNativePG issues and renews (`clientCertificate`, Secret
+    `dumps-client-cert`): no password anywhere; `pg_hba` in `cluster.yaml` admits it by
+    certificate only.
 - **Alerts** (`rules.yaml`, with their durations and thresholds, from the instances' metrics
   through `pod-monitor.yaml` - the Cluster's `enablePodMonitor` is deprecated):
   `PostgresNoReadyPrimary` (critical),
@@ -203,19 +199,9 @@ takes full base backups and WAL.
 
 ### Dumping and importing one database
 
-**The nightly dump** of a database, from the bucket (read-only with the admin profile):
-
-```sh
-aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 ls s3://d3strukt0r-prod-postgres-backups/logical/ | grep <database>
-aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 cp s3://d3strukt0r-prod-postgres-backups/logical/<database>.<UTC time>.sql.gz .
-aws --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3 cp s3://d3strukt0r-prod-postgres-backups/logical/<database>.<UTC time>.sql.gz.sha1 .
-shasum -a 1 -c <database>.<UTC time>.sql.gz.sha1   # "OK", or the file is damaged - take another night's
-```
-
-Dumps from before 2026-11-23 have no `.sha1`.
-
-A dump holds only the database's content, without owners or grants, so it goes into whichever
-database the import names: the original or a copy.
+**The nightly dump** of a database is fetched and checked as in the MariaDB's ["Dumping and
+importing one database"](../mariadb/README.md#dumping-and-importing-one-database), with
+`bucket=d3strukt0r-prod-postgres-backups`. A Postgres dump also leaves out owners and grants.
 
 **Importing a `.sql.gz`** - into the primary, as the role `admin` (password in 1Password
 [`PostgreSQL | Prod | admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=4apn53q53ypoi2ruryq6voicz4&h=my.1password.com)),
@@ -232,7 +218,7 @@ Afterwards the objects belong to `admin`; give them to the app's role:
 `psql ... --command 'REASSIGN OWNED BY admin TO <role>'` in that database. pgAdmin imports a dump
 too (Query Tool, or Restore).
 
-**A dump run by hand**, e.g. before a risky change (it uploads like the nightly one):
+**A dump run by hand**, as for the MariaDB (linked above):
 
 ```sh
 kubectl --context d3strukt0r-prod-admin -n postgres create job --from=cronjob/database-dumps database-dumps-manual

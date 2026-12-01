@@ -2,7 +2,8 @@
 # Two replicas and a disruption budget for k3s's CoreDNS, from kubernetes/components/coredns.
 #
 # No finalizer: Argo CD tracks k3s's CoreDNS Deployment through the partial manifest there, and
-# deleting this Application must never take the cluster's DNS along.
+# deleting this Application must never take the cluster's DNS along: it is part of the foundation
+# (components/argocd/README.md, "Pruning and the finalizer").
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
