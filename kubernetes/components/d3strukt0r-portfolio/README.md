@@ -65,14 +65,14 @@ in `tofu/cloudflare`.
 
 ### Secrets
 
-| OpenBao | 1Password | Holds |
+| OpenBao | Fields | From |
 |---|---|---|
-| `secret/mariadb-apps/d3strukt0r-portfolio` | [`MariaDB \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=ynbq6adr5vij4uow4oq25olnr4&h=my.1password.com) | the database password |
-| `secret/d3strukt0r-portfolio` | [`D3strukt0r Portfolio CMS \| Prod \| App`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=32xvupsw7o63vz5esnvnouf7tq&h=my.1password.com) | the eight keys and salts |
-| `secret/d3strukt0r-portfolio-s3` | [`Hetzner \| S3 \| prod d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=wyr7zalw5eg53ne2a7onksizr4&h=my.1password.com) | the key that writes the uploads |
-| `secret/d3strukt0r-portfolio-uploads-proxy-s3` | [`Hetzner \| S3 \| prod d3strukt0r-portfolio uploads-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=46pr4rdzkhd5cwevum44y74lui&h=my.1password.com) | the uploads proxy's read-only key |
-| `secret/d3strukt0r-portfolio-mailomat` | [`Mailomat \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=mokr7pmg3u45vjqjrnbeyu5dou&h=my.1password.com), the token from [`Mailomat \| API \| mailomat.d3strukt0r.dev`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=3h3sz5lq3fi2n647in6k73iham&h=my.1password.com) | the SMTP login and the shared domain's API token mailomat-watch reads |
-| `secret/d3strukt0r-portfolio-oidc` | [`Zitadel \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=qu73xjkska72yjinngqeion22e&h=my.1password.com) | the client secret of the login through Zitadel |
+| `secret/d3strukt0r-portfolio` | `auth-key`, `secure-auth-key`, `logged-in-key`, `nonce-key`, `auth-salt`, `secure-auth-salt`, `logged-in-salt`, `nonce-salt` | 1Password [`D3strukt0r Portfolio CMS \| Prod \| App`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=32xvupsw7o63vz5esnvnouf7tq&h=my.1password.com) |
+| `secret/mariadb-apps/d3strukt0r-portfolio` | `password` | 1Password [`MariaDB \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=ynbq6adr5vij4uow4oq25olnr4&h=my.1password.com) |
+| `secret/d3strukt0r-portfolio-s3` | `access-key`, `secret-key` (read and write) | 1Password [`Hetzner \| S3 \| prod d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=wyr7zalw5eg53ne2a7onksizr4&h=my.1password.com) |
+| `secret/d3strukt0r-portfolio-uploads-proxy-s3` | `access-key`, `secret-key` (read only) | 1Password [`Hetzner \| S3 \| prod d3strukt0r-portfolio uploads-proxy`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=46pr4rdzkhd5cwevum44y74lui&h=my.1password.com) |
+| `secret/d3strukt0r-portfolio-oidc` | `client-secret` (its app in Zitadel) | 1Password [`Zitadel \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=qu73xjkska72yjinngqeion22e&h=my.1password.com) |
+| `secret/d3strukt0r-portfolio-mailomat` | `username`, `password` (the SMTP user at mailomat), `api-token` (the shared domain's API token, for mailomat-watch) | 1Password [`Mailomat \| Prod \| d3strukt0r-portfolio`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=mokr7pmg3u45vjqjrnbeyu5dou&h=my.1password.com) (an E-Mail item, SMTP section); the token from [`Mailomat \| API \| mailomat.d3strukt0r.dev`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=3h3sz5lq3fi2n647in6k73iham&h=my.1password.com) |
 
 ## Decisions
 
