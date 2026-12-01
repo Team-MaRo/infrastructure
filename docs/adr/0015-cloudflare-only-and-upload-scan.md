@@ -46,16 +46,17 @@ failing closed", in steps: the chain with the Cloudflare allowlist (2026-10-27);
 per visitor on the entry point since 2026-10-07, moved into the chain (2026-10-28); the upload
 scan in it (2026-11-08); refusing what clamd does not call clean (2026-11-10).
 
-- **Every route of a proxied name puts `cloudflare-only` first**; DNS-only routes leave it out and
-  say so with a label. Each app's namespace gets its own copy of the one file.
+- **How a route uses the chain**, the DNS-only label, each namespace's copy and raising one app's
+  limit are in
+  [`kubernetes/charts/cloudflare-only/README.md`](../../kubernetes/charts/cloudflare-only/README.md#how-it-is-used).
 - **The rate limit counts per visitor and per route** (`CF-Connecting-IP`), not on Traefik's entry
   point: DNS-only routes share that port without the header, so there all their clients would
-  count as one visitor. An app whose genuine use needs more raises its own copy's limit. The
-  entry-point limit had come after a scanner's burst OOM-killed a Traefik
-  ([Traefik README](../../kubernetes/components/traefik/README.md#how-it-is-set-up)).
+  count as one visitor. The entry-point limit had come after a scanner's burst OOM-killed a
+  Traefik ([Traefik README](../../kubernetes/components/traefik/README.md#how-it-is-set-up)).
 - **The scan comes last** in the chain, so a client that is not Cloudflare or is over its rate
-  costs no buffering. It reads every request body, cuts multipart bodies wherever any parser
-  would, refuses ambiguous multipart outright, and refuses what clamd flags or cannot answer.
+  costs no buffering, and refuses what clamd flags or cannot answer; how it reads bodies and what
+  it calls ambiguous is "Upload scan" in
+  [`kubernetes/components/traefik/README.md`](../../kubernetes/components/traefik/README.md#upload-scan).
 
 ### Consequences
 
