@@ -171,7 +171,10 @@ values written into each Application. A staged rollout needs the chart in a regi
   OpenBao entry holding its SMTP login - into the namespace of
   [`mailomat-watch`](../../components/mailomat-watch/README.md), which keeps every event of the
   site's mail in Loki and alerts when one is lost (`templates/mailomat-token.yaml`, labelled, named
-  after the site).
+  after the site). No IP restriction on a site's SMTP user (user decision, recorded for arepazo
+  and robines-portfolio): the password is its only guard - rotate it in mailomat, then in
+  1Password and OpenBao, if it may have leaked. Every site shares mailomat's sending limit with
+  every app ([`mailomat-watch`](../../components/mailomat-watch/README.md#why)).
 - **An object cache in valkey-cache** (`objectCache.database`, `components/valkey-cache`):
   WordPress keeps its query results in Valkey instead of asking MariaDB again on the next
   request - for admin and visitors alike. Redis Object Cache's drop-in, through Predis (the image
@@ -557,6 +560,14 @@ connector is paid, and none of them reads the WP Consent API (2026-10-23).
   (on for arepazo and robines-portfolio since 2026-10-24, holding back e.g. X's embeds until
   "Marketing") never holds back the tracker: its list knows Matomo only by `matomo.php`, which
   `/m/` avoids, and `files/matomo.php` exempts the service `matomo` in case the list grows.
+- **The banner is WPConsent on every site** (`wpconsent-cookies-banner-privacy-suite` with
+  `wp-consent-api`). robines-portfolio's set-up is the one the later sites copied, all of it in
+  the database: German texts, the categories Notwendig/Statistik/Marketing, the service Matomo
+  with its three cookies, the WordPress cookies and the page "Cookie-Richtlinie"; each site's
+  README names what it adds or leaves out. WPConsent's free version has one set of texts, so a
+  site in several languages shows the German banner in all of them. After changing cookies by
+  script, WPConsent's transients (`wpconsent_preference_cookies` and the like) need clearing, or
+  the cookie table shows the old list.
 - **Matomo's page overlay** (Verhalten → Seiten, the overlay icon; free, unlike the heatmap
   plugin) shows the site in a frame with the share of clicks on each link. For it the site allows
   Matomo as a frame ancestor (`frame-ancestors 'self' https://matomo.d3strukt0r.dev`, beside

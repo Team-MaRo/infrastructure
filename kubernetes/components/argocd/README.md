@@ -40,15 +40,14 @@ component is deleted.
   `databaseRoleReclaimPolicy` default to `retain`; a MariaDB app's stay because its objects set
   `cleanupPolicy: Skip` (the operator's default is `Delete`).
 - **Never on an app that brings CRDs** (deleting a CRD deletes every object of its kind -
-  `cloudnative-pg` would take the Postgres `Cluster` with it): cert-manager, external-secrets,
-  kyverno, cloudnative-pg, the mariadb-operator ones, system-upgrade-controller,
-  kube-prometheus-stack, kubeelasti, trust-manager, vertical-pod-autoscaler, rabbitmq-operators.
-  **Never on an app with a volume** (openbao, mariadb, postgres, loki, kube-prometheus-stack,
-  valkey-state, rabbitmq): a mistakenly deleted file must not take its data along. **Never on
-  the foundation**: root, private, argocd, hcloud-csi, traefik, coredns. **Never on
+  `cloudnative-pg` would take the Postgres `Cluster` with it). **Never on an app with a
+  volume**: a mistakenly deleted file must not take its data along. **Never on the
+  foundation** (the app-of-apps roots, Argo CD, the volume driver, the ingress, DNS): a
+  mistakenly deleted file must not take the cluster's own machinery along. **Never on
   `priority-classes`**: a pod naming a class that does not exist is refused, so the databases
   would fail at their next restart.
-- Which apps carry it, and which do not, is in their Application files:
+- Which apps carry it, and which do not, is in their Application files; each one without it
+  says why in a comment:
 
   ```shell
   grep -l resources-finalizer kubernetes/clusters/prod/*.yaml   # with the finalizer

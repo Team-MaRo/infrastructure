@@ -5,6 +5,7 @@ kind: Application
 metadata:
   name: system-upgrade-controller
   namespace: argocd
+  # No finalizer: it brings CRDs (components/argocd/README.md, "Pruning and the finalizer").
 spec:
   project: default
   source:

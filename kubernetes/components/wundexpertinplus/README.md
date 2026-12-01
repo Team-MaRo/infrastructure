@@ -60,17 +60,14 @@ The database is `wundexpertinplus` in the shared MariaDB, the uploads are in the
   were switched off. The CDNs' switches did not save in wp-admin; `Jetpack::deactivate_module()`
   through `php -r` did. Jetpack is connected to WordPress.com afresh, as
   `old.wundexpertinplus.com` (not as prod-old's site of `www.`).
-- **Counted in Matomo** (site 4, since 2026-11-23; the chart's "Web analytics"): cookieless for
-  everyone, with cookies for whoever allows statistics in the WPConsent banner
-  (`wpconsent-cookies-banner-privacy-suite` with `wp-consent-api`), set up as robines-portfolio's
-  (2026-11-23: its German texts, the categories Notwendig/Statistik/Marketing, the service Matomo
-  with its three cookies, the WordPress cookies, the page "Cookie-Richtlinie" - all in the database;
-  robines' X/Twitter service left out). Site 4 is the one Google Analytics' history went into
+- **Counted in Matomo** (site 4, since 2026-11-23; [the chart's "Web
+  analytics"](../../charts/wordpress/README.md#web-analytics)); the consent banner set up as
+  robines-portfolio's on 2026-11-23, without its X/Twitter service. Site 4 is the one Google
+  Analytics' history went into
   ([Matomo's README, "Google Analytics history"](../matomo/README.md#google-analytics-history)); it
   keeps `https://wundexpertinplus.com` as its address, with `https://old.wundexpertinplus.com` added
   as a second one, and e-commerce switched off (no shop). **Reports in wp-admin** come from Connect
-  Matomo, set up as the chart's "Web analytics" describes, with site 4 and the token of Matomo's
-  user `wundexpertinplus-reports` (**view** on site 4 only, 1Password
+  Matomo, with Matomo's user `wundexpertinplus-reports` (**view** on site 4 only, 1Password
   [`Matomo | Prod | wundexpertinplus-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=435kagemljc7i3fazb227vpou4&h=my.1password.com)).
 - **Jetpack Protect and Boost**, as on every site
   ([chart README, "Design"](../../charts/wordpress/README.md#design)).

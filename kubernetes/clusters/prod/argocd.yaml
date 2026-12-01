@@ -6,6 +6,8 @@ kind: Application
 metadata:
   name: argocd
   namespace: argocd
+  # No finalizer: Argo CD itself is part of the foundation, which a deleted file must never take
+  # along (components/argocd/README.md, "Pruning and the finalizer").
 spec:
   project: default
   source:

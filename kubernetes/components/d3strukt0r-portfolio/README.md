@@ -46,20 +46,18 @@ in `tofu/cloudflare`.
   its domain's API token to mailomat-watch, so this one brings the shared domain's token a second
   time; mailomat-watch keys tokens by domain, so the domain is still watched once.
 - **Counted in Matomo** (`matomo.siteId` in [`values.yaml`](values.yaml), since 2026-11-24,
-  `https://old.d3strukt0r.dev`, site search on; the chart's "Web analytics"), with WPConsent's banner and Connect Matomo's reports as on
-  the other sites (Connect Matomo's view-only user `d3strukt0r-portfolio-reports`, 1Password
+  `https://old.d3strukt0r.dev`, site search on; [the chart's "Web
+  analytics"](../../charts/wordpress/README.md#web-analytics)), with Connect Matomo's view-only
+  user `d3strukt0r-portfolio-reports` (1Password
   [`Matomo | Prod | d3strukt0r-portfolio-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=dk6u5xpx5pmcsscnx3cwbxeymy&h=my.1password.com)).
-  The banner, its categories, the Matomo service, the cookies and the page "Cookie-Richtlinie"
-  were set up like robines-portfolio's on 2026-11-24, plus Polylang's `pll_language` cookie. WPConsent's free version has one set of
-  texts, so English visitors see the German banner too. After changing cookies by script,
-  WPConsent's transients (`wpconsent_preference_cookies` and the like) need clearing, or the
-  cookie table shows the old list. The banner and the cookie page link to
-  `/datenschutzerklaerung/`, WordPress' privacy page renamed and filled on 2026-11-24 from
-  robines-portfolio's (the same hosting, Jetpack, Matomo and login), without its embeds, with
+  The consent banner was set up like robines-portfolio's on 2026-11-24, plus Polylang's
+  `pll_language` cookie; English visitors see the German banner too. The banner and the cookie
+  page link to `/datenschutzerklaerung/`, WordPress' privacy page renamed and filled on 2026-11-24
+  from robines-portfolio's (the same hosting, Jetpack, Matomo and login), without its embeds, with
   `D3strukt0r` and `d3strukt0r-portfolio-admin@d3strukt0r.dev` as responsible and contact - no
   surname, no postal address. Its English translation is `/en/privacy-policy/`, linked to it in
-  Polylang (made through Claude, 2026-11-24); the cookie page and the banner stay German. Content the site embeds later (videos, posts
-  from other platforms) needs its section added there.
+  Polylang (made through Claude, 2026-11-24); the cookie page and the banner stay German. Content
+  the site embeds later (videos, posts from other platforms) needs its section added there.
 - **No object cache, no page cache**, like wundexpertinplus: a small site gains little from them.
 - **Hidden from search engines** (Einstellungen → Lesen) while it is being built.
 

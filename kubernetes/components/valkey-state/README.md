@@ -5,8 +5,8 @@
 The cluster's shared state (`kubernetes/clusters/prod/valkey-state.yaml`, plain manifests here,
 namespace `valkey-state`), reached as `valkey-state.valkey-state.svc:6379`: sessions, locks, rate
 limits and logins of the apps that keep them in Valkey. Its sibling
-[`valkey-cache`](../valkey-cache/README.md) holds what may be lost; this one holds what must not.
-Valkey is the Linux Foundation's fork of Redis (BSD); every Redis client speaks to it.
+[`valkey-cache`](../valkey-cache/README.md) holds what may be lost (its README also says what
+Valkey is); this one holds what must not.
 
 ## Design
 
@@ -27,16 +27,16 @@ for `valkey-cache` and the namespace label `valkey.d3strukt0r.dev/state: "true"`
 - **Memory** ([`statefulset.yaml`](statefulset.yaml), the measurement next to it): Valkey's
   limit holds `maxmemory` plus the fork that rewrites the append-only file - sized from
   `maxmemory`, not from use, and written out although it equals the namespace's defaults, so it
-  stays tied to `maxmemory`. `maxmemory` itself comes from measured real use
-  (the derivation in [`kustomization.yaml`](kustomization.yaml), the value in
-  [`valkey.conf`](valkey.conf)). The exporter is on the defaults.
+  stays tied to `maxmemory`. `maxmemory` itself as in valkey-cache's
+  ["Design"](../valkey-cache/README.md#design), here in [`kustomization.yaml`](kustomization.yaml)
+  and [`valkey.conf`](valkey.conf). The exporter is on the defaults.
 - **One instance on a volume, no replica or Sentinel.** Replication is asynchronous, so a failover
   could lose locks again; a single instance whose writes are on its volume is the safe form. A lost
   node costs about 6 minutes until the volume is detached and attached elsewhere ("A node is lost"
   under "Runbooks"). `stateful-core` priority: evicted last (`components/priority-classes`).
 - **A StatefulSet** for the volume (`volumeClaimTemplates`, PVC `data-valkey-state-0`), with
-  `fsGroup: 999` so the image's user can write to it. Its Application has **no finalizer**:
-  deleting the file must not take the data along.
+  `fsGroup: 999` so the image's user can write to it. Its Application has **no finalizer** (why: its
+  comment in `kubernetes/clusters/prod/valkey-state.yaml`).
 
 ### What `appendfsync always` costs
 
@@ -145,8 +145,8 @@ stay); Argo CD then recreates it from git.
 
 ### Looking inside
 
-As an app's user, in its own database (`--askpass` asks for the password instead of taking it
-on the command line):
+As an app's user, in its own database (`--askpass`: valkey-cache's ["Looking
+inside"](../valkey-cache/README.md#looking-inside)):
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n valkey-state exec -it valkey-state-0 -c valkey -- valkey-cli --user <app> --askpass -n <n> DBSIZE
