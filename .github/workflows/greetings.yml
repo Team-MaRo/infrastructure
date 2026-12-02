@@ -1,11 +1,9 @@
 ---
-# Thanks someone for their first issue or pull request here. pull_request_target, since a pull
-# request from a fork gets a read-only token otherwise; nothing from the pull request is checked
-# out or run.
+# Thanks someone for their first issue or pull request here.
 name: greetings
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
   issues:
