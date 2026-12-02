@@ -26,9 +26,10 @@ upgrades and the OS updates, and its times, are "The night's maintenance order" 
   briefly unavailable; External Secrets only delays refreshes meanwhile.
 - **A drain that cannot finish blocks the reboot** (no `--force-reboot`), and nothing ever
   times it out (`--drain-timeout` 0): a PodDisruptionBudget allowing no disruption keeps the
-  node cordoned and waiting. `kubectl -n kube-system logs -l name=kured` shows it. A drain
-  that has started keeps going after the window; deleting the kured pod on that node stops it
-  (the new one waits for the next window), then `kubectl uncordon`.
+  node cordoned and waiting.
+  `kubectl --context d3strukt0r-prod-admin -n kube-system logs -l app.kubernetes.io/name=kured`
+  shows it. A drain that has started keeps going after the window; deleting the kured pod on
+  that node stops it (the new one waits for the next window), then `kubectl uncordon`.
 - **Never the MariaDB primary's node** (`--blocking-pod-selector=k8s.mariadb.com/role=primary`,
   since 2026-11-03): an evicted primary comes back unable to rejoin and is rebuilt from a backup
   (`../mariadb/README.md`, "A planned reboot never evicts the primary"). kured checks the
@@ -74,7 +75,7 @@ kured reboots a node when a kernel update asks for it (`/var/run/reboot-required
 node at a time and only inside its window: cordon, drain, reboot, uncordon.
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n kube-system logs -l name=kured --prefix   # every node
+kubectl --context d3strukt0r-prod-admin -n kube-system logs -l app.kubernetes.io/name=kured --prefix   # every node
 ```
 
 To test it, or to have a node rebooted in the next window without a kernel update, create
