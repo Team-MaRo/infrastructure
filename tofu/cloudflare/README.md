@@ -106,10 +106,15 @@ set split by account (CAA, mailomat) has one resource per provider and picks its
 `precondition` fails the plan if a domain of the arepazo account is added to them.
 
 What stays per zone, and why: each DMARC record (the policy differs per domain - `adkim=s` where
-only addy signs, relaxed where mailomat does), `sponte.me`'s no-mail records (no null MX, values
-written differently), and the records of one zone only. The addy set keeps two old differences
-as attributes rather than rewriting the records: `quoted` (`d3st.org`'s TXT values have no
-surrounding quotes) and `comments` (`rubyn.li`'s records carry no comment).
+only addy signs, relaxed where mailomat does), `sponte.me`'s no-mail records (no null MX, DMARC
+`p=reject;`), and the records of one zone only. The addy set keeps one old difference as an
+attribute rather than rewriting the records: `comments` (`rubyn.li`'s records carry no comment).
+
+**Every TXT record's `content` is wrapped in double quotes** (`"\"v=spf1 -all\""`), which the
+dashboard otherwise warns about. A value longer than 255 characters (a DKIM key) is split into
+quoted chunks of at most 255, separated by a space - what Cloudflare does itself with an unquoted
+long value, so the DNS answer stays the same:
+`join(" ", [for chunk in regexall(".{1,255}", value) : "\"${chunk}\""])`.
 
 `moved.tf` holds the `moved` blocks from the move into these sets (2026-12-02); they stay
 after the apply, so any older copy of the state migrates the same way.
@@ -317,7 +322,7 @@ set's file ("Where the records are"); no resource block is written:
   mailomat shows (after setting the domain up there, "Sending through mailomat"). An arepazo-account
   zone lands in `mailomat_arepazo` by itself.
 - **addy**: an entry in `local.addy_domains` with `verify` = the `aa-verify=` token addy shows,
-  `quoted = true`, `comments = true`; its DMARC record goes into the zone's own file.
+  `comments = true`; its DMARC record goes into the zone's own file.
 - **no mail**: the domain in `local.no_mail_domains`.
 - **apex on the cluster**: an entry in `local.cluster_apexes` with `alias = "wildcard"` or
   `"www"`, and a row in "Names and what serves them".

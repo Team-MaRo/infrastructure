@@ -61,7 +61,7 @@ resource "cloudflare_dns_record" "d3strukt0r_me_txt_apex" {
   provider = cloudflare.personal
 
   comment = "ProtonMail SPF"
-  content = "v=spf1 include:_spf.protonmail.ch mx ~all"
+  content = "\"v=spf1 include:_spf.protonmail.ch mx ~all\""
   name    = "d3strukt0r.me"
   ttl     = 1
   type    = "TXT"
@@ -72,7 +72,7 @@ resource "cloudflare_dns_record" "d3strukt0r_me_txt_apex_2" {
   provider = cloudflare.personal
 
   comment = "ProtonMail Verify"
-  content = "protonmail-verification=5a33bc1e9b0ec499fa297b4f067069d0da2fc0d1"
+  content = "\"protonmail-verification=5a33bc1e9b0ec499fa297b4f067069d0da2fc0d1\""
   name    = "d3strukt0r.me"
   ttl     = 1
   type    = "TXT"
@@ -83,7 +83,7 @@ resource "cloudflare_dns_record" "d3strukt0r_me_txt_dmarc" {
   provider = cloudflare.personal
 
   comment = "ProtonMail DMARC"
-  content = "v=DMARC1; p=none"
+  content = "\"v=DMARC1; p=none\""
   name    = "_dmarc.d3strukt0r.me"
   ttl     = 1
   type    = "TXT"
