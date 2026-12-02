@@ -1,0 +1,22 @@
+---
+# Labels a pull request by the files it changes (.github/labeler.yml). pull_request_target, since a
+# pull request from a fork or from Dependabot gets a read-only token otherwise; nothing from the
+# pull request is checked out or run.
+name: label
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+  pull-requests: write
+  # creates a label that does not exist yet
+  issues: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v7
+        with:
+          sync-labels: true

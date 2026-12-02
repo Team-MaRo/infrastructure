@@ -1,0 +1,32 @@
+---
+# Checks .github/dependabot.yml against Dependabot's schema on every push and pull request that
+# changes it - Dependabot itself reports a broken file only on its next scheduled run - and writes
+# the result as a comment on the pull request.
+name: dependabot-validate
+
+on:
+  push:
+    paths:
+      - .github/dependabot.yml
+      - .github/workflows/dependabot-validate.yml
+  pull_request:
+    paths:
+      - .github/dependabot.yml
+      - .github/workflows/dependabot-validate.yml
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: marocchino/validate-dependabot@v3
+        id: validate
+      - uses: marocchino/sticky-pull-request-comment@v3
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        with:
+          header: validate-dependabot
+          message: ${{ steps.validate.outputs.markdown }}

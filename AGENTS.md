@@ -46,6 +46,13 @@ staged Markdown file (`.githooks/check-markdown-links`, `--all` checks every fil
 git config core.hooksPath .githooks
 ```
 
+The other workflows in `.github/workflows/` look after pull requests and issues, not the code:
+`label.yml` labels a pull request by the files it changes (`.github/labeler.yml`),
+`greetings.yml` thanks a first-time contributor, `stale.yml` closes what waits for its author's
+answer (only with the label `awaiting-feedback` or `awaiting-answers`), and
+`dependabot-validate.yml` checks `.github/dependabot.yml`, by which Dependabot proposes new
+majors of the GitHub Actions once a week ("Conventions" below).
+
 Procedures that span the layers are skills in `.claude/skills/` (Claude Code loads them; other
 agents read their `SKILL.md`): `resize-server` for a node's server type, `upgrade-versions` for
 finding and upgrading outdated versions - its `scripts/inventory.sh` lists every version location
@@ -151,9 +158,16 @@ use major version everywhere"), so minor and patch releases arrive without a com
 chart's patch range. Look up the current major when writing a workflow
 (`gh api repos/<owner>/<action>/releases/latest`). The accepted risk: a tag can be repointed if
 an action's repository is compromised, so the next run uses the attacker's code with the
-workflow's token; the workflows use only GitHub's own actions, no secrets, and a token limited
-to `contents: read`. A SHA pin is immutable but means a commit per update, by hand without
-Renovate or Dependabot; with one of them in place that trade changes (researched 2026-11-30).
+workflow's token. No workflow holds a secret; the ones that test the code run only GitHub's own
+actions with a token limited to `contents: read`; the ones that look after pull requests and
+issues ("Commands") hold a token that writes labels and comments there, never contents, and
+`dependabot-validate.yml` runs the only actions from outside GitHub
+(`marocchino/validate-dependabot`, `marocchino/sticky-pull-request-comment`). A new major is a
+pull request by Dependabot (`.github/dependabot.yml`, since 2026-12-02: all actions in one, on
+Mondays), merged by the admin - nothing merges itself. A SHA pin is immutable but means an
+update per release instead of per major (researched 2026-11-30); with Dependabot that would be
+a pull request each rather than a commit by hand, and the major-version rule stands until
+decided otherwise.
 
 **Upstream contributions go search, issue, then pull request** (user rule, 2026-11-20: "first
 check if there are no issues or prs about this, create an issue first, which the pr then
