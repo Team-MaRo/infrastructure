@@ -15,7 +15,7 @@ what runs, the design, the runbooks) with the values in `values.yaml`.
 
 The database is `d3strukt0r_portfolio` in the shared MariaDB, the uploads are in the bucket
 `d3strukt0r-prod-d3strukt0r-portfolio` (`tofu/objectstorage`), the login is the Zitadel project
-"D3strukt0r Portfolio" (`tofu/zitadel`, `project_d3strukt0r_portfolio.tf`), the name's record is
+"D3strukt0r Portfolio" (`tofu/zitadel`, `project_wordpress_sites.tf`), the name's record is
 in `tofu/cloudflare`.
 
 ## Design

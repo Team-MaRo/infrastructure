@@ -78,7 +78,7 @@ The database is `wundexpertinplus` in the shared MariaDB, the uploads are in the
 - **Mail leaves through mailomat** (`web@mailomat.wundexpertinplus.com`): the chart's constants
   override WP Mail SMTP's stored settings, which still name prod-old's provider.
 - **Login through Zitadel** (the project "Wund Expertin Plus" in `tofu/zitadel`,
-  `project_wundexpertinplus.tf`), with the button first on `wp-login.php`; `D3strukt0r` is linked
+  `project_wordpress_sites.tf`), with the button first on `wp-login.php`; `D3strukt0r` is linked
   to its Zitadel user and has only a random password nobody knows ([chart README, "Linking an
   existing account"](../../charts/wordpress/README.md#linking-an-existing-account)). The break-glass
   `admin` and `stephan.buergi` keep the form; the owner's account stays a local one with its own

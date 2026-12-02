@@ -1,29 +1,5 @@
 # DNS records for manuele-robine.wedding (personal account).
 
-resource "cloudflare_dns_record" "manuele_robine_wedding_cname_wildcard" {
-  provider = cloudflare.personal
-
-  content = "manuele-robine.wedding"
-  name    = "*.manuele-robine.wedding"
-  proxied = true
-  ttl     = 1
-  type    = "CNAME"
-  zone_id = local.zone_ids["manuele-robine.wedding"]
-}
-
-# The wedding website on the cluster (kubernetes/components/wedding-manuele-robine); www.
-# follows through the wildcard.
-resource "cloudflare_dns_record" "manuele_robine_wedding_cname_apex" {
-  provider = cloudflare.personal
-
-  content = "prod.d3strukt0r.dev"
-  name    = "manuele-robine.wedding"
-  proxied = true
-  ttl     = 1
-  type    = "CNAME"
-  zone_id = local.zone_ids["manuele-robine.wedding"]
-}
-
 resource "cloudflare_dns_record" "manuele_robine_wedding_txt_apex" {
   provider = cloudflare.personal
 

@@ -61,7 +61,7 @@ pageCache:
     limits:
       memory: 256Mi
 
-# Login through Zitadel (README): the app `arepazo` in tofu/zitadel (project_arepazo.tf), and
+# Login through Zitadel (README): the app `arepazo` in tofu/zitadel (project_wordpress_sites.tf), and
 # customers register into the organisation Arepazo, which gives them arepazo:customer.
 oidc:
   clientId: "395991384143692164"

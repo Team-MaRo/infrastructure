@@ -102,8 +102,9 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   README](../zitadel/README.md#design), "Registration"); their first login creates their WordPress
   account. Logging out returns to the login page (from wp-admin) or to My account, `/mein-konto/`
   (WooCommerce's logout); the app lists both, since Zitadel refuses any other address - a translated
-  My account page needs its address added in `project_arepazo.tf`. The user's own account
-  `D3strukt0r` is linked to his Zitadel user by hand. **Break-glass: the local `admin`**
+  My account page needs its address added to `extra_post_logout_paths` of arepazo's entry in
+  `project_wordpress_sites.tf`. The user's own account `D3strukt0r` is linked to his Zitadel user
+  by hand. **Break-glass: the local `admin`**
   (`info@arepazo.ch`, an address no Zitadel user has), its password in 1Password
   [`Arepazo CMS | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=5aankgyeyucb7h6wrqk4qegxoa&h=my.1password.com).
 - **Content through Claude** (since 2026-10-22; the chart's "Content through Claude"): pages,
@@ -171,6 +172,12 @@ the pod (`components/reloader`).
 
 **No second factor required in the Zitadel organisation Arepazo** (user decision, 2026-11-20):
 the shop's customers log in there; for the owner a second factor is voluntary.
+
+**No DMARC record for `arepazo.ch`** (user decision, by 2026-11-20): its mail also leaves through
+Microsoft 365, which signs no DKIM for the domain yet (the `selector1`/`selector2` CNAMEs are
+missing), so that mail is aligned by SPF alone. WP Mail SMTP warns about the missing record. If
+one is ever added: `p=none` first, `p=quarantine` only once the owner turns on DKIM in
+Microsoft 365.
 
 ## Runbooks
 
