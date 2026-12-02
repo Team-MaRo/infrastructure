@@ -49,7 +49,7 @@ pageCache:
   enabled: false
 
 # Login through Zitadel: the app d3strukt0r-portfolio in the project "D3strukt0r Portfolio"
-# (tofu/zitadel, project_d3strukt0r_portfolio.tf); its secret below (OIDC_CLIENT_SECRET).
+# (tofu/zitadel, project_wordpress_sites.tf); its secret below (OIDC_CLIENT_SECRET).
 oidc:
   clientId: "401010431033869039"
 

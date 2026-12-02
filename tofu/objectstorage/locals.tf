@@ -14,23 +14,14 @@ locals {
   # is wrong, the admin key is "everyone" too - see the staged apply in README.md.
   admin_principal = "arn:aws:iam:::user/p${var.project_id}:${local.aws_profile.access_key}"
 
-  # The keys handed to the cluster, one per bucket they may reach.
-  etcd_principal                               = "arn:aws:iam:::user/p${var.project_id}:${var.etcd_access_key_id}"
-  loki_principal                               = "arn:aws:iam:::user/p${var.project_id}:${var.loki_access_key_id}"
-  tempo_principal                              = "arn:aws:iam:::user/p${var.project_id}:${var.tempo_access_key_id}"
-  mariadb_backups_principal                    = "arn:aws:iam:::user/p${var.project_id}:${var.mariadb_backups_access_key_id}"
-  postgres_backups_principal                   = "arn:aws:iam:::user/p${var.project_id}:${var.postgres_backups_access_key_id}"
-  openbao_snapshots_principal                  = "arn:aws:iam:::user/p${var.project_id}:${var.openbao_snapshots_access_key_id}"
-  wedding_manuele_robine_principal             = "arn:aws:iam:::user/p${var.project_id}:${var.wedding_manuele_robine_access_key_id}"
-  robines_portfolio_principal                  = "arn:aws:iam:::user/p${var.project_id}:${var.robines_portfolio_access_key_id}"
-  robines_portfolio_uploads_proxy_principal    = "arn:aws:iam:::user/p${var.project_id}:${var.robines_portfolio_uploads_proxy_access_key_id}"
-  arepazo_principal                            = "arn:aws:iam:::user/p${var.project_id}:${var.arepazo_access_key_id}"
-  arepazo_uploads_proxy_principal              = "arn:aws:iam:::user/p${var.project_id}:${var.arepazo_uploads_proxy_access_key_id}"
-  wundexpertinplus_principal                   = "arn:aws:iam:::user/p${var.project_id}:${var.wundexpertinplus_access_key_id}"
-  wundexpertinplus_uploads_proxy_principal     = "arn:aws:iam:::user/p${var.project_id}:${var.wundexpertinplus_uploads_proxy_access_key_id}"
-  d3strukt0r_portfolio_principal               = "arn:aws:iam:::user/p${var.project_id}:${var.d3strukt0r_portfolio_access_key_id}"
-  d3strukt0r_portfolio_uploads_proxy_principal = "arn:aws:iam:::user/p${var.project_id}:${var.d3strukt0r_portfolio_uploads_proxy_access_key_id}"
-  matomo_principal                             = "arn:aws:iam:::user/p${var.project_id}:${var.matomo_access_key_id}"
-  zot_principal                                = "arn:aws:iam:::user/p${var.project_id}:${var.zot_access_key_id}"
-  clamav_principal                             = "arn:aws:iam:::user/p${var.project_id}:${var.clamav_access_key_id}"
+  # The keys handed to the cluster, one per bucket they may reach. The WordPress sites' and the
+  # snapshot buckets' keys are built beside their buckets (wordpress-uploads.tf, snapshots.tf).
+  loki_principal                   = "arn:aws:iam:::user/p${var.project_id}:${var.loki_access_key_id}"
+  tempo_principal                  = "arn:aws:iam:::user/p${var.project_id}:${var.tempo_access_key_id}"
+  mariadb_backups_principal        = "arn:aws:iam:::user/p${var.project_id}:${var.mariadb_backups_access_key_id}"
+  postgres_backups_principal       = "arn:aws:iam:::user/p${var.project_id}:${var.postgres_backups_access_key_id}"
+  wedding_manuele_robine_principal = "arn:aws:iam:::user/p${var.project_id}:${var.wedding_manuele_robine_access_key_id}"
+  matomo_principal                 = "arn:aws:iam:::user/p${var.project_id}:${var.matomo_access_key_id}"
+  zot_principal                    = "arn:aws:iam:::user/p${var.project_id}:${var.zot_access_key_id}"
+  clamav_principal                 = "arn:aws:iam:::user/p${var.project_id}:${var.clamav_access_key_id}"
 }

@@ -49,7 +49,7 @@ pageCache:
   enabled: false
 
 # Login through Zitadel: the app wundexpertinplus in the project "Wund Expertin Plus"
-# (tofu/zitadel, project_wundexpertinplus.tf); its secret below (OIDC_CLIENT_SECRET).
+# (tofu/zitadel, project_wordpress_sites.tf); its secret below (OIDC_CLIENT_SECRET).
 oidc:
   clientId: "400903700693975791"
 
