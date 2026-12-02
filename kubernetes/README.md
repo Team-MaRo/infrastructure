@@ -129,7 +129,7 @@ kubernetes/
     │   ├── values.yaml            # Helm values: k3s scrape targets, retention, ntfy routing
     │   ├── kustomization.yaml
     │   ├── external-secrets.yaml  # ntfy URLs and token, Grafana's admin, from OpenBao
-    │   ├── scrape-etcd.yaml       # etcd's metrics on the servers' private IPs
+    │   ├── scrape-etcd.yaml       # etcd's metrics, servers found from the nodes
     │   ├── rules.yaml             # this cluster's own alerts
     │   └── middleware-oauth2-proxy.yaml  # the Zitadel gate for Prometheus and Alertmanager
     ├── loki/
