@@ -10,7 +10,7 @@ registries Kyverno allows (the list in
 [`../kyverno/allowed-registries.yaml`](../kyverno/allowed-registries.yaml)). Either way the
 nodes pull Docker Hub through this mirror. A Docker Hub image on a free account is public:
 nothing secret goes into it. Its web UI is at `https://registry.d3strukt0r.dev/`, login through
-Zitadel ("Sign in with OpenID Connect", role `infra-admin`).
+Zitadel ("Sign in with Single Sign-On", role `infra-admin`).
 
 ## Design
 
@@ -72,7 +72,7 @@ challenge, so a client exchanges its credential at `/zot/auth/token`:
 |---|---|---|
 | GitHub Actions of `Team-MaRo` and `D3strukt0r` | the workflow's OIDC token (audience `registry.d3strukt0r.dev`, `permissions: id-token: write`) - no secret stored at GitHub | read and push `team-maro/**`, `d3strukt0r/**` |
 | the nodes (user `cluster`) | an API key | read everything, the mirror included |
-| people with `infra-admin` in Zitadel | the UI's login ("Sign in with OpenID Connect", app `zot` in project Infrastructure, `tofu/zitadel`); for `docker login` an API key of their own, made in the UI | everything, deleting included (`adminPolicy` group `infra-admin`) |
+| people with `infra-admin` in Zitadel | the UI's login ("Sign in with Single Sign-On", app `zot` in project Infrastructure, `tofu/zitadel`); for `docker login` an API key of their own, made in the UI | everything, deleting included (`adminPolicy` group `infra-admin`) |
 | `admin` | an API key | everything - the break-glass login for when Zitadel is down, and for making the keys anew after valkey-state lost them |
 | Prometheus (user `metrics`) | its password, directly (Basic) | `/metrics` only |
 

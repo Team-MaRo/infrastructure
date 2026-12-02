@@ -63,7 +63,7 @@ metrics on 15691; nothing listens in plain text (`rabbitmq-diagnostics listeners
   `additional_scopes_key = groups` reads it, and the alias maps `infra-admin` onto RabbitMQ's
   administrator tag and full rights on every vhost (`scope_prefix = rabbitmq.`). Without the role
   Zitadel refuses the login already (role check on the project).
-- **The login button** is RabbitMQ's fixed text; it cannot be set to "OpenID Connect" in this
+- **The login button** is RabbitMQ's fixed text; it cannot be set to "Single Sign-On" in this
   single-provider setup, like OpenBao's.
 - **Apps never use OAuth**: `auth_backends` tries the internal users (the apps' passwords) first,
   then OAuth tokens.
