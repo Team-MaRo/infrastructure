@@ -29,7 +29,7 @@ locals {
       "${domain} spf" = {
         zone     = domain
         comment  = lookup(d, "comment", null)
-        content  = "v=spf1 include:mailomat.cloud -all"
+        content  = "\"v=spf1 include:mailomat.cloud -all\""
         name     = "mailomat.${domain}"
         priority = null
         type     = "TXT"
@@ -37,7 +37,7 @@ locals {
       "${domain} dkim" = {
         zone     = domain
         comment  = lookup(d, "comment", null)
-        content  = "v=DKIM1; k=rsa; p=${d.dkim}"
+        content  = join(" ", [for chunk in regexall(".{1,255}", "v=DKIM1; k=rsa; p=${d.dkim}") : "\"${chunk}\""])
         name     = "mom1._domainkey.mailomat.${domain}"
         priority = null
         type     = "TXT"
