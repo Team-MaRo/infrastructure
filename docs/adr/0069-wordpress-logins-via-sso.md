@@ -46,7 +46,8 @@ Chosen option: "OpenID Connect Generic Client, matched by `sub`, roles from Zita
   Zitadel organisation, whose owner gives their staff their roles; customers register themselves
   into that organisation (arepazo, 2026-10-20).
 - The button names the concept, never the tool: "Single Sign-On" ([AGENTS.md,
-  "Conventions"](../../AGENTS.md#conventions); until the relabel it still reads "OpenID Connect").
+  "Conventions"](../../AGENTS.md#conventions); it read "OpenID Connect" until the relabel on
+  2026-12-02).
 
 The settings and runbooks are in
 [`kubernetes/charts/wordpress/README.md`, "Login

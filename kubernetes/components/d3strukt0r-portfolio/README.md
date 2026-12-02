@@ -119,4 +119,4 @@ right after its first pod is Ready, never in the browser.
    `/wp-json/` - the MCP route, the REST API - Polylang's `/en/` and every page path fall through
    to the front page.
 
-6. **The owner's account**: log in through "OpenID Connect" once.
+6. **The owner's account**: log in through "Single Sign-On" once.

@@ -115,12 +115,11 @@ item IDs (accepted) and **goes stale when an item is recreated** - regenerate it
 **A login button says "Single Sign-On", never "Zitadel"** (user decision 2026-11-30): no text
 people see names the identity provider. Zitadel is a tool name, not the concept, and nobody
 outside needs to know which identity provider runs; people know "OpenID Connect", "OIDC",
-"Single Sign-On" and "SSO", and "Single Sign-On" is the most widely understood of those. A new
-login gets "Single Sign-On"; the existing ones in WordPress, Argo CD, Grafana, pgAdmin, Matomo
-and zot still say "OpenID Connect" until they are relabelled (decided, not built on
-2026-11-30). Where a tool fixes the label itself, it stays: OpenBao's own "OIDC Provider" and
-RabbitMQ's login button. Only the button's label - internal names (a provider key, a config
-section) may still say `zitadel`.
+"Single Sign-On" and "SSO", and "Single Sign-On" is the most widely understood of those. Every
+login says "Single Sign-On" (WordPress, Argo CD, Grafana, pgAdmin, Matomo and zot relabelled from
+"OpenID Connect" on 2026-12-02). Where a tool fixes the label itself, it stays: OpenBao's own
+"OIDC Provider" and RabbitMQ's login button. Only the button's label - internal names (a provider
+key, a config section) may still say `zitadel`.
 
 **Every directory documents itself in its `README.md`**, updated in the same change: a tofu
 module, an Ansible role, a Kubernetes component or cluster subdirectory. The README holds the

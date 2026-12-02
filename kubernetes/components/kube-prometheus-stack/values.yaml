@@ -275,7 +275,7 @@ grafana:
     auth.generic_oauth:
       enabled: true
       # The login button's label; no visible text names Zitadel (AGENTS.md).
-      name: OpenID Connect
+      name: Single Sign-On
       client_id: "393061051085685089"
       use_pkce: true
       # A public client sends its ID in the request body and no secret; the automatic mode

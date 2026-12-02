@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Login through OpenID Connect
+ * Plugin Name: Login through Single Sign-On
  * Description: Roles and profile from the identity provider, verified addresses only, PKCE.
  */
 
@@ -16,12 +16,14 @@ function zitadel_load_texts( $locale = null ) {
 add_action( 'init', 'zitadel_load_texts' );
 add_action( 'change_locale', 'zitadel_load_texts' );
 
-// The plugin's button keeps its English text, in our translations; a button that brings its own
-// text (Create an account) passes through the same filter unchanged.
+// The plugin's button gets our text, in our translations. The plugin translates its default text
+// before this filter (wordpress.org has a few languages for it), so both forms are matched; a
+// button that brings its own text (Create an account) passes through unchanged.
 add_filter(
 	'openid-connect-generic-login-button-text',
 	function ( $text ) {
-		return 'Login with OpenID Connect' === $text ? __( 'Login with OpenID Connect', 'zitadel-login' ) : $text;
+		$defaults = array( 'Login with OpenID Connect', __( 'Login with OpenID Connect', 'daggerhart-openid-connect-generic' ) );
+		return in_array( $text, $defaults, true ) ? __( 'Login with Single Sign-On', 'zitadel-login' ) : $text;
 	}
 );
 
@@ -235,7 +237,7 @@ function zitadel_button( $text, $scope = OIDC_CLIENT_SCOPE ) {
 add_action(
 	'woocommerce_login_form_end',
 	function () {
-		echo zitadel_button( __( 'Login with OpenID Connect', 'zitadel-login' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own markup.
+		echo zitadel_button( __( 'Login with Single Sign-On', 'zitadel-login' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own markup.
 	}
 );
 
@@ -436,10 +438,10 @@ function zitadel_linked_id( $user_id ) {
 function zitadel_profile_row( $user ) {
 	$id = zitadel_linked_id( $user->ID );
 	?>
-	<h2><?php esc_html_e( 'OpenID Connect', 'zitadel-login' ); ?></h2>
+	<h2><?php esc_html_e( 'Single Sign-On', 'zitadel-login' ); ?></h2>
 	<table class="form-table" role="presentation">
 		<tr>
-			<th><?php esc_html_e( 'OpenID Connect user ID', 'zitadel-login' ); ?></th>
+			<th><?php esc_html_e( 'Single Sign-On user ID', 'zitadel-login' ); ?></th>
 			<td><?php echo $id ? '<code>' . esc_html( $id ) . '</code>' : esc_html__( 'Not linked - logs in with the password form only.', 'zitadel-login' ); ?></td>
 		</tr>
 	</table>
@@ -451,7 +453,7 @@ add_action( 'edit_user_profile', 'zitadel_profile_row' );
 add_filter(
 	'manage_users_columns',
 	function ( $columns ) {
-		$columns['zitadel'] = __( 'OpenID Connect', 'zitadel-login' );
+		$columns['zitadel'] = __( 'Single Sign-On', 'zitadel-login' );
 		return $columns;
 	}
 );
@@ -491,7 +493,7 @@ add_filter(
 	'wp_authenticate_user',
 	function ( $user ) {
 		if ( $user instanceof WP_User && zitadel_linked_id( $user->ID ) ) {
-			return new WP_Error( 'zitadel_only', __( 'This account logs in with OpenID Connect - use "Login with OpenID Connect".', 'zitadel-login' ) );
+			return new WP_Error( 'zitadel_only', __( 'This account logs in with Single Sign-On - use "Login with Single Sign-On".', 'zitadel-login' ) );
 		}
 		return $user;
 	}
@@ -499,7 +501,7 @@ add_filter(
 // The password lives in Zitadel, so its reset does too; the message says where, instead of
 // WordPress's bare "not allowed" (WordPress and WooCommerce show the error's text).
 function zitadel_reset_error() {
-	return new WP_Error( 'zitadel_only', __( 'This account logs in with OpenID Connect - use "Login with OpenID Connect" and choose "Reset Password" there.', 'zitadel-login' ) );
+	return new WP_Error( 'zitadel_only', __( 'This account logs in with Single Sign-On - use "Login with Single Sign-On" and choose "Reset Password" there.', 'zitadel-login' ) );
 }
 add_filter(
 	'allow_password_reset',
