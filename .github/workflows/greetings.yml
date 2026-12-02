@@ -1,0 +1,31 @@
+---
+# Thanks someone for their first issue or pull request here. pull_request_target, since a pull
+# request from a fork gets a read-only token otherwise; nothing from the pull request is checked
+# out or run.
+name: greetings
+
+on:
+  pull_request_target:
+    types:
+      - opened
+  issues:
+    types:
+      - opened
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  greeting:
+    runs-on: ubuntu-latest
+    if: github.actor != 'dependabot[bot]'
+    steps:
+      - uses: actions/first-interaction@v3
+        with:
+          issue_message: >-
+            Thank you for taking the courage of creating an issue here for the first time. We
+            can't see everything, so this project heavily depends on people like you.
+          pr_message: >-
+            Thank you for taking your precious time to create a pull request on this repository
+            for the first time. Your work might actually benefit many others.
