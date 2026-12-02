@@ -3,16 +3,15 @@
 # verification token addy shows when a domain is added. Each domain's DMARC record stays in its
 # own file: the policy differs per domain. A new domain is one entry here.
 #
-# Two older differences are kept rather than rewritten: `quoted = false` means the TXT values were
-# written without surrounding quotes, and `comments = false` means the records carry no comment
-# (except the verification token's).
+# One older difference is kept rather than rewritten: `comments = false` means the records carry
+# no comment (except the verification token's).
 locals {
   addy_domains = {
-    "d3st.dev"       = { verify = "87b4e4ca1e1631bbd7c005871f9af76c91ac4c17", quoted = true, comments = true }
-    "d3st.org"       = { verify = "2ccd78c27a71efbd432a4a83f2e9ec31a0b3d526", quoted = false, comments = true }
-    "d3strukt0r.dev" = { verify = "2e2cf60f7d0fc0c21beaacf519fc39b74ff4c258", quoted = true, comments = true }
-    "robines.space"  = { verify = "16ba508bade4a3c12adb31c79ec44837f2cd07d5", quoted = true, comments = true }
-    "rubyn.li"       = { verify = "02d53c25c95f7b99f771693efe1d88cf738cedb7", quoted = true, comments = false }
+    "d3st.dev"       = { verify = "87b4e4ca1e1631bbd7c005871f9af76c91ac4c17", comments = true }
+    "d3st.org"       = { verify = "2ccd78c27a71efbd432a4a83f2e9ec31a0b3d526", comments = true }
+    "d3strukt0r.dev" = { verify = "2e2cf60f7d0fc0c21beaacf519fc39b74ff4c258", comments = true }
+    "robines.space"  = { verify = "16ba508bade4a3c12adb31c79ec44837f2cd07d5", comments = true }
+    "rubyn.li"       = { verify = "02d53c25c95f7b99f771693efe1d88cf738cedb7", comments = false }
   }
 
   addy_records = merge([
@@ -52,7 +51,7 @@ locals {
       "${domain} spf" = {
         zone     = domain
         comment  = d.comments ? "AnonAddy SPF" : null
-        content  = d.quoted ? "\"v=spf1 include:spf.anonaddy.me -all\"" : "v=spf1 include:spf.anonaddy.me -all"
+        content  = "\"v=spf1 include:spf.anonaddy.me -all\""
         name     = domain
         priority = null
         type     = "TXT"
@@ -60,7 +59,7 @@ locals {
       "${domain} verify" = {
         zone     = domain
         comment  = "AnonAddy Verify"
-        content  = d.quoted ? "\"aa-verify=${d.verify}\"" : "aa-verify=${d.verify}"
+        content  = "\"aa-verify=${d.verify}\""
         name     = domain
         priority = null
         type     = "TXT"

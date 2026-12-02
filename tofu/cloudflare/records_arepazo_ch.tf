@@ -84,7 +84,7 @@ resource "cloudflare_dns_record" "arepazo_ch_mx_apex" {
 resource "cloudflare_dns_record" "arepazo_ch_txt_apex" {
   provider = cloudflare.arepazo
 
-  content = "google-site-verification=AxYYpTxn4z0tGGYFn2YQPqaLi-x5j4GrxzjUf6kI1o0"
+  content = "\"google-site-verification=AxYYpTxn4z0tGGYFn2YQPqaLi-x5j4GrxzjUf6kI1o0\""
   name    = "arepazo.ch"
   ttl     = 3600
   type    = "TXT"
@@ -94,7 +94,7 @@ resource "cloudflare_dns_record" "arepazo_ch_txt_apex" {
 resource "cloudflare_dns_record" "arepazo_ch_txt_apex_2" {
   provider = cloudflare.arepazo
 
-  content = "v=spf1 include:spf.protection.outlook.com -all"
+  content = "\"v=spf1 include:spf.protection.outlook.com -all\""
   name    = "arepazo.ch"
   ttl     = 1
   type    = "TXT"
@@ -104,7 +104,7 @@ resource "cloudflare_dns_record" "arepazo_ch_txt_apex_2" {
 resource "cloudflare_dns_record" "arepazo_ch_txt_apex_3" {
   provider = cloudflare.arepazo
 
-  content = "v=verifydomain MS=5017473"
+  content = "\"v=verifydomain MS=5017473\""
   name    = "arepazo.ch"
   ttl     = 1
   type    = "TXT"

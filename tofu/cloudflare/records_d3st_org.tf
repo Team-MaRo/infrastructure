@@ -15,7 +15,7 @@ resource "cloudflare_dns_record" "d3st_org_txt_dmarc" {
   provider = cloudflare.personal
 
   comment = "AnonAddy DMARC"
-  content = "v=DMARC1; p=quarantine; adkim=s"
+  content = "\"v=DMARC1; p=quarantine; adkim=s\""
   name    = "_dmarc.d3st.org"
   ttl     = 1
   type    = "TXT"

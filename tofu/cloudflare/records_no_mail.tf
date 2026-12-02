@@ -2,16 +2,16 @@
 # a null MX (RFC 7505) so nobody tries to deliver to them, and SPF and DMARC that tell receivers
 # to refuse anything sent in their name. A domain that gives up mail is one entry here.
 #
-# sponte.me refuses mail too, but stays in its own file: it has no null MX, and its values are
-# written differently (quoted, `p=reject;`).
+# sponte.me refuses mail too, but stays in its own file: it has no null MX, and its DMARC record
+# ends in `p=reject;`.
 locals {
   no_mail_domains = toset(["wundexpertinplus.ch", "wundexpertin-bl.ch"])
 
   no_mail_records = merge([
     for domain in local.no_mail_domains : {
       "${domain} mx"    = { zone = domain, name = domain, type = "MX", content = ".", priority = 0 }
-      "${domain} spf"   = { zone = domain, name = domain, type = "TXT", content = "v=spf1 -all", priority = null }
-      "${domain} dmarc" = { zone = domain, name = "_dmarc.${domain}", type = "TXT", content = "v=DMARC1; p=reject", priority = null }
+      "${domain} spf"   = { zone = domain, name = domain, type = "TXT", content = "\"v=spf1 -all\"", priority = null }
+      "${domain} dmarc" = { zone = domain, name = "_dmarc.${domain}", type = "TXT", content = "\"v=DMARC1; p=reject\"", priority = null }
     }
   ]...)
 }
