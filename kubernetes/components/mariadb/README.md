@@ -17,7 +17,9 @@ memory ([`../priority-classes/README.md`](../priority-classes/README.md)). The s
 agent's memory follow the cluster's rule
 ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), the measurement next to each
 value in [`mariadb.yaml`](mariadb.yaml); the server's limit leaves room for the file cache of its
-writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md).
+writes. The agent's limit is one step above the rule (2026-12-02): its memory was still rising
+week by week, so it is re-measured in mid-December. How the cluster's manifests fit together is
+in [`kubernetes/README.md`](../../README.md).
 
 ## Design
 
@@ -71,8 +73,11 @@ writes. How the cluster's manifests fit together is in [`kubernetes/README.md`](
   setting `podSecurityContext` replaces the operator's default, so it is repeated), the
   container, the agent, the init container and the exporter (UID 65534, the image only names
   its user). Once the init container's block is set at all, its `image` is required: the
-  operator's own image, **bumped together with the operator**. Custom init or sidecar
-  containers cannot pass restricted (mariadb-operator#1835) - none are used.
+  operator's own image, **bumped together with the operator**. The agent's `image` is set the
+  same way: the operator writes its default only into an empty field, when the MariaDB is
+  created, so an operator upgrade never reaches it (the agent ran 26.10.1 until 2026-12-02,
+  under operator 26.10.2). Custom init or sidecar containers cannot pass restricted
+  (mariadb-operator#1835) - none are used.
 
 ### Backups and restore
 
