@@ -234,8 +234,9 @@ data; the measurement behind it is in [0048](../../../docs/adr/0048-mariadb-semi
     its missing files after all, but its file active at the first switch now jumps over every
     transaction the other server committed. A restore to a time between the two switches then
     reports success - `strictMode` included, `BinlogsReplayed=True` - with that server's
-    transactions missing (in the test 632 rows instead of 859). So every restore gets checked
-    against what it should contain (runbook "Restore to a point in time").
+    transactions missing (in the test 632 rows instead of 859). So every target time gets
+    checked against the switches and backups before the restore, and every restore against what
+    it should contain afterwards (runbook "Restore to a point in time", steps 1 and 4).
 
   `LAST RECOVERABLE TIME` only moves once something writes after the after-switchover backup;
   the apps and the flush CronJob do every ten minutes, so `MariaDBPointInTimeRecoveryBehind`
@@ -541,6 +542,19 @@ A restore creates a **new** MariaDB from the backups; the running one is not tou
    - **A moment before an accident**: if it is refused as "timeline did not reach target
      time" although it lies before `LAST RECOVERABLE TIME`, it is inside the newest file;
      wait for the next upload (at most twenty minutes) and retry.
+   - **Not across a switch of the primary**: a restore starts from the newest backup before the
+     target and follows only the server that backup came from. If the primary switched between
+     that backup and the target, the restore is refused - or, once the primary has switched
+     back, it succeeds without the other server's transactions, and nothing warns; the ten
+     minutes before a switch are not in the archive at all ("Every switch of the primary" under
+     "Risks"). `LAST RECOVERABLE TIME` does not show this. Compare the target with the last switch
+     (the `PrimarySwitched` command in step 4) and with the backups: nightly (schedule in
+     `backups.yaml`), and after a switch the on-demand one, whose start is `lastScheduleOnDemand`
+     and the latest run's end the `Complete` condition in
+     `kubectl --context d3strukt0r-prod-admin -n mariadb get physicalbackup mariadb-daily -o jsonpath='{.status}' | jq`.
+     Pick a time after the backup that followed the switch, or one before the switch's
+     unarchived minutes; a time in between cannot be restored completely. This goes once a
+     release fixes mariadb-operator#2058.
 2. Apply a second MariaDB - a copy of `components/mariadb/mariadb.yaml` with another name
    (e.g. `mariadb-restore`), without `pointInTimeRecoveryRef` and without
    `replication.replica.recovery`/`bootstrapFrom` (both point at the original's backups),
