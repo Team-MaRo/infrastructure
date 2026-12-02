@@ -86,13 +86,13 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   the API server, the kubelet's volume metrics would also carry `namespace="default"` instead
   of the PVC's, and every volume alert would fire twice. Without that, Prometheus would hold
   roughly 380,000 series, half of them duplicates.
-- **etcd is scraped by a `ScrapeConfig`** (`scrape-etcd.yaml`): the private IPs, port 2381, as
-  opened by `etcd-expose-metrics` in `k3s_config`, which binds to the node's own address only.
-  The chart's own way renders an Endpoints object, which Argo CD does not manage. `kubeEtcd`
-  stays enabled with its Service and ServiceMonitor off, because disabling it would drop the
-  etcd alerts and dashboard too; the job name `kube-etcd` matches them. **A new server node is
-  one more target there.** Each target's `instance` is set to the node name rather than adding a
-  `node` label: the chart's etcd alerts group `without (instance)`, and with a `node` label
+- **etcd is scraped by a `ScrapeConfig`** (`scrape-etcd.yaml`): every node with k3s's etcd
+  role, found through the Kubernetes API, at its private address, port 2381, as opened by
+  `etcd-expose-metrics` in `k3s_config`, which binds to the node's own address only. The chart's
+  own way renders an Endpoints object, which Argo CD does not manage. `kubeEtcd` stays enabled
+  with its Service and ServiceMonitor off, because disabling it would drop the etcd alerts and
+  dashboard too; the job name `kube-etcd` matches them. Each target's `instance` is set to the
+  node name rather than adding a `node` label: the chart's etcd alerts group `without (instance)`, and with a `node` label
   every member was a group of its own, so one member down fired `etcdInsufficientMembers`
   (failover test, 2026-09-28).
 - **node-exporter listens on 9101**, not its default 9100: Traefik's metrics entrypoint holds
