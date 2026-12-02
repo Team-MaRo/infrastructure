@@ -65,8 +65,10 @@ DMARC record asks for reports (`rua`) yet (2026-12-01); where they will go is
 mailomat has no OpenTofu provider and its API manages no domains, so the account side is set by
 hand. Per domain, in mailomat's "Domains": the subdomain as domain, a public description of what
 is sent, DKIM selector empty (default `mom1`), key length 2048 bit, **tracking off** (it rewrites
-links and adds a pixel - personal data, no use here). mailomat then shows the three records to
-add here; a domain counts as verified once they resolve. SMTP credentials are created per use in
+links and adds a pixel - personal data, no use here). mailomat then shows the three records; here
+they are one entry in `local.mailomat_domains` (`records_mailomat.tf`, ["Adding a domain to a
+shared record set"](#adding-a-domain-to-a-shared-record-set)), and a domain counts as verified
+once they resolve. SMTP credentials are created per use in
 mailomat and reach the cluster through OpenBao.
 
 ## Design
@@ -82,6 +84,35 @@ What the scanner has chosen is still visible, read-only, through the `ssl_modes`
 ```sh
 tofu output ssl_modes
 ```
+
+### Where the records are
+
+A record set that repeats across zones with the same shape is **one `for_each` resource over a
+map of domains**, in a file of its own; the per-domain values (a DKIM key, a verification token,
+a comment) are the map's attributes. Everything else is written out per zone in
+`records_<zone>.tf`.
+
+| File | Resource | What, per domain | Domains |
+|---|---|---|---|
+| `records_caa.tf` | `caa_personal`, `caa_arepazo` | CAA `issue` and `issuewild` for Let's Encrypt | every zone (`local.zones`) |
+| `records_mailomat.tf` | `mailomat_personal`, `mailomat_arepazo` | SPF, DKIM (`mom1`) and MX on `mailomat.<domain>` | `arepazo.ch`, `d3strukt0r.dev`, `robines.space`, `wundexpertinplus.com` |
+| `records_addy.tf` | `addy` | addy's two MX, SPF, two DKIM CNAMEs and verification TXT | `d3st.dev`, `d3st.org`, `d3strukt0r.dev`, `robines.space`, `rubyn.li` |
+| `records_no_mail.tf` | `no_mail` | null MX, SPF `-all`, DMARC `p=reject` | `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
+| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to `prod.d3strukt0r.dev`, plus the wildcard (CNAME to the apex) or `www` | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
+
+Instances are keyed `"<domain> <record>"` (`cloudflare_dns_record.addy["rubyn.li mx2"]`). A
+set split by account (CAA, mailomat) has one resource per provider and picks its domains by
+`local.zones[...].account`; the others write with `cloudflare.personal` only, and a
+`precondition` fails the plan if a domain of the arepazo account is added to them.
+
+What stays per zone, and why: each DMARC record (the policy differs per domain - `adkim=s` where
+only addy signs, relaxed where mailomat does), `sponte.me`'s no-mail records (no null MX, values
+written differently), and the records of one zone only. The addy set keeps two old differences
+as attributes rather than rewriting the records: `quoted` (`d3st.org`'s TXT values have no
+surrounding quotes) and `comments` (`rubyn.li`'s records carry no comment).
+
+`moved.tf` holds the `moved` blocks from the move into these sets (2026-12-02); they stay
+after the apply, so any older copy of the state migrates the same way.
 
 ### Two accounts, no default provider
 
@@ -276,6 +307,24 @@ tofu plan
 The provider's own `CLOUDFLARE_API_TOKEN` variable is intentionally unused - with two
 accounts, one implicit token would authenticate against whichever it happens to belong
 to.
+
+### Adding a domain to a shared record set
+
+A domain that gets mailomat, addy, no mail or its apex on the cluster is one map entry in the
+set's file ("Where the records are"); no resource block is written:
+
+- **mailomat**: an entry in `local.mailomat_domains` with `dkim` = the `p=` value of the key
+  mailomat shows (after setting the domain up there, "Sending through mailomat"). An arepazo-account
+  zone lands in `mailomat_arepazo` by itself.
+- **addy**: an entry in `local.addy_domains` with `verify` = the `aa-verify=` token addy shows,
+  `quoted = true`, `comments = true`; its DMARC record goes into the zone's own file.
+- **no mail**: the domain in `local.no_mail_domains`.
+- **apex on the cluster**: an entry in `local.cluster_apexes` with `alias = "wildcard"` or
+  `"www"`, and a row in "Names and what serves them".
+
+The plan then shows only the new records being added. A record that already exists in Cloudflare
+is adopted with an `import` block in `imports.tf` whose `to` is the new instance
+(`cloudflare_dns_record.addy["<domain> dk1"]`).
 
 ### Regenerating from Cloudflare
 

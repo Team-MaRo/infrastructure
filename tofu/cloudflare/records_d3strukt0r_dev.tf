@@ -280,28 +280,6 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_openbao" {
   zone_id = local.zone_ids["d3strukt0r.dev"]
 }
 
-resource "cloudflare_dns_record" "d3strukt0r_dev_cname_dk1_domainkey" {
-  provider = cloudflare.personal
-
-  comment = "AnonAddy (Proxy not supported!)"
-  content = "dk1._domainkey.anonaddy.me"
-  name    = "dk1._domainkey.d3strukt0r.dev"
-  ttl     = 1
-  type    = "CNAME"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_cname_dk2_domainkey" {
-  provider = cloudflare.personal
-
-  comment = "AnonAddy (Proxy not supported!)"
-  content = "dk2._domainkey.anonaddy.me"
-  name    = "dk2._domainkey.d3strukt0r.dev"
-  ttl     = 1
-  type    = "CNAME"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
 # The WordPress portfolio on the cluster (kubernetes/components/d3strukt0r-portfolio); the apex and
 # www are the Cloudflare Worker.
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_old" {
@@ -324,30 +302,6 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_wundexpertinplus" {
   ttl     = 1
   type    = "CNAME"
   zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_mx_apex" {
-  provider = cloudflare.personal
-
-  comment  = "AnonAddy"
-  content  = "mail2.anonaddy.me"
-  name     = "d3strukt0r.dev"
-  priority = 20
-  ttl      = 1
-  type     = "MX"
-  zone_id  = local.zone_ids["d3strukt0r.dev"]
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_mx_apex_2" {
-  provider = cloudflare.personal
-
-  comment  = "AnonAddy"
-  content  = "mail.anonaddy.me"
-  name     = "d3strukt0r.dev"
-  priority = 10
-  ttl      = 1
-  type     = "MX"
-  zone_id  = local.zone_ids["d3strukt0r.dev"]
 }
 
 resource "cloudflare_dns_record" "d3strukt0r_dev_txt_atproto" {
@@ -384,33 +338,11 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_txt_apex" {
   zone_id = local.zone_ids["d3strukt0r.dev"]
 }
 
-resource "cloudflare_dns_record" "d3strukt0r_dev_txt_apex_2" {
-  provider = cloudflare.personal
-
-  comment = "AnonAddy SPF"
-  content = "\"v=spf1 include:spf.anonaddy.me -all\""
-  name    = "d3strukt0r.dev"
-  ttl     = 1
-  type    = "TXT"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
 resource "cloudflare_dns_record" "d3strukt0r_dev_txt_apex_3" {
   provider = cloudflare.personal
 
   comment = "OpenAI/ChatGPT Verify"
   content = "\"openai-domain-verification=dv-iGnk42gpu7REPIIMHXN9H5xz\""
-  name    = "d3strukt0r.dev"
-  ttl     = 1
-  type    = "TXT"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_txt_apex_4" {
-  provider = cloudflare.personal
-
-  comment = "AnonAddy Verify"
-  content = "\"aa-verify=2e2cf60f7d0fc0c21beaacf519fc39b74ff4c258\""
   name    = "d3strukt0r.dev"
   ttl     = 1
   type    = "TXT"
@@ -461,42 +393,4 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_aaaa_www" {
   ttl     = 1
   type    = "AAAA"
   zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-# mailomat.swiss sends mail for this domain (smarthost, see "Sending through mailomat" in the
-# README). Its records sit on a subdomain because the apex already has a mail service; the
-# subdomain is the return path for bounces (SPF, MX) and the DKIM domain.
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_txt_mailomat" {
-  provider = cloudflare.personal
-
-  comment = "mailomat"
-  content = "v=spf1 include:mailomat.cloud -all"
-  name    = "mailomat.d3strukt0r.dev"
-  ttl     = 1
-  type    = "TXT"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_txt_mom1_domainkey_mailomat" {
-  provider = cloudflare.personal
-
-  comment = "mailomat"
-  content = "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3LbxAfchqUME2RP3iZMnZCn5bntV90LX3NVg62+cP0HFLY4L2Ewaz3jBI6uPQE6Rg/H54LoBa4vMaPcfBKk2PPra/cdDaTOYuy85oNBaEDLJjAZWsGGzgdjFm6npYr30rio4C1O0UkSYuspr8YMm8t5gsc4PByGfhJSSFYC7I90HEQ1yy+dOCTGrFKBGz2OHYC7vpVVjl/wDN5X/RD2fxol2O/rqGBrVKDtOSX3G/Z6sWPLni48+T2GTLtOpbFxKzG/T0TmjIUCjCtcUhjgZx0Gp1UXsRUnKWbIOJFXfddUs/rc9OlCp0W8DWEi9EmXDsT2DGeoIe3fpTMsg/VJ2HwIDAQAB"
-  name    = "mom1._domainkey.mailomat.d3strukt0r.dev"
-  ttl     = 1
-  type    = "TXT"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_mx_mailomat" {
-  provider = cloudflare.personal
-
-  comment  = "mailomat"
-  content  = "mx.mailomat.cloud"
-  name     = "mailomat.d3strukt0r.dev"
-  priority = 10
-  ttl      = 1
-  type     = "MX"
-  zone_id  = local.zone_ids["d3strukt0r.dev"]
 }

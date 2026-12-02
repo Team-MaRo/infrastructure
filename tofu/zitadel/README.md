@@ -81,30 +81,34 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
 
 ### WordPress sites
 
-Each WordPress site is a project of its own (`project_<site>.tf`), so who may log in to it is
-decided per site; the site logs in through the WordPress chart's OIDC support
-([`../../kubernetes/charts/wordpress/README.md`,
+Every WordPress site is one entry of the map `local.wordpress_sites` in
+`project_wordpress_sites.tf` - its key the site's name, with the project's display name, the
+site's host, its roles and, where it has any, extra post-logout paths. From that map each site
+gets the same set, so who may log in to it is decided per site; the site logs in through the
+WordPress chart's OIDC support ([`../../kubernetes/charts/wordpress/README.md`,
 "Login through Zitadel"](../../kubernetes/charts/wordpress/README.md#login-through-zitadel)).
 
-- **Role check and project check on**: Zitadel refuses anyone without a role in the project, or
-  whose organisation neither owns nor was granted it, before WordPress is reached. Role
-  assertion puts the roles into userinfo, where WordPress reads them.
-- **A role per WordPress role**, `<site>:<wordpress-role>` (`robines-portfolio:administrator`,
-  `robines-portfolio:editor`): the site sets that role at every login and creates the WordPress
-  user at the first. Changing someone's role is changing their grant here (or in the console
-  for people of another organisation); it applies at their next login.
-- **A second app for Claude**, `<site>-claude`, where a site lets people edit it through Claude
-  ([`charts/wordpress` README, "Content through
+- **A project of its own**, with role assertion, role check and project check on: Zitadel
+  refuses anyone without a role in the project, or whose organisation neither owns nor was
+  granted it, before WordPress is reached.
+- **A role per entry of `roles`**, keyed `<site>:<wordpress-role>`
+  (`robines-portfolio:administrator`): the site sets that role at every login and creates the
+  WordPress user at the first. Changing someone's role is changing their grant here (or in the
+  console for people of another organisation); it applies at their next login.
+- **A confidential app** `<site>` (`OIDC_AUTH_METHOD_TYPE_BASIC`): the plugin has no PKCE. Its
+  secret is regenerated after creation and kept in 1Password and OpenBao only, like
+  oauth2-proxy's. Its client ID is in the output `wordpress_client_ids`.
+- **A second app for Claude**, `<site>-claude` ([`charts/wordpress` README, "Content through
   Claude"](../../kubernetes/charts/wordpress/README.md#content-through-claude)): native, public
-  (`NONE`, PKCE - the connector holds no secret), authorization code and refresh token, callbacks
-  claude.ai's and Claude Code's fixed `http://localhost:33418/callback`. In the site's project, so
-  the role check applies; the site checks its tokens with the first app's credentials
-  (introspection). Its client ID is an output (`<site>_claude_client_id`) and goes into the site's
+  (`NONE`, PKCE - the connector holds no secret). In the site's project, so the role check
+  applies; the site checks its tokens with the first app's credentials (introspection). Its
+  client ID is in the output `wordpress_claude_client_ids` and goes into the site's
   `mcp.clientId`.
-- **A confidential app** (`OIDC_AUTH_METHOD_TYPE_BASIC`): the plugin has no PKCE. Its secret is
-  regenerated after creation and kept in 1Password and OpenBao only, like oauth2-proxy's.
-- The personal user gets `<site>:administrator`; other people of the organisation get a grant
-  by username once their user exists (human users are created in the console).
+- **The personal user as `<site>:administrator`, and everyone in the entry's `admins`.** Another
+  person is one more username there, once their user exists (human users are created in the
+  console). They are looked up in our organisation, or in the site's own one where it has one -
+  arepazo's people in `Arepazo`, granted through the project grant (`local.wordpress_site_own_orgs`
+  in `project_arepazo.tf`). A name the organisation does not have stops the plan.
 - **A site with its own people** (`project_arepazo.tf`): the shop arepazo's staff and customers
   are in the organisation `Arepazo`, which its owner Eduardo runs. The project stays in ours and
   is granted to Arepazo with all its roles (`zitadel_project_grant`), so Arepazo's owner gives
@@ -192,9 +196,9 @@ not managed here.
 
 ### Adding a WordPress site
 
-1. `project_<site>.tf` after `project_robines_portfolio.tf`: project, roles, app (redirect URI
-   `https://<host>/wp-admin/admin-ajax.php?action=openid-connect-authorize`, post-logout URI
-   `https://<host>/wp-login.php?loggedout=true`), grants. Plan, apply.
+1. An entry in `local.wordpress_sites` (`project_wordpress_sites.tf`): name, host, roles. The
+   project, roles, both apps and the personal user's grant follow from it; other administrators
+   go into its `admins`. Plan (only additions), apply.
 2. Regenerate the app's secret - the one from creation is in the tofu state: console → Projects
    → `<site>` → the app → Regenerate Secret. It is shown once; copy it and run step 3 straight
    away, which takes it from the clipboard.
@@ -204,7 +208,7 @@ not managed here.
    ```shell
    op item create --account my.1password.com --vault Private --category password \
      --title 'Zitadel | Prod | <site>' "password=$(pbpaste)" \
-     "client-id[text]=$(cd ~/Projects/infrastructure/tofu/zitadel && tofu output -raw <site>_client_id)" >/dev/null
+     "client-id[text]=$(cd ~/Projects/infrastructure/tofu/zitadel && tofu output -json wordpress_client_ids | jq -r '."<site>"')" >/dev/null
    jq -n --arg c "$(op item get 'Zitadel | Prod | <site>' --account my.1password.com --vault Private --fields password --reveal)" \
      'if ($c|length)==0 then error("empty value - 1Password lookup failed") else {"client-secret":$c} end' \
    | bao kv put secret/<site>-oidc -

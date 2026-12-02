@@ -290,7 +290,7 @@ what is k3s configuration is here.
   servers prune the same `etcd-snapshot-*` names in the one bucket, so it holds the newest 5
   of all of them: about a day, the last two rounds (seen 2026-09-29, the docs do not say so).
   Every pruned snapshot stays readable as a noncurrent version while the bucket's lock and
-  lifecycle rule keep it ([`tofu/objectstorage/etcd.tf`](../../../tofu/objectstorage/etcd.tf)),
+  lifecycle rule keep it ([`tofu/objectstorage/snapshots.tf`](../../../tofu/objectstorage/snapshots.tf)),
   the older part
   restored by version ID - see
   [`kubernetes/clusters/prod/etcd-snapshots/README.md`](../../../kubernetes/clusters/prod/etcd-snapshots/README.md). Raising it

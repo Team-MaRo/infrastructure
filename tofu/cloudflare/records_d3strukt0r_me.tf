@@ -1,30 +1,5 @@
 # DNS records for d3strukt0r.me (personal account).
 
-resource "cloudflare_dns_record" "d3strukt0r_me_cname_wildcard" {
-  provider = cloudflare.personal
-
-  content = "d3strukt0r.me"
-  name    = "*.d3strukt0r.me"
-  proxied = true
-  ttl     = 1
-  type    = "CNAME"
-  zone_id = local.zone_ids["d3strukt0r.me"]
-}
-
-# On the prod cluster, like every web name: the apex redirects to d3strukt0r.dev
-# (kubernetes/components/domain-redirects). The wildcard follows through its CNAME to the apex
-# and gets Traefik's 404.
-resource "cloudflare_dns_record" "d3strukt0r_me_cname_apex" {
-  provider = cloudflare.personal
-
-  content = "prod.d3strukt0r.dev"
-  name    = "d3strukt0r.me"
-  proxied = true
-  ttl     = 1
-  type    = "CNAME"
-  zone_id = local.zone_ids["d3strukt0r.me"]
-}
-
 resource "cloudflare_dns_record" "d3strukt0r_me_cname_protonmail2_domainkey" {
   provider = cloudflare.personal
 

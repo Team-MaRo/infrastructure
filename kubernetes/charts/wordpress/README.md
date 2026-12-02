@@ -323,7 +323,7 @@ variable, stops the rendering with a message naming it.
 ### Login through Zitadel
 
 With `oidc.clientId` set, wp-login.php offers a button to log in through Zitadel beside the
-normal form. The site's project and app are in `tofu/zitadel` (`project_<site>.tf`; [README,
+normal form. The site's project and app are in `tofu/zitadel` (the site's entry in `project_wordpress_sites.tf`; [README,
 "WordPress sites"](../../../tofu/zitadel/README.md#wordpress-sites)): Zitadel lets in only people
 with a role for the site.
 
@@ -965,7 +965,8 @@ Someone without an account from before needs nothing: their first login creates 
 ### Connecting Claude to a site
 
 The URL is `https://<host>/wp-json/mcp/mcp-adapter-default-server` and the OAuth client ID the
-site's Claude app's (`tofu output -raw <site>_claude_client_id`, no secret): claude.ai/Claude
+site's Claude app's (in `tofu/zitadel`,
+`tofu output -json wordpress_claude_client_ids | jq -r '."<site>"'`, no secret): claude.ai/Claude
 Desktop: Settings → Connectors → Add custom connector, the client ID under "Use your own OAuth
 client" (a Team plan's members cannot add one - its owner does, or a Pro/Max account). Claude Code:
 `claude mcp add --transport http --scope user --client-id <id> --callback-port 33418 <site> <url>`

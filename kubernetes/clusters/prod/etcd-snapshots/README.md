@@ -14,7 +14,7 @@ the key from OpenBao `secret/etcd-snapshot-s3` (`access-key`, `secret-key`). `k3
 Ansible points k3s at that Secret. k3s's retention and its settings for the upload (`etcd-s3`,
 `etcd-s3-config-secret` and the Secret it names) are in
 [`ansible/roles/k3s/README.md`](../../../../ansible/roles/k3s/README.md); what the bucket keeps
-after k3s prunes is in [`tofu/objectstorage/etcd.tf`](../../../../tofu/objectstorage/etcd.tf).
+after k3s prunes is in [`tofu/objectstorage/snapshots.tf`](../../../../tofu/objectstorage/snapshots.tf).
 
 ## Design
 
@@ -22,7 +22,7 @@ after k3s prunes is in [`tofu/objectstorage/etcd.tf`](../../../../tofu/objectsto
 
 - **k3s's pruning only adds delete markers** on this versioned bucket; each version stays locked for
   the bucket's lock period and the lifecycle rule removes it afterwards
-  ([`tofu/objectstorage/etcd.tf`](../../../../tofu/objectstorage/etcd.tf)). The cluster key cannot
+  ([`tofu/objectstorage/snapshots.tf`](../../../../tofu/objectstorage/snapshots.tf)). The cluster key cannot
   bypass the lock or touch any other bucket, and no other cluster key can touch this one (the bucket
   policies, see [`tofu/objectstorage/README.md`](../../../../tofu/objectstorage/README.md)).
 - **A restore cannot use the Secret** - the apiserver is not running then. It takes the S3

@@ -34,18 +34,32 @@ labels live only in the Hetzner console.
 
 ## Design
 
+### Layout
+
+One file per bucket, except for two kinds that repeat: each is one `for_each` definition over
+a `locals` map, and its buckets are named `d3strukt0r-prod-<key>`.
+
+- [`wordpress-uploads.tf`](wordpress-uploads.tf) - `local.wordpress_sites`, one entry per
+  WordPress site with the access key IDs of the app's key and of its uploads proxy's key:
+  bucket, versioning, lifecycle, policy and `uploads/healthcheck.txt`
+  (`minio_s3_bucket.prod_wordpress_uploads["<site>"]` and so on).
+- [`snapshots.tf`](snapshots.tf) - `local.prod_snapshot_buckets`, one entry per locked
+  snapshot bucket with its writer's access key ID: bucket, object lock, lifecycle, policy
+  (`minio_s3_bucket.prod_snapshots["<name>"]`; today `etcd` and `openbao-snapshots`).
+
+[`moved.tf`](moved.tf) maps the addresses the buckets had while each was written out in a
+file of its own (2026-12-02). It stays after the apply, so any older copy of the state migrates
+the same way.
+
 ### Every key reaches every bucket
 
 Hetzner S3 keys are valid for every bucket in the project, with every permission. The only
 way to scope one is a bucket policy, so `tofu/objectstorage` writes every policy as
 `Deny` + `NotPrincipal` naming the admin key, `arn:aws:iam:::user/p<project_id>:<access_key>`
 (`local.admin_principal`), plus at most the one cluster key that bucket is for
-(`local.etcd_principal`, `local.loki_principal`, `local.mariadb_backups_principal`,
-`local.postgres_backups_principal`, `local.openbao_snapshots_principal`,
-`local.wedding_manuele_robine_principal`, `local.robines_portfolio_principal`,
-`local.arepazo_principal`, `local.wundexpertinplus_principal`, `local.d3strukt0r_portfolio_principal`, `local.matomo_principal`, `local.zot_principal`, `local.clamav_principal`; the WordPress sites' buckets also name
-their uploads proxy's read-only key, `local.robines_portfolio_uploads_proxy_principal`,
-`local.arepazo_uploads_proxy_principal`, `local.wundexpertinplus_uploads_proxy_principal`, `local.d3strukt0r_portfolio_uploads_proxy_principal`).
+(the `local.<bucket>_principal` values in [`locals.tf`](locals.tf); for the WordPress sites'
+and the snapshot buckets, built from the key IDs in their map entries, see
+[Layout](#layout)); the WordPress sites' buckets also name their uploads proxy's read-only key.
 That covers keys that do not exist yet, so
 **each key the cluster holds reaches only its own bucket**. The cluster keys' access key IDs
 (not their secrets) are `etcd_access_key_id`, `loki_access_key_id`,
@@ -130,7 +144,7 @@ below). **Whether Hetzner expires current objects depends on versioning**, both 
 - **A wrong principal is a lockout** - see [below](#a-wrong-principal-is-a-lockout) for the
   staged procedure any change to how the principal is built goes through.
 - **`d3strukt0r-prod-etcd`: object lock in GOVERNANCE mode, plus a lifecycle rule** that
-  removes noncurrent versions, and orphaned delete markers after that ([`etcd.tf`](etcd.tf);
+  removes noncurrent versions, and orphaned delete markers after that ([`snapshots.tf`](snapshots.tf);
   why GOVERNANCE: [ADR 0018](../../docs/adr/0018-backups-versioned-crosswise.md)). Since a
   Hetzner key holds the governance bypass like any permission, the policy denies
   `s3:BypassGovernanceRetention` and all lock, lifecycle and policy changes to every key but
@@ -160,7 +174,7 @@ below). **Whether Hetzner expires current objects depends on versioning**, both 
   OpenBao `secret/postgres-backups-s3`) reach it.
 - **`d3strukt0r-prod-openbao-snapshots`: object lock, GOVERNANCE, like the etcd bucket**
   (same lifecycle rule and two-statement policy, `prevent_destroy`;
-  [`openbao-snapshots.tf`](openbao-snapshots.tf)). OpenBao's snapshot agent deletes snapshots
+  [`snapshots.tf`](snapshots.tf)). OpenBao's snapshot agent deletes snapshots
   past its retention itself - only delete markers here, the versions stay locked and the
   lifecycle rule removes them later - so a stolen snapshot key cannot destroy a backup.
   Only the admin key and the snapshot key (console label `prod openbao snapshots`, 1Password
@@ -258,6 +272,19 @@ cd tofu/objectstorage
 tofu init
 tofu plan
 ```
+
+### Adding a WordPress site
+
+1. Two variables in [`variables.tf`](variables.tf), `<site>_access_key_id` and
+   `<site>_uploads_proxy_access_key_id`, with their 1Password titles and links like the others,
+   and the same two lines in `terraform.tfvars.example` and `terraform.tfvars`.
+2. One entry in `local.wordpress_sites` in [`wordpress-uploads.tf`](wordpress-uploads.tf),
+   keyed by the site's full name, pointing at those two variables.
+3. `tofu plan` shows `5 to add` (bucket, versioning, lifecycle, policy, healthcheck object);
+   the admin applies. Nothing goes into the bucket within 15 minutes of the apply
+   ([above](#every-key-reaches-every-bucket)).
+4. A line for the bucket in the table under [Purpose](#purpose) and a paragraph with its keys
+   under [Design](#design).
 
 ### A wrong principal is a lockout
 
