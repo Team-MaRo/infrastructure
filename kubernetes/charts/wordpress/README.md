@@ -378,8 +378,8 @@ with a role for the site.
   Unlinked accounts - the break-glass administrator - keep the form and the reset. Jetpack's
   "Log in with WordPress.com" (its SSO module) is a way in of its own that none of this covers;
   whether a site offers it is its admin's choice.
-- **Who is linked shows in wp-admin**, read only: the profile page has a row "OpenID Connect user
-  ID", the user list a column "OpenID Connect" (also `files/oidc.php`) - an account without one
+- **Who is linked shows in wp-admin**, read only: the profile page has a row "Single Sign-On user
+  ID", the user list a column "Single Sign-On" (also `files/oidc.php`) - an account without one
   logs in with the form only. The plugin itself keeps the ID out of sight.
 - **wp-login.php puts the login through Zitadel first** (`files/oidc.php`): the buttons move into a
   box of their own, and the password form - the break-glass administrator's - waits behind "Log in
@@ -389,18 +389,20 @@ with a role for the site.
 - **WooCommerce's login form** (My account, checkout) shows the button too and leads back to the
   page it was on.
 - **No text people see names Zitadel** (user decision, 2026-10-21) - buttons, messages, the
-  wp-admin row and column and the Must-Use plugin's name still say "OpenID Connect": a new login
-  says "Single Sign-On" ([`AGENTS.md`, "Conventions"](../../../AGENTS.md#conventions)), these
-  keep "OpenID Connect" until they are relabelled. **They are
+  wp-admin row and column and the Must-Use plugin's name say "Single Sign-On"
+  ([`AGENTS.md`, "Conventions"](../../../AGENTS.md#conventions); "OpenID Connect" until
+  2026-12-02). **They are
   translated** into German and Spanish: `files/zitadel-login-de.l10n.php` and `-es.l10n.php`,
   WordPress's PHP translation format (since 6.5, read like a `.mo`, plain text in git), one per
   language whatever the country (`de` for `de_CH`/`de_DE`, `es` for arepazo's Polylang `es_VE`),
   loaded from `mu-plugins/zitadel-login-languages/` - not `mu-plugins/` itself, where every
   `.php` runs as a plugin. They are loaded at `init` and again at every `change_locale`: Polylang
   holds translations back until it knows a page's language, then empties them and announces the
-  locale - loading only at `init` left shop pages in English. The plugin's own button text has
-  no translation upstream, so the mu-plugin translates it. A new text gets its entry in every
-  file; a new language is one file and its ConfigMap key (`templates/configmap.yaml`).
+  locale - loading only at `init` left shop pages in English. The plugin's button gets the
+  mu-plugin's text, whether the plugin's default arrives in English or already translated
+  (wordpress.org has a few of its languages). A new text
+  gets its entry in every file; a new language is one file and its ConfigMap key
+  (`templates/configmap.yaml`).
 
 Switching a site to it and linking existing accounts: "Switching a site to the login through
 Zitadel" and "Linking an existing account" under "Runbooks".

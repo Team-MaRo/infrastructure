@@ -547,10 +547,10 @@ way in (a local admin and a port-forward).
   login: [`components/phpmyadmin/README.md`](components/phpmyadmin/README.md)
 - **Goldilocks** - `https://goldilocks.d3strukt0r.dev`, behind the Zitadel gate:
   [`components/goldilocks/README.md`](components/goldilocks/README.md)
-- **pgAdmin** - `https://pgadmin.d3strukt0r.dev`, "Login with OpenID Connect", then a PostgreSQL role
+- **pgAdmin** - `https://pgadmin.d3strukt0r.dev`, "Login with Single Sign-On", then a PostgreSQL role
   (`admin`): [`components/pgadmin/README.md`](components/pgadmin/README.md)
-- **zot (container registry)** - `https://registry.d3strukt0r.dev`, "Sign in with OpenID
-  Connect"; API keys for `docker login` from its user menu:
+- **zot (container registry)** - `https://registry.d3strukt0r.dev`, "Sign in with Single
+  Sign-On"; API keys for `docker login` from its user menu:
   [`components/zot/README.md`](components/zot/README.md)
 - **Zitadel console** - `https://auth.d3strukt0r.dev`:
   [`components/zitadel/README.md`](components/zitadel/README.md)
