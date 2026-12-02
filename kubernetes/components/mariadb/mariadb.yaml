@@ -56,21 +56,29 @@ spec:
         physicalBackupTemplateRef:
           name: mariadb-replica-recovery
     agent:
+      # The operator's own image, bumped together with the operator
+      # (kubernetes/clusters/prod/mariadb-operator*.yaml). Set here, not as the operator's
+      # default: the operator writes its default only into an empty field, so an upgrade of the
+      # operator never reaches the agent (it ran 26.10.1 until 2026-12-02).
+      image: ghcr.io/mariadb-operator/mariadb-operator:26.10.2
       securityContext: &containerSecurityContext
         allowPrivilegeEscalation: false
         capabilities:
           drop:
             - ALL
-      # Over 2026-10-23..11-02: real memory (working set minus active file cache) p95 89 MiB, the
-      # request; working set p95 92 MiB, peak 113 MiB, the limit twice that p95.
+      # Over 2026-11-18..12-02: real memory (working set minus active file cache) p95 134 MiB, the
+      # request; sampled working set peak 171 MiB ÷ 0.8 would be 224Mi (the kernel's peak sat at
+      # the old 192Mi limit). The limit is one step higher: the real p95 rose week by week (84,
+      # 110, 141 MiB), real memory crossed 80 % of the old limit on 11-30, 12-01 and 12-02, and
+      # 224Mi would already be 76 % used. To be re-measured in mid-December.
       resources:
         requests:
-          memory: 96Mi
+          memory: 144Mi
         limits:
-          memory: 192Mi
+          memory: 256Mi
     initContainer:
       # Required once the block is set at all (for its securityContext): the operator's own
-      # image, so it is bumped together with the operator (kubernetes/clusters/prod/mariadb-operator*.yaml).
+      # image, bumped together with it like the agent's.
       image: ghcr.io/mariadb-operator/mariadb-operator:26.10.2
       securityContext: *containerSecurityContext
 

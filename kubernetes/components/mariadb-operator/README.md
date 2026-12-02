@@ -26,8 +26,10 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
   so the registry check does not depend on short-name resolution.
 - **26.10.2 since 2026-11-03**, for #1935: a restarted backup container compressed the backup a
   second time, and the replica recovery in that night failed on it
-  ([`../mariadb/README.md`](../mariadb/README.md#a-replica-recovery-hangs)). The MariaDB's init container uses the operator's image, so bumping it rolls the MariaDB
-  pods.
+  ([`../mariadb/README.md`](../mariadb/README.md#a-replica-recovery-hangs)). The MariaDB's
+  agent and init container use the operator's image, pinned in
+  [`../mariadb/mariadb.yaml`](../mariadb/mariadb.yaml) (the operator never updates a default it
+  once wrote into the MariaDB): bump both with the operator, which rolls the MariaDB pods.
 - **Memory** by the cluster's rule
   ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), each value and its
   measurement in [`values.yaml`](values.yaml): the operator watches every namespace, so its
