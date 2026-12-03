@@ -91,9 +91,10 @@ Declined on 2026-12-01.
 
 ## More Information
 
-- Next stage (decided 2026-11-24, not built): the log changes above, together with Grafana's
-  outgoing reporting, news feed and external snapshots switched off and Argo CD's components at
-  log level `warn`.
+- Next stage (decided 2026-11-24, not built): the log changes above, together with Argo CD's
+  components at log level `warn`. Grafana's outgoing reporting, news feed and external snapshots
+  are off since 2026-12-03
+  ([`kubernetes/components/kube-prometheus-stack/README.md`, "Grafana"](../../kubernetes/components/kube-prometheus-stack/README.md#grafana)).
 - [`kubernetes/components/alloy/README.md`](../../kubernetes/components/alloy/README.md) - the
   redaction rules and their tests.
 - [`kubernetes/components/tempo/README.md`,
