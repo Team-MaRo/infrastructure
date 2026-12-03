@@ -48,7 +48,7 @@ say so in the evaluation and prefer caution over lowering anything.
 | REAL P95, WS P95, WS MAX | over the window, from the 30 s samples |
 | PEAK | the peak the limit is built on: `k` the kernel's own (`container_memory_max_usage_bytes`, cgroup memory.peak); `s` the sampled WS MAX, because the kernel's peak sits at the limit - why each, in [kyverno README, "Default resources"](../../../kubernetes/components/kyverno/README.md#default-resources) |
 | RULE REQ/LIM | what the sizing rule gives - the limit from PEAK as if that peak were expected; the evaluation decides whether it is. With `s` never below the current limit; `-` for `unmeasured` |
-| VPA | VPA's target (Goldilocks' source) - a second opinion with its own formula (`kubernetes/components/vertical-pod-autoscaler/README.md`); `-` where it has none (operator-owned pods) |
+| VPA | VPA's target (Goldilocks' source) - a second opinion with its own formula (`kubernetes/components/vertical-pod-autoscaler/README.md`); `-` where it has none (pods of an operator object Goldilocks cannot target, native sidecars) |
 | CPU P95/MAX | cores |
 | RESTARTS | in the window |
 | FLAG | `oom-killed` (last termination), `unmeasured` (one or two samples per pod - a Job or init step whose peak no scrape sees; the rule for it is in the kyverno README), `over-limit-risk` (PEAK above 80 % of the limit - beyond it the near-limit alert fires), `under-requested` (request below the rule), `over-requested` (request above twice the rule), `ok` |
