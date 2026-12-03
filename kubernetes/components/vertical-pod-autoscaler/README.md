@@ -34,7 +34,11 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
 - **Restricted Pod Security** is added in the values: the chart sets only `runAsNonRoot` and the
   UID.
 - **Logs at `-v=0`**: errors, warnings and plain info. From `1` on (the chart sets `4`) it logs
-  ~23 lines a minute removing empty aggregates (`V(1)` in 1.8.1), about 33,000 a day into Loki.
+  ~23 lines a minute removing empty aggregates (`V(1)` in 1.8.1), about 33,000 a day into Loki;
+  at `4`, VPA's own default, also every checkpoint write and client-go's "Waited before sending
+  request" as the writes pass the API client's burst (harmless, at most 0.2 s) - about 340,000
+  a day. `logLevel` is the string `"0"` in [`values.yaml`](values.yaml): the chart renders `--v`
+  only for a truthy value, so a number 0 leaves the flag out.
 - **Memory from our own measurement** (`resources` in [`values.yaml`](values.yaml), the
   derivation beside it): upstream's request is sized for large clusters.
 - **No finalizer**: the chart brings the CRDs `verticalpodautoscalers` and
