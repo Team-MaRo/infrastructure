@@ -20,6 +20,13 @@ controller:
   rbac:
     # Argo Rollouts is not installed.
     enableArgoproj: false
+    # CloudNativePG's Cluster owns the PostgreSQL pods directly: without reading it Goldilocks
+    # skips them and PostgreSQL gets no VPA. Its /scale names a label selector, so the VPA can
+    # target it. The other operator objects stay unread: README "Known bugs".
+    extraRules:
+      - apiGroups: [postgresql.cnpg.io]
+        resources: [clusters]
+        verbs: [get, list, watch]
   # Over 2026-11-16..30: real memory (working set minus active file cache) p95 52 MiB, the
   # request; peak 99 MiB ÷ 0.8, the limit. The chart's CPU request is dropped for the
   # LimitRange's.
@@ -40,6 +47,12 @@ dashboard:
     enable-cost: "false"
   rbac:
     enableArgoproj: false
+    # Like the controller: it matches each VPA to the object its targetRef names and leaves out
+    # a VPA whose target it cannot read (FairwindsOps/goldilocks#857).
+    extraRules:
+      - apiGroups: [postgresql.cnpg.io]
+        resources: [clusters]
+        verbs: [get, list, watch]
   # Over 2026-11-16..30: real p95 15 MiB, the request; peak 41 MiB ÷ 0.8, the limit. CPU like the
   # controller.
   resources:

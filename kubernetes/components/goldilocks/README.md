@@ -18,6 +18,12 @@ manifests fit together is in [`kubernetes/README.md`](../../README.md).
   every Deployment, StatefulSet and DaemonSet in every namespace (`on-by-default`, no namespace
   label needed); the dashboard reads them, and needs `on-by-default` too, or its namespace list
   stays empty.
+- **It reads CloudNativePG's `Cluster`** (`rbac.extraRules` of both parts in
+  [`values.yaml`](values.yaml)): the PostgreSQL pods belong to it directly, so without it they
+  get no VPA. The controller's VPA `goldilocks-postgres` targets the `Cluster`, whose `/scale`
+  names the selector `cnpg.io/cluster=postgres,cnpg.io/podRole=instance`, so one recommendation
+  covers primary and replica; the dashboard needs the same right to match that VPA to its
+  workload (FairwindsOps/goldilocks#857). The other operator objects stay unread ("Known bugs").
 - **The controller logs at `-v0`**: at `2` it reports every namespace's VPA count and every pod
   added or deleted, ~23,000 lines a day. Errors stay, among them bug #893 below. Jobs and CronJobs get none
   (`ignore-controller-kind`): the recommender loses short-lived pods' history (why: "Open bugs"
@@ -52,21 +58,24 @@ manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
 - FairwindsOps/goldilocks#897: every pod event makes the controller write every VPA in that
   namespace again, even unchanged - watch the API server's load if it ever matters.
-- FairwindsOps/goldilocks#893: for pods owned by a custom resource (the databases' operators) it
-  logs "Error retrieving parent object" and falls back to the StatefulSet - log noise only. Our
+- FairwindsOps/goldilocks#893: for pods owned by a custom resource it may not read (MariaDB's,
+  RabbitMQ's and Prometheus' operators) it logs "Error retrieving parent object" and falls back
+  to the StatefulSet - log noise only. Our
   fix is in FairwindsOps/controller-utils#124; Goldilocks needs a release with it.
 - The VPAs of the five operator-owned workloads (the MariaDB StatefulSet, `mariadb-metrics`,
   `rabbitmq-server`, Alertmanager, Prometheus) never get a recommendation (condition
   `ConfigUnsupported`): Goldilocks may not read the operator objects above them, so it targets
   the StatefulSet or Deployment, and VPA accepts only the topmost owner with a `/scale` - the
   operator object (intended upstream: kubernetes/autoscaler#6789, #9069). An operator object
-  can be a target only if its `/scale` names a label selector: `Prometheus`, `Alertmanager` and
-  CloudNativePG's `Cluster` do, so letting Goldilocks read them (`controller.rbac.extraRules`
-  and `dashboard.rbac.extraRules`) would move their VPAs there (not tried); `MariaDB` and
+  can be a target only if its `/scale` names a label selector: `Prometheus` and `Alertmanager`
+  do, so the same rule as for CloudNativePG's `Cluster` (Design) would move their VPAs there
+  (not done: decided 2026-12-03 for PostgreSQL only, the one database it helps); `MariaDB` and
   `RabbitmqCluster` do not (mariadb-operator#1076; left out on purpose by RabbitMQ's cluster
-  operator), and `mariadb-metrics` belongs to the `MariaDB` object too. PostgreSQL has no VPA at
-  all: CloudNativePG owns its pods directly, and Goldilocks skips a pod whose owner it cannot
-  read. Only the Grafana dashboard covers them.
+  operator), and `mariadb-metrics` belongs to the `MariaDB` object too. Only the Grafana
+  dashboard covers them.
+- PostgreSQL's sidecar `plugin-barman-cloud` gets no recommendation: VPA drops the samples of
+  every init container, native sidecars included ("Open bugs" in
+  [`../vertical-pod-autoscaler/README.md`](../vertical-pod-autoscaler/README.md#open-bugs-that-bear-on-the-numbers)).
 
 ## Runbooks
 

@@ -60,6 +60,9 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
   short-lived pods (CronJobs) lose their history - Goldilocks leaves Jobs and CronJobs out.
 - kubernetes/autoscaler#9891: a checkpoint is dropped when its workload cannot be resolved for a
   moment, and the memory recommendation starts over.
+- kubernetes/autoscaler#7229: the recommender drops every init container's samples, native
+  sidecars (init containers that keep running) included, so they get no recommendation -
+  PostgreSQL's `plugin-barman-cloud`. Support is designed (AEP #8905) and open as #8498.
 
 ## Runbooks
 
