@@ -282,6 +282,13 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   on 2026-11-12. Its spans hold no SQL text (template names such as `resource_list.sql`), API
   paths and the logged-in user or service account (`subject`). Its start runs the database
   migrations, about 800 spans once.
+- **What Grafana sends out** ([0057](../../../docs/adr/0057-no-personal-data-in-telemetry.md);
+  `analytics`, `news`, `snapshots` and `plugins` in `grafana.ini`): usage reporting, the news
+  feed and publishing snapshots to `snapshots.raintank.io` are off; the checks for Grafana and
+  plugin updates stay, so the UI shows what is available. Its preinstalled plugins are downloaded
+  from grafana.com at every start (its storage is an `emptyDir`); the Pyroscope app is disabled
+  (`disable_plugins`), since no profiling backend runs - not downloaded, loaded or listed. The
+  Logs, Traces and Metrics Drilldown apps and the Advisor stay.
 
 Grafana is restarted by Reloader when Secret `grafana-admin` changes in OpenBao (environment
 variables read at start; `grafana.annotations`, which the chart puts on all its Grafana objects -
@@ -322,6 +329,8 @@ Reloader only acts on the Deployment; [`../reloader/README.md`](../reloader/READ
   only the source's exact figure, otherwise no alert
 - [0056](../../../docs/adr/0056-alert-delivery-ntfy.md) Alert delivery that works when the cluster
   does not: ntfy, priority by severity
+- [0057](../../../docs/adr/0057-no-personal-data-in-telemetry.md) Personal data in logs and
+  traces: redacted before storage
 
 ## Runbooks
 
