@@ -55,10 +55,18 @@ manifests fit together is in [`kubernetes/README.md`](../../README.md).
 - FairwindsOps/goldilocks#893: for pods owned by a custom resource (the databases' operators) it
   logs "Error retrieving parent object" and falls back to the StatefulSet - log noise only. Our
   fix is in FairwindsOps/controller-utils#124; Goldilocks needs a release with it.
-- The VPAs of the four operator-owned workloads (the MariaDB StatefulSet, `mariadb-metrics`,
-  Alertmanager, Prometheus) never get a recommendation: VPA refuses a target that has a parent
-  controller (condition `ConfigUnsupported`), and the operator objects above them cannot be
-  targets. Only the Grafana dashboard covers them.
+- The VPAs of the five operator-owned workloads (the MariaDB StatefulSet, `mariadb-metrics`,
+  `rabbitmq-server`, Alertmanager, Prometheus) never get a recommendation (condition
+  `ConfigUnsupported`): Goldilocks may not read the operator objects above them, so it targets
+  the StatefulSet or Deployment, and VPA accepts only the topmost owner with a `/scale` - the
+  operator object (intended upstream: kubernetes/autoscaler#6789, #9069). An operator object
+  can be a target only if its `/scale` names a label selector: `Prometheus`, `Alertmanager` and
+  CloudNativePG's `Cluster` do, so letting Goldilocks read them (`controller.rbac.extraRules`
+  and `dashboard.rbac.extraRules`) would move their VPAs there (not tried); `MariaDB` and
+  `RabbitmqCluster` do not (mariadb-operator#1076; left out on purpose by RabbitMQ's cluster
+  operator), and `mariadb-metrics` belongs to the `MariaDB` object too. PostgreSQL has no VPA at
+  all: CloudNativePG owns its pods directly, and Goldilocks skips a pod whose owner it cannot
+  read. Only the Grafana dashboard covers them.
 
 ## Runbooks
 

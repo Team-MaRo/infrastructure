@@ -24,8 +24,9 @@ recommender:
   podDisruptionBudget:
     enabled: false
   # Errors, warnings and plain info only: at 1 and above it logs ~23 lines a minute removing
-  # empty aggregates (V(1) in 1.8.1), into Loki.
-  logLevel: 0
+  # empty aggregates (V(1) in 1.8.1), into Loki. A string: the chart leaves the flag out for a
+  # number 0, and VPA then logs at its own default, 4.
+  logLevel: "0"
   extraArgs:
     # Upstream floors a recommendation at 250 MB and 25m per pod, which would put every small
     # container at the floor.
