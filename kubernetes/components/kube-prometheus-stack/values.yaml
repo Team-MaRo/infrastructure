@@ -265,6 +265,16 @@ grafana:
   grafana.ini:
     server:
       root_url: https://grafana.d3strukt0r.dev
+    # Nothing goes to Grafana Labs but the update checks, and the unused Pyroscope app is not
+    # downloaded at start (README "Grafana").
+    analytics:
+      reporting_enabled: false
+    news:
+      news_feed_enabled: false
+    snapshots:
+      external_enabled: false
+    plugins:
+      disable_plugins: grafana-pyroscope-app
     # Traces of every request to the Alloy on the node, plain gRPC, continuing Traefik's trace
     # (README).
     tracing.opentelemetry.otlp:
