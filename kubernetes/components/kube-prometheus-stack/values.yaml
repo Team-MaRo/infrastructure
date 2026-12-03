@@ -394,7 +394,7 @@ prometheus-node-exporter:
   # system bus - both through the host's root the chart already mounts at /host/root. The
   # restart counter is what the chart's NodeSystemdServiceCrashlooping reads. A list replaces
   # the chart's default rather than adding to it, so its two filesystem excludes are repeated
-  # as they are in kube-prometheus-stack 93.4.
+  # as they are in kube-prometheus-stack 93.11.
   extraArgs:
     - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
     - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
