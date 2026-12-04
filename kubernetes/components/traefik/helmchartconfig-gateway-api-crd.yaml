@@ -1,0 +1,15 @@
+---
+# k3s's own chart with the Gateway API definitions (HelmChart kube-system/gateway-api-crd). Since
+# v1.37.3+k3s1 its upgrade fails in a loop, every few seconds: k3s passes Helm --force-conflicts
+# together with --server-side=false, which Helm refuses (k3s-io/k3s#15097; README "Risks").
+# Remove once a k3s release has the fix - not before: removing it runs the upgrade again.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: gateway-api-crd
+  namespace: kube-system
+spec:
+  forceConflicts: false
+  # The HelmChart's own value. Left out here it would become "reinstall", which uninstalls the
+  # chart, and with it the definitions, before installing it again.
+  failurePolicy: retry
