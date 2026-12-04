@@ -413,6 +413,14 @@ Rejected: **keeping Cloudflare's `always_use_https`** - it works without a chang
 
 - Pods cannot reach IPv6-only destinations ([0036](../../../docs/adr/0036-ipv4-only-cluster.md)).
 - The upload scan: base64 inside small JSON stays unscannable (accepted).
+- k3s-io/k3s#15097: since v1.37.3+k3s1 the upgrade of k3s's chart `gateway-api-crd` fails and is
+  retried every few seconds - k3s's Helm job passes `--force-conflicts` together with
+  `--server-side=false`, which Helm 4 refuses. Each try wrote a release Secret of about 670 KB,
+  so etcd's writes rose ninefold and its file from 132 to 350 MB within three hours (2026-12-04,
+  found through `etcdDatabaseHighFragmentationRatio`).
+  [`helmchartconfig-gateway-api-crd.yaml`](helmchartconfig-gateway-api-crd.yaml) switches the
+  option off for that chart. It stays until a k3s release has the fix (k3s-io/klipper-helm#151):
+  the job runs `helm upgrade` every time it runs, and removing the file makes it run.
 
 ## Runbooks
 
