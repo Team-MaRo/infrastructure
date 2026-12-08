@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored; this example is
+# not, because it holds no values.
+
+# Hetzner Cloud console -> the project -> Security -> API tokens, permission Read.
+# 1Password "Hetzner | OpenTofu cluster-dns"
+#   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=slryauposiftt6fvx4xgiilcom&h=my.1password.com
+hcloud_token = ""
+
+# https://dash.cloudflare.com/profile/api-tokens - a custom token with Zone/Zone Read and
+# Zone/DNS Edit, zone resources "Include - Specific zone - d3strukt0r.dev".
+# 1Password "Cloudflare | OpenTofu cluster-dns"
+#   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=gifenjgl5mi4ilfhvg5dpg5g5a&h=my.1password.com
+cloudflare_token = ""

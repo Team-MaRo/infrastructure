@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Six independent root modules, each with its own state key in the Hetzner Object
+Seven independent root modules, each with its own state key in the Hetzner Object
 Storage bucket `d3strukt0r-tfstate` (nbg1), via the S3 backend with native locking:
 
 | Module | State key | What it manages |
@@ -13,6 +13,7 @@ Storage bucket `d3strukt0r-tfstate` (nbg1), via the S3 backend with native locki
 | [`zitadel`](zitadel/README.md) | `zitadel/terraform.tfstate` | what is inside Zitadel: instance policies, organisation domains, projects and apps |
 | [`infomaniak`](infomaniak/README.md) | `infomaniak/terraform.tfstate` | registrar delegation and DNSSEC checks |
 | [`cloudflare`](cloudflare/README.md) | `cloudflare/terraform.tfstate` | both Cloudflare accounts |
+| [`cluster-dns`](cluster-dns/README.md) | `cluster-dns/terraform.tfstate` | the nodes' names, read from the servers: one exception to one provider per module ([0091](../docs/adr/0091-names-instead-of-addresses.md)) |
 
 What each module manages, why it is built the way it is and how to run it is in
 its own README; this one covers only what they share.
@@ -52,6 +53,7 @@ the Object Storage keys from an AWS profile.
 | `zitadel/terraform.tfvars` | `zitadel_jwt_profile` |
 | `infomaniak/terraform.tfvars` | `infomaniak_token` |
 | `cloudflare/terraform.tfvars` | `cloudflare_token_personal`, `cloudflare_token_arepazo` |
+| `cluster-dns/terraform.tfvars` | `hcloud_token` (read-only), `cloudflare_token` (only `d3strukt0r.dev`) |
 | `~/.aws/credentials`, profile `[d3strukt0r-hetzner]` | the Object Storage access key and secret |
 
 Each module ships a `terraform.tfvars.example` documenting what it needs and where to

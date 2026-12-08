@@ -12,6 +12,11 @@ locals {
   # etcd, "agent" is a worker the Ansible inventory groups into prod_agents. Never change a
   # running node's role - a server cannot become an agent or the other way round in place.
   #
+  # ingress says whether the node takes web traffic: written to the server's labels, from which
+  # tofu/cluster-dns builds the pool prod.nodes.d3strukt0r.dev (docs/adr/0091). It must agree
+  # with the Kubernetes label Traefik is placed by (ansible group_vars) until Ansible reads it from
+  # here too. Take a node out of the pool before its Traefik stops, add it after Traefik runs.
+  #
   # id is the live server's ID, for the import blocks that adopted the hand-created servers;
   # null for a server OpenTofu creates itself.
   servers = {
@@ -20,18 +25,21 @@ locals {
       server_type = "cx43"
       private_ip  = "10.0.0.101"
       role        = "server"
+      ingress     = true
     }
     "prod-02" = {
       id          = 166653370
       server_type = "cx33"
       private_ip  = "10.0.0.102"
       role        = "server"
+      ingress     = true
     }
     "prod-03" = {
       id          = 166653576
       server_type = "cx33"
       private_ip  = "10.0.0.103"
       role        = "server"
+      ingress     = true
     }
     # The first worker (2026-10-07), so a node failure no longer leaves pods without room:
     # without etcd and an API server it costs far less memory than a server.
@@ -40,6 +48,7 @@ locals {
       server_type = "cx33"
       private_ip  = "10.0.0.104"
       role        = "agent"
+      ingress     = false
     }
   }
 
