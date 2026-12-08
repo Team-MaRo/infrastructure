@@ -11,6 +11,12 @@ ansible_become: true
 # with its own name here.
 cluster_name: prod
 
+# The zone the nodes' names live in, and the API's name: tofu/cluster-dns generates
+# <node>.nodes.<zone> and api.<cluster>.<zone> from the servers (docs/adr/0091). The k3s role puts
+# both into the API certificate's names.
+cluster_dns_zone: d3strukt0r.dev
+k3s_api_name: "api.{{ cluster_name }}.{{ cluster_dns_zone }}"
+
 # Where kubeconfig.yml writes this cluster's break-glass kubeconfig, and where argocd.yml
 # reads it. Outside the repo on purpose: it is a cluster-admin credential and the repo is
 # public.

@@ -26,6 +26,19 @@
       {{ k3s_server_args | join(' ') }}
   when: not k3s_agent
 
+- name: Assemble the API certificate's names
+  # The API's name and every server's node name (tofu/cluster-dns), written to the config drop-in
+  # below, so unlike the install-time --tls-san flags they reach running servers. The address
+  # SANs stay beside them: with DNS down, kubectl still reaches a server by its address (README
+  # "Reaching the API without DNS"). Only where the inventory names a zone.
+  ansible.builtin.set_fact:
+    k3s_tls_san: >-
+      {{ ([k3s_api_name]
+          + (groups[cluster_name] | difference(groups[cluster_name ~ '_agents'] | default([]))
+             | sort | map('regex_replace', '$', '.nodes.' ~ cluster_dns_zone) | list))
+         if cluster_dns_zone is defined and k3s_api_name is defined else [] }}
+  when: not k3s_agent
+
 - name: Assemble the agent flags
   # Only what places the node in the private network; an agent serves no API, so no SANs, and
   # k3s_server_args are server flags. Its kubelet settings come from the kubelet drop-in.
@@ -68,7 +81,11 @@
   # k3s reads config.yaml.d even when there is no config.yaml. Agents get their own, since
   # k3s_config's server keys stop an agent from starting.
   ansible.builtin.copy:
-    content: "{{ (k3s_agent_config if k3s_agent else k3s_config) | to_nice_yaml(indent=2) }}"
+    content: >-
+      {{ (k3s_agent_config if k3s_agent
+          else (k3s_config | combine({'tls-san': k3s_tls_san}) if k3s_tls_san | length > 0
+                else k3s_config))
+         | to_nice_yaml(indent=2) }}
     dest: /etc/rancher/k3s/config.yaml.d/50-ansible.yaml
     mode: "0600"
   register: k3s_config_dropin
