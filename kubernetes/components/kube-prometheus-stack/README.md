@@ -112,6 +112,11 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   worth a page; about 150 units a node, some 4,000 series. Setting
   `extraArgs` replaces the chart's list, so its two filesystem excludes are repeated in
   `values.yaml`; check them against the new default at a chart minor or major.
+- **node-exporter skips the pods' veth interfaces** (`--collector.netclass.ignored-devices`,
+  `--collector.netdev.device-exclude` in [`values.yaml`](values.yaml)): every short-lived veth
+  the netclass collector read left kernel cache charged to node-exporter, so its memory grew
+  without its work growing (prod-01 from 24 to 73 MiB in four days, 2026-12-08), and each one
+  added series that nothing reads. The nodes' own interfaces are still reported.
 - **The admission webhook's certificate comes from cert-manager**
   (`admissionWebhooks.certManager`), which removes the chart's Helm hook Jobs. The chart
   renders the webhooks without a `caBundle` and cert-manager's cainjector fills it in; since

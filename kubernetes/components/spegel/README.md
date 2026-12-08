@@ -91,6 +91,11 @@ it, so any pod in the cluster can read our images by digest at `<node IP>:30020`
 credentials (it needs the digest, it cannot list images). Accepted while our images hold no
 secrets; an image that does must not run on the cluster, or this needs a NetworkPolicy first.
 
+**Spegel restarts about 10 s after every k3s restart on its node.** k3s runs containerd inside
+its own process, so an upgrade, a reboot or `systemctl restart k3s` takes containerd's socket
+away; Spegel exits with 255 and the kubelet restarts it, and meanwhile pulls go to zot. Its
+restart count is therefore no fault: 11 in the 14 days to 2026-12-08, all of this kind.
+
 ### Open bugs
 
 - **#1568** - Spegel exits when its first peer does not answer within 30 s; the DaemonSet restarts

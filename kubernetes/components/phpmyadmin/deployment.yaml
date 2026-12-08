@@ -134,10 +134,11 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          # The login page, through nginx and php-fpm.
+          # php-fpm's own ping through nginx (default.conf): both must answer, and no session is
+          # started, as the login page did on every probe.
           readinessProbe:
             httpGet:
-              path: /
+              path: /fpm-ping
               port: http
           # Liveness asks nginx alone: restarting nginx cannot help a slow PHP.
           livenessProbe:

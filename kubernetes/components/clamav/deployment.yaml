@@ -255,10 +255,13 @@ spec:
           imagePullPolicy: Always
           args:
             - --clamav.address=tcp://localhost:3310
-            # A busy clamd answers later than the default 5 s about twice an hour, and the scrape
-            # then lacks the signatures' build time. Below the scrape's own 10 s; no retries,
-            # which could run past it.
-            - --clamav.timeout=8s
+            # Not a busy clamd: the exporter's reader can take its lock before all commands are
+            # sent (exporter/exporter.go, scrapeSocket) and then waits out the whole timeout, so
+            # ~3.5 % of scrapes failed, 82-113 a day since 2026-11-30, evenly spread, while
+            # clamd's own probes failed 0.008 %. One retry recovers them; two attempts of 4 s stay
+            # under the scrape's own 10 s (README "Alerts").
+            - --clamav.timeout=4s
+            - --clamav.retries=1
           securityContext:
             # The image's own user, nobody - by number, which runAsNonRoot needs.
             runAsUser: 65534

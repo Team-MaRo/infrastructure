@@ -404,7 +404,11 @@ prometheus-node-exporter:
   # system bus - both through the host's root the chart already mounts at /host/root. The
   # restart counter is what the chart's NodeSystemdServiceCrashlooping reads. A list replaces
   # the chart's default rather than adding to it, so its two filesystem excludes are repeated
-  # as they are in kube-prometheus-stack 93.11.
+  # as they are in kube-prometheus-stack 93.11. Pods' veth interfaces are left out: the netclass
+  # collector reads ~30 sysfs files per interface, and every short-lived veth it catches leaves
+  # ~18-20 KiB of reclaimable kernel cache charged to node-exporter's cgroup (prod-01 grew from
+  # 24 to 73 MiB 2026-12-04..08, with ~2400 short-lived interfaces in 5 days); netdev's exclude
+  # stops the per-veth series coming and going, which nothing reads.
   extraArgs:
     - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
     - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
@@ -412,6 +416,8 @@ prometheus-node-exporter:
     - --collector.systemd
     - --collector.systemd.unit-include=.+\.(service|timer)
     - --collector.systemd.enable-restarts-metrics
+    - --collector.netclass.ignored-devices=^veth.*$
+    - --collector.netdev.device-exclude=^veth.*$
   env:
     DBUS_SYSTEM_BUS_ADDRESS: unix:path=/host/root/run/dbus/system_bus_socket
   # kube-system has no LimitRange, so these are its only resources. Over 2026-10-23..11-02: real
