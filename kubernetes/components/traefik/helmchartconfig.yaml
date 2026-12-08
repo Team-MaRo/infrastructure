@@ -153,6 +153,12 @@ spec:
           - name: oauth2-proxy
         tls:
           secretName: traefik-tls
+    # The certificate for a name no router's TLS matches, instead of Traefik's self-signed one
+    # (certificate-default.yaml). Until its Secret exists, Traefik keeps the self-signed one.
+    tlsStore:
+      default:
+        defaultCertificate:
+          secretName: traefik-default-tls
     # Traefik's own log (start, configuration, backend and TLS errors) as JSON too, so both logs
     # of the container filter alike in Loki (| json).
     log:

@@ -106,6 +106,16 @@ Traefik runs on the host network
 - **The dashboard is at `https://traefik.d3strukt0r.dev`** (read-only), switched on through the
   chart's `ingressRoute.dashboard` in the HelmChartConfig - an IngressRoute on `websecure` with
   certificate `traefik-tls` and the Zitadel gate (see [`../oauth2-proxy/README.md`](../oauth2-proxy/README.md)).
+- **Default certificate**: a name that no router's TLS matches gets `traefik-default-tls`
+  ([`certificate-default.yaml`](certificate-default.yaml), `tlsStore` in the HelmChartConfig)
+  instead of Traefik's self-signed certificate. It covers the proxied names nothing serves yet -
+  `prod.d3strukt0r.dev` and `manuele-vaccari.ch` (Traefik answers them 404) - because
+  Cloudflare's automatic SSL/TLS moves a zone to strict only when every proxied name there shows a
+  valid origin certificate (found 2026-12-08: d3strukt0r.dev and manuele-vaccari.ch had stayed on
+  `full` for that). A new proxied name nothing serves joins its list;
+  `tofu/cloudflare/scripts/origin-certs.sh` finds the ones missing
+  ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md)). Until the Secret exists,
+  Traefik keeps the self-signed one.
 - **Ingresses report `prod.d3strukt0r.dev` as their address** (`ingressEndpoint.hostname`).
   k3s's values copy the address from Traefik's Service (`publishedService`), which as
   `ClusterIP` has none, and Argo CD counts an Ingress without an address as Progressing - the

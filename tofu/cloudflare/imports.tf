@@ -33,11 +33,6 @@ import {
 }
 
 import {
-  to = cloudflare_dns_record.cluster_apex["d3st.dev wildcard"]
-  id = "314dcef02e6e2ee57f31fe56cd0dcdb2/f1072fc500596a01166b10d7e30a7bd3"
-}
-
-import {
   to = cloudflare_dns_record.cluster_apex["d3st.dev apex"]
   id = "314dcef02e6e2ee57f31fe56cd0dcdb2/2870a524a43a365a380ae52e3c9246f5"
 }
@@ -85,11 +80,6 @@ import {
 import {
   to = cloudflare_dns_record.d3st_dev_txt_dmarc
   id = "314dcef02e6e2ee57f31fe56cd0dcdb2/20987934db6bece1be6ab30e683a0a0d"
-}
-
-import {
-  to = cloudflare_dns_record.cluster_apex["d3st.org wildcard"]
-  id = "fbd415128cf6970d1f88ec27bf0898c7/04e6736349a6d98aaf7d9a9d030a6645"
 }
 
 import {
@@ -158,11 +148,6 @@ import {
 }
 
 import {
-  to = cloudflare_dns_record.d3strukt0r_dev_cname_wundexpertinplus
-  id = "1a6f0bb01dc074c1a03af0f173aef29f/88ae3e671f8d8b5b27e7423b336ea9da"
-}
-
-import {
   to = cloudflare_dns_record.addy["d3strukt0r.dev mx2"]
   id = "1a6f0bb01dc074c1a03af0f173aef29f/c23802131f7c5fe2b639dd911dd3e1f8"
 }
@@ -213,11 +198,6 @@ import {
 }
 
 import {
-  to = cloudflare_dns_record.cluster_apex["d3strukt0r.me wildcard"]
-  id = "572bdbbd687053ca652d80a0beb8f611/77b1c9dffeabfeb7d9e2d856b280a388"
-}
-
-import {
   to = cloudflare_dns_record.cluster_apex["d3strukt0r.me apex"]
   id = "572bdbbd687053ca652d80a0beb8f611/4afb066a0e06370d47b46f46de296493"
 }
@@ -263,7 +243,7 @@ import {
 }
 
 import {
-  to = cloudflare_dns_record.cluster_apex["manuele-robine.wedding wildcard"]
+  to = cloudflare_dns_record.cluster_apex["manuele-robine.wedding www"]
   id = "edb52a357e98b43f456d8be0a2824979/59c4a690f6660416ad3dae94328d7a8b"
 }
 
@@ -275,11 +255,6 @@ import {
 import {
   to = cloudflare_dns_record.manuele_robine_wedding_txt_apex
   id = "edb52a357e98b43f456d8be0a2824979/bdaa266a66d133bbf35016ffccabc1d8"
-}
-
-import {
-  to = cloudflare_dns_record.cluster_apex["manuele-vaccari.ch wildcard"]
-  id = "cbeaf02654d2fa5b4978572f4d4595d0/88d146360e96917f6c4d6cfcb0855253"
 }
 
 import {
@@ -305,11 +280,6 @@ import {
 import {
   to = cloudflare_dns_record.robines_space_cname_old
   id = "925a4ca8a2379617a1aa10b275d71142/5e25d835c0d19cbdac23c51544aafd8c"
-}
-
-import {
-  to = cloudflare_dns_record.robines_space_cname_wildcard
-  id = "925a4ca8a2379617a1aa10b275d71142/02cb43663691cfd807a3bfe05b1b2018"
 }
 
 import {
