@@ -131,11 +131,14 @@ firewall attaches by, and puts the results in the **`prod` group** rather than t
 carry the extra label `role=agent` and land in **`prod_agents`** too (a constructed group in
 `inventories/hcloud.yml`); its group_vars make the k3s role install an agent.
 
-**The prod inventory connects over public IPs.** `network: prod` filters to nodes on the
+**The prod inventory connects by name.** `ansible_host` is the node's name
+`<node>.nodes.d3strukt0r.dev` (`compose` in `inventories/hcloud.yml`), which
+[`tofu/cluster-dns`](../tofu/cluster-dns/README.md) points at its public addresses
+([0091](../docs/adr/0091-names-instead-of-addresses.md)). `network: prod` filters to nodes on the
 private network and exposes each node's `hcloud_private_ipv4` as a hostvar. That is a value
-the cluster is configured with, **not** how Ansible connects - `ansible_host` stays the
-public address, since the private network is internal to Hetzner and a laptop cannot route
-to `10.0.0.0/24`. Connections go over the public address on port 22.
+the cluster is configured with, **not** how Ansible connects, since the private network is
+internal to Hetzner and a laptop cannot route to `10.0.0.0/24`. Connections go over the public
+address on port 22.
 
 **Its token comes from `tofu/hcloud/terraform.tfvars`** via a `lookup`, rather than a
 second copy or an environment variable. `HCLOUD_TOKEN` overrides it if that breaks.
@@ -208,8 +211,9 @@ What that login may do, and how revoking it works, is in
 `CN=system:admin, O=system:masters` - why it is break-glass only: [ADR 0061](../docs/adr/0061-two-kubeconfigs-break-glass.md).
 
 Two things are rewritten on the way out of the node. The server address, from the node's
-`127.0.0.1` to `prod-01`'s public address - all three nodes are in the certificate's SANs, so
-if `prod-01` is down, editing the `server:` line to another node (in both files) is enough.
+`127.0.0.1` to the API's name `api.prod.d3strukt0r.dev` (`k3s_api_name`), which holds every
+server's addresses, so `kubectl` tries the next when one is down; without DNS, "Reaching the API
+without DNS" in [`roles/k3s/README.md`](roles/k3s/README.md#reaching-the-api-without-dns).
 And the cluster, user and context names, which k3s all calls `default`. The name rewrites are
 anchored to their keys (`name: default`, not `default`) because base64 contains no colon or
 space, so an anchored pattern cannot collide with the certificate blobs.
@@ -267,11 +271,14 @@ for every server on every run - unconditionally, although nothing here uses that
 7.0 removed it, so `requirements.yml` requires `>=7.0.0`. The install goes to
 `.collections/`, which takes precedence over the bundle.
 
-Host key checking is **on** - these nodes are on the public internet. Seed
-`known_hosts` once:
+Host key checking is **on** - these nodes are on the public internet. Seed `known_hosts` once
+per node, by name, and compare the fingerprints with the console's or a known entry before
+trusting them:
 
 ```shell
-ssh-keyscan 178.104.135.61 178.104.133.199 78.47.68.27 >> ~/.ssh/known_hosts
+for n in prod-01 prod-02 prod-03 prod-04; do ssh-keyscan "$n.nodes.d3strukt0r.dev"; done > /tmp/prod-keys
+ssh-keygen -lf /tmp/prod-keys
+cat /tmp/prod-keys >> ~/.ssh/known_hosts && rm /tmp/prod-keys
 ```
 
 `hcloud_token` must be filled in in `../tofu/hcloud/terraform.tfvars`; the inventory reads
