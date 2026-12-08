@@ -33,9 +33,8 @@ spec:
           containers:
             - name: watch
               # Only the standard library is used, so every 3.15.x patch is safe; 3.16 is a
-              # deliberate change. Without docker.io/: Keel writes the short form back
-              # (components/keel).
-              image: python:3.15-slim
+              # deliberate change. As library/: the form Keel writes back (components/keel).
+              image: library/python:3.15-slim
               imagePullPolicy: Always
               command: ["python", "/app/watch.py"]
               env:
