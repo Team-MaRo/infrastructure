@@ -104,6 +104,11 @@ late December and early January show whether fixing the names was enough. Either
   `d3strukt0r.me` and `manuele-vaccari.ch` (Traefik's 404) and `robines.space` (522: it led to
   the Worker's `100::`, which serves only the apex and `www`) were deleted that day;
   `www.manuele-robine.wedding`, which came through its zone's wildcard, got its own record;
+- **certificate first, then the record**: in a zone on strict, a proxied name whose origin shows
+  no valid certificate gets Cloudflare's error 526 instead of the site. So the Ingress goes live
+  first and its certificate is Ready (`kubectl get certificate -n <namespace>`; DNS-01 needs no
+  record of the name), and only then is the record applied. A failed renewal is caught earlier
+  by cert-manager's alerts ([`kubernetes/components/cert-manager/README.md`](../../kubernetes/components/cert-manager/README.md));
 - after adding a proxied name, check every zone - read-only, both accounts, each proxied name
   against the address its records lead to:
 

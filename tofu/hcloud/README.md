@@ -58,8 +58,19 @@ server's labels: `server` runs the control plane and etcd, `agent` is a worker, 
 Ansible inventory groups into `prod_agents` and installs as a k3s agent - etcd stays at three
 members (see "Workers" in
 [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md#workers)). A node's role never
-changes in place. Only an ingress node also needs its public IP in `local.prod_nodes` in
-`tofu/cloudflare`, the cluster's DNS entry point - a worker gets no record.
+changes in place. Its `ingress` goes into the labels too: whether the node takes web traffic.
+[`tofu/cluster-dns`](../cluster-dns/README.md) reads both labels and writes the node's names - its
+own name for every node, the API name for servers, the pool `prod.nodes.d3strukt0r.dev` for ingress
+nodes ([0091](../../docs/adr/0091-names-instead-of-addresses.md)). Until the web names point at
+that pool, an ingress node also needs its public IP in `local.prod_nodes` in `tofu/cloudflare`.
+The `ingress` label must agree with the Kubernetes label Traefik is placed by
+([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md)); a node leaves the pool
+before its Traefik stops and joins it after Traefik runs.
+
+**Reverse DNS** ([`rdns.tf`](rdns.tf)): each server's IPv4 and IPv6 address points back at its node
+name, `<node>.nodes.d3strukt0r.dev`, which `tofu/cluster-dns` points forward at the same
+addresses - the match a mail server checks. This module is applied first, since `tofu/cluster-dns`
+reads the servers and their labels from here; the name follows with its apply right after.
 
 - **`prod-04` is the first worker** (2026-10-07): with every node's memory reserved for k3s,
   two servers could no longer hold all pods' requests if the third failed
