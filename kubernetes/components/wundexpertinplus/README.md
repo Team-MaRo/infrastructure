@@ -26,8 +26,8 @@ The database is `wundexpertinplus` in the shared MariaDB, the uploads are in the
   naming `www.wundexpertinplus.ch` - the profile picture on Home, the privacy policy's address,
   Yoast's and Jetpack's logo URLs, `admin`'s e-mail - on 2026-11-24, once that domain had become a
   redirect; the posts' GUIDs keep it, as WordPress wants. On prod-old the site also answered on
-  `wundexpertinplus.ch` and `wundexpertin-bl.ch`, and on `wundexpertinplus.d3strukt0r.dev` (now
-  GitHub Pages); the two `.ch` domains redirect to the live site since 2026-11-23
+  `wundexpertinplus.ch` and `wundexpertin-bl.ch`, and on `wundexpertinplus.d3strukt0r.dev` (later
+  GitHub Pages, removed on 2026-12-08); the two `.ch` domains redirect to the live site since 2026-11-23
   (`kubernetes/components/domain-redirects`, their history in `tofu/cloudflare/README.md`). The
   admin address, `cms@wundexpertinplus.com`, receives no mail (the domain has no MX), like the
   contact form's recipient; a change to `cms@wundexpertinplus.ch` that was left waiting for its

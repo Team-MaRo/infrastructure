@@ -115,8 +115,7 @@ jq -n --arg p "$(op item get 'MariaDB | Prod | phpmyadmin' --account my.1passwor
 
 1Password: [`MariaDB | Prod | phpmyadmin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=ylqengf5omkwaov4jlytatw4lu&h=my.1password.com).
 
-The record `phpmyadmin.d3strukt0r.dev` comes from `tofu/cloudflare` (without it the wildcard
-sends the name to the old server).
+The record `phpmyadmin.d3strukt0r.dev` comes from `tofu/cloudflare`.
 
 On the first login phpMyAdmin notices that the tables of its configuration storage are missing
 and offers to create them ("Find out why" in the footer, then "Create"); the control user may do
