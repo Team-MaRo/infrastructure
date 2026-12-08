@@ -110,9 +110,11 @@ Traefik runs on the host network
   ([`certificate-default.yaml`](certificate-default.yaml), `tlsStore` in the HelmChartConfig)
   instead of Traefik's self-signed certificate. It covers the proxied names nothing serves yet -
   `prod.d3strukt0r.dev` and `manuele-vaccari.ch` (Traefik answers them 404) - because
-  Cloudflare's automatic SSL/TLS moves a zone to strict only when every proxied name there shows a
-  valid origin certificate (found 2026-12-08: d3strukt0r.dev and manuele-vaccari.ch had stayed on
-  `full` for that). A new proxied name nothing serves joins its list;
+  Cloudflare's automatic SSL/TLS likely moves a zone to strict only when every proxied name there
+  shows a valid origin certificate (suspected since 2026-12-08, when d3strukt0r.dev and
+  manuele-vaccari.ch were found stuck on `full` with such names; the reasoning in
+  [`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md), "Design"). A new proxied name
+  nothing serves joins its list;
   `tofu/cloudflare/scripts/origin-certs.sh` finds the ones missing
   ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md)). Until the Secret exists,
   Traefik keeps the self-signed one.
