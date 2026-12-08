@@ -16,6 +16,10 @@ group: prod
 # agent install. Every other prod node is a server.
 groups:
   prod_agents: hcloud_labels.role | default('') == 'agent'
+  # Nodes that take web traffic carry the Hetzner label ingress=true (tofu/hcloud), the same
+  # label tofu/cluster-dns builds the pool prod.nodes from; its group_vars give them the
+  # Kubernetes label Traefik is placed by - one fact for both.
+  prod_ingress: hcloud_labels.ingress | default('false') == 'true'
 
 # Filters to servers on the prod network and, as a side effect, exposes each node's
 # address in it as hcloud_private_ipv4. That is a value for the cluster to be configured

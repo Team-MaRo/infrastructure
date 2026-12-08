@@ -1,0 +1,8 @@
+---
+# prod's ingress nodes: those with the Hetzner label ingress=true (tofu/hcloud/locals.tf,
+# inventories/hcloud.yml). Traefik runs on nodes with this Kubernetes label only, as a DaemonSet
+# on the host network (kubernetes/components/traefik/), and tofu/cluster-dns puts the same nodes
+# into the pool prod.nodes.d3strukt0r.dev - so both follow the one Hetzner label. The role only
+# adds labels: a node set to ingress=false loses this one by hand (roles/k3s/README.md).
+k3s_node_labels:
+  node-role.kubernetes.io/ingress: "true"

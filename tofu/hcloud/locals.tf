@@ -13,9 +13,9 @@ locals {
   # running node's role - a server cannot become an agent or the other way round in place.
   #
   # ingress says whether the node takes web traffic: written to the server's labels, from which
-  # tofu/cluster-dns builds the pool prod.nodes.d3strukt0r.dev (docs/adr/0091). It must agree
-  # with the Kubernetes label Traefik is placed by (ansible group_vars) until Ansible reads it from
-  # here too. Take a node out of the pool before its Traefik stops, add it after Traefik runs.
+  # tofu/cluster-dns builds the pool prod.nodes.d3strukt0r.dev (docs/adr/0091) and Ansible the
+  # Kubernetes label Traefik is placed by (group prod_ingress). Take a node out of the pool before
+  # its Traefik stops, add it after Traefik runs.
   #
   # id is the live server's ID, for the import blocks that adopted the hand-created servers;
   # null for a server OpenTofu creates itself.
