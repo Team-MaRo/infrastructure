@@ -23,6 +23,11 @@ extraArgs:
   whitelist-domain: .d3strukt0r.dev
   # Reads the original host and path from Traefik's X-Forwarded-* headers, to return there.
   reverse-proxy: true
+  # The visitor's address for its log: on the forwardAuth request Traefik drops X-Real-Ip and
+  # names the visitor in X-Forwarded-For (cloudflare-client-ip, components/traefik README "Client
+  # address and forwarded headers"); only Traefik, from the pod network, may name it.
+  real-client-ip-header: X-Forwarded-For
+  trusted-proxy-ip: 10.42.0.0/16
   # Straight to Zitadel instead of oauth2-proxy's own "Sign in with OpenID Connect" page.
   skip-provider-button: true
 
