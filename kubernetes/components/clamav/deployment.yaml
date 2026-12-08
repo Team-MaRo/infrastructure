@@ -274,7 +274,7 @@ spec:
         # The newest signatures ClamAV has published, every 30 minutes, for ClamavSignaturesBehind
         # (README "Signatures behind"). The trailing dot skips the pod's search domains.
         - name: published
-          image: busybox:1
+          image: library/busybox:1
           imagePullPolicy: Always
           command:
             - sh
