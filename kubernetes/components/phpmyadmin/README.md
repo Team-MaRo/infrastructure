@@ -66,6 +66,10 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
   reaches the pod as a file (`PMA_CONTROLPASS_FILE`), not as an environment variable.
 - **The session secret is not stored.** The entrypoint generates a new `blowfish_secret` on
   every start, so a restart only logs everyone out of phpMyAdmin - no secret to keep.
+- **Probes**: liveness asks nginx alone (`/healthz`), readiness php-fpm's own ping through nginx
+  (`/fpm-ping`, `ping.path` in [`php-fpm.conf`](php-fpm.conf), answered by php-fpm without
+  running any PHP). Until 2026-12-08 readiness asked the login page, which started a session
+  per probe and left a session file behind each time, about 3 MiB a day of kernel cache.
 - **One replica, `Recreate`**: sessions are files in the pod. Memory (`resources` in
   [`deployment.yaml`](deployment.yaml), the derivation beside it): the limit leaves room for
   PHP's per-request limit (`MEMORY_LIMIT`), which one large import or export can use. Imports up
