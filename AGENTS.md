@@ -306,7 +306,7 @@ component); update it in the same change. Every README is reachable from one of 
 - [`docs/architecture.md`](docs/architecture.md) - the entry point in arc42's twelve chapters:
   external systems, cross-component flows, quality goals, accepted risks, glossary
 - [`docs/adr/README.md`](docs/adr/README.md) - the architecture decision records, how to write one
-- [`tofu/README.md`](tofu/README.md) - the six modules, credentials, the state backend
+- [`tofu/README.md`](tofu/README.md) - the seven modules, credentials, the state backend
 - [`cloud-init/README.md`](cloud-init/README.md) - node bootstrap at first boot
 - [`ansible/README.md`](ansible/README.md) - the roles, playbooks, inventories, kubeconfigs
 - [`kubernetes/README.md`](kubernetes/README.md) - the component table (every component, chart

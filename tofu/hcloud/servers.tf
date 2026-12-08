@@ -10,7 +10,7 @@ resource "hcloud_server" "this" {
   image       = "debian-13"
   location    = local.location
 
-  labels = merge(local.cluster_label, { role = each.value.role })
+  labels = merge(local.cluster_label, { role = each.value.role, ingress = tostring(each.value.ingress) })
 
   ssh_keys           = [hcloud_ssh_key.d3strukt0r.id]
   placement_group_id = hcloud_placement_group.prod.id
