@@ -53,6 +53,13 @@ source). The first use is `disable: [local-storage]`, which removed the local-pa
 provisioner and its StorageClass: node disks are 40 GB and hold the OS
 ([ADR 0017](../../../docs/adr/0017-hetzner-volumes-retain.md)).
 
+On the servers the role adds the **API certificate's names** to it (`tls-san`): the API's name
+`k3s_api_name` and every server's node name `<node>.nodes.<cluster_dns_zone>`, both from
+`group_vars/prod.yml` and generated in DNS by [`tofu/cluster-dns`](../../../tofu/cluster-dns/README.md)
+([0091](../../../docs/adr/0091-names-instead-of-addresses.md)). The servers' public addresses
+stay in the certificate too, from the install-time `--tls-san` flags, so the API can be reached
+without DNS ("Reaching the API without DNS" below). Agents serve no API and get no names.
+
 Besides that it holds the etcd snapshot upload to S3, the WireGuard
 backend for the pod network (`flannel-backend: wireguard-native`, which encrypts pod traffic
 between nodes), and the paths to the Pod Security and the authentication configuration - each
@@ -404,3 +411,17 @@ cd ansible
 ansible-playbook prod.yml --check --diff
 ansible-playbook prod.yml
 ```
+
+### Reaching the API without DNS
+
+When `api.prod.d3strukt0r.dev` does not resolve (a DNS outage, Cloudflare down), take a server's
+public address from the Hetzner API and point `kubectl` at it; the address is in the API
+certificate's names:
+
+```shell
+hcloud server list -o columns=name,ipv4
+kubectl --context d3strukt0r-prod-admin --server https://<a server's address>:6443 get nodes
+```
+
+The same works with any address, even one not in the certificate, by telling `kubectl` which
+name to check it against: add `--tls-server-name api.prod.d3strukt0r.dev`.
