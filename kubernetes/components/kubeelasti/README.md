@@ -20,10 +20,10 @@ directory, namespace `kubeelasti`). How the cluster's manifests fit together is 
   through Traefik held and answered with the app's JSON after 3.1 s, the next one in 0.13 s;
   Argo CD stayed Synced throughout. Restricted Pod Security as the chart ships it; the chart's
   CPU limits are removed (`null`) as everywhere.
-- **Memory** ([`values.yaml`](values.yaml), the measurement next to each): the operator and the
-  resolver fit the namespace's defaults
-  ([`kyverno/default-resources.yaml`](../kyverno/default-resources.yaml)), so `null` removes the
-  chart's own.
+- **Memory** ([`values.yaml`](values.yaml), the measurement next to each): the resolver fits the
+  namespace's defaults ([`kyverno/default-resources.yaml`](../kyverno/default-resources.yaml)),
+  the operator their limit but not their request (48Mi since 2026-12-08); `null` removes the
+  chart's own values wherever the defaults apply.
 - **Traefik needs two things per app.** The Service annotation
   `traefik.ingress.kubernetes.io/service.nativelb: "true"`: Traefik normally sends to pod IPs
   and skips the resolver's EndpointSlice, which has no ready condition (KubeElasti#285, open) -

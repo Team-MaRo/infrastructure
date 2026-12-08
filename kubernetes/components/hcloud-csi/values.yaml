@@ -14,7 +14,7 @@ storageClasses:
 
 # Memory per container; the chart sets none, and kube-system has no LimitRange. From what they
 # used over 2026-10-23..11-02 unless a container says otherwise: the request the p95 of real
-# memory (working set minus active file cache), the limit twice the working set's p95.
+# memory (working set minus active file cache), the limit the working set's peak ÷ 0.8.
 controller:
   resources:
     # Over 2026-11-13..18 (5 days): real p95 17 MiB, the request; working
@@ -30,10 +30,11 @@ controller:
         memory: 32Mi
       limits:
         memory: 96Mi
-    # Over 2026-11-16..30: real p95 30 MiB, the request; peak 82 MiB ÷ 0.8, the limit.
+    # Over 2026-11-24..12-08: real p95 33 MiB, so 48Mi the request. Over 2026-11-16..30: peak
+    # 82 MiB ÷ 0.8, the limit.
     csiResizer:
       requests:
-        memory: 32Mi
+        memory: 48Mi
       limits:
         memory: 128Mi
     # Over 2026-11-16..30: real p95 just over 16 MiB, so 32Mi the request; peak 26 MiB ÷ 0.8, the

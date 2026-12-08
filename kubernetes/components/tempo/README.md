@@ -94,7 +94,10 @@ together is in [`kubernetes/README.md`](../../README.md).
 - **`TempoBackendErrors`**: requests to the bucket answered 403 (key, policy) or 5xx (Hetzner).
   A 404 is normal - Tempo looks for files before they exist.
 - **`TempoBlocksFailing`**: blocks that could not be flushed, finished or compacted - traces that
-  never reach the bucket.
+  never reach the bucket. It also fires once when Tempo is stopped in the middle of a block (a
+  drain on a reboot night, a restart): the last block fails with `context canceled`, a few
+  seconds of spans are lost, and the alert clears 30 minutes later by itself (2026-12-08, 04:04).
+  Look for that line in the log before anything else.
 - **`TempoRemoteWriteFailing`**: the metrics generator's samples refused by Prometheus (its
   NetworkPolicy, or remote write switched off).
 - **`TempoSpanMetricsLimited`**: the metrics generator reached its cap; find the span names

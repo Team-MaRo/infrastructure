@@ -61,7 +61,7 @@ tempo:
   # Go's units (MiB): Kubernetes' Mi stops Tempo at start.
   extraEnv:
     - name: GOMEMLIMIT
-      value: 979MiB
+      value: 1238MiB
   extraEnvFrom:
     - secretRef:
         name: tempo-s3
@@ -71,14 +71,14 @@ tempo:
   extraVolumeMounts:
     - name: data
       mountPath: /var/tempo
-  # Over 2026-11-13..18: real memory (working set minus active
-  # file cache) p95 498 MiB, the request; working set peak 862 MiB (trace lookups) ÷ 0.8, the
-  # limit. GOMEMLIMIT above is 90 % of it: change both together.
+  # Over 2026-11-24..12-08: real memory (working set minus active file cache) p95 510 MiB, the
+  # request; working set peak 1080 MiB (the nightly compaction of the previous day's block, about
+  # 01:05) ÷ 0.8, the limit. GOMEMLIMIT above is 90 % of it: change both together.
   resources:
     requests:
       memory: 512Mi
     limits:
-      memory: 1088Mi
+      memory: 1376Mi
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
