@@ -23,7 +23,7 @@ priorityClassName: ""
 
 deschedulerPolicy:
   # An upper bound per run, should the thresholds ever misjudge the nodes.
-  maxNoOfPodsToEvictTotal: 10
+  maxNoOfPodsToEvictTotal: 15
   # Replaces the chart's profile: only LowNodeUtilization, none of its other six plugins.
   profiles:
     - name: default
@@ -50,10 +50,13 @@ deschedulerPolicy:
               cpu: 20
               memory: 20
               pods: 20
-            # Above any one: the node is overutilized and gives pods away.
+            # Above any one: the node is overutilized and gives pods away. It is also how far an
+            # empty node is filled. Memory higher, above the cluster's average request level (~55 %
+            # on 2026-12-08): at 50 the rebooted node took only 2.7 GiB, all from the first full
+            # node, and the reboot night left the nodes at 42-75 %.
             targetThresholds:
               cpu: 50
-              memory: 50
+              memory: 60
               pods: 50
       plugins:
         balance:

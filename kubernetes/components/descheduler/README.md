@@ -52,9 +52,11 @@ replacements on the empty one.
   pods; a node above the high mark in any of them gives pods away (the thresholds in
   [`values.yaml`](values.yaml)). **Without a node below the low mark it does nothing**, so on a
   morning without reboots it is a no-op. A cordoned node (one still rebooting) never
-  counts as one that receives pods.
+  counts as one that receives pods. The high mark is also how far the empty node is filled, so
+  memory's sits above the cluster's average request level: at 50 % the reboot night of
+  2026-12-08 left the nodes less even than before it (42-75 %), the reason beside the value.
 - **A cap on evictions per run** (`maxNoOfPodsToEvictTotal`), should the thresholds ever
-  misjudge the nodes.
+  misjudge the nodes - above what one rebooted node takes back (10 to 12 pods on 2026-12-08).
 - **No dry run in the cluster.** In 0.37 a dry run's first cycle often sees no pods - its copy
   of the cluster is still filling (kubernetes-sigs/descheduler#1943) - and a CronJob runs only
   that cycle. A dry run runs on the admin's machine instead, in a loop, read from its second
