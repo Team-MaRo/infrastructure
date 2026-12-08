@@ -22,11 +22,10 @@ ssl_ca = "/etc/mariadb-ca/ca.crt"
 
 [General]
 trusted_hosts[] = "matomo.d3strukt0r.dev"
-; Behind Cloudflare and Traefik, which end TLS: the visitor's address is in CF-Connecting-IP
-; (the same trade-off as the WordPress chart's nginx), the scheme in Traefik's
-; X-Forwarded-Proto - the pod itself only sees http. force_ssl redirects anything that is not
-; https by that header.
-proxy_client_headers[] = HTTP_CF_CONNECTING_IP
+; Behind Cloudflare and Traefik, which end TLS. No proxy_client_headers: the visitor's address is
+; REMOTE_ADDR, which nginx already took from CF-Connecting-IP of a trusted sender (default.conf);
+; Matomo would read the header from anyone. The scheme is in Traefik's X-Forwarded-Proto - the
+; pod itself only sees http. force_ssl redirects anything that is not https by that header.
 proxy_scheme_headers[] = HTTP_X_FORWARDED_PROTO
 force_ssl = 1
 ; The installer cannot reach our MariaDB (it never uses TLS), and a public one would let anyone

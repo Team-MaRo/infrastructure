@@ -61,6 +61,11 @@ spec:
             readTimeout: 300s
         http:
           aliasHeadersStrategy: delete
+          # Client-IP headers neither Cloudflare nor Traefik sets are deleted on every route, the
+          # DNS-only registry included (extraObjects below, README "Client address and forwarded
+          # headers"). Renaming the Middleware without this line turns every route into a 404.
+          middlewares:
+            - kube-system_drop-client-ip-headers@kubernetescrd
       websecure:
         port: 443
         transport:
@@ -68,15 +73,44 @@ spec:
             readTimeout: 300s
         http:
           aliasHeadersStrategy: delete
-          # No entry-point middlewares: the per-visitor rate limit is part of cloudflare-only on
-          # each proxied route (kubernetes/charts/cloudflare-only), since DNS-only routes share
-          # this port and their clients carry no CF-Connecting-IP to tell them apart.
+          # Only the deletion of client-IP headers, as on web. The per-visitor rate limit is part
+          # of cloudflare-only on each proxied route (kubernetes/charts/cloudflare-only), since
+          # DNS-only routes share this port and their clients carry no CF-Connecting-IP to tell
+          # them apart.
+          middlewares:
+            - kube-system_drop-client-ip-headers@kubernetescrd
       metrics:
         http:
           aliasHeadersStrategy: delete
       traefik:
         http:
           aliasHeadersStrategy: delete
+    # The entry points' Middleware comes with the chart, so it cannot go missing while Traefik
+    # runs. Headers that name a visitor but that neither Cloudflare (True-Client-IP needs its
+    # Enterprise plan) nor Traefik adds, while both pass on what a client sent: whatever an app
+    # finds in them is the client's own claim, and IP-detection code in plugins reads some before
+    # CF-Connecting-IP. Deleted rather than refused, since a forward proxy can add Client-IP for
+    # genuine visitors. X-Forwarded-* and X-Real-Ip are Traefik's own, and
+    # CF-Connecting-IP stays for the proxied apps (README "Client address and forwarded headers").
+    # An empty value deletes the header.
+    extraObjects:
+      - apiVersion: traefik.io/v1alpha1
+        kind: Middleware
+        metadata:
+          name: drop-client-ip-headers
+          namespace: kube-system
+        spec:
+          headers:
+            customRequestHeaders:
+              Forwarded: ""
+              Forwarded-For: ""
+              X-Forwarded: ""
+              X-Original-Forwarded-For: ""
+              True-Client-IP: ""
+              Client-IP: ""
+              X-Client-IP: ""
+              X-Cluster-Client-IP: ""
+              Fastly-Client-IP: ""
     # ClusterIP instead of LoadBalancer, so servicelb stops claiming the nodes' 80 and 443.
     service:
       spec:

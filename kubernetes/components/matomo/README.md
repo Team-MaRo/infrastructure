@@ -36,7 +36,7 @@ since every site's visitors call them. It replaces Google Analytics on the WordP
 | `[database]` host, user, name, `tables_prefix`, `enable_ssl`, `ssl_ca` | The shared MariaDB, over TLS checked against its CA |
 | `[database] schema = "Mariadb"` | Matomo treats the server as MySQL otherwise: it skips the extra sort MariaDB needs for truncated reports ("Others" rows) and writes query time limits in MySQL's syntax, which MariaDB ignores |
 | `trusted_hosts[]` | Matomo refuses requests for any other host name |
-| `proxy_client_headers[] = HTTP_CF_CONNECTING_IP` | The visitor's address behind Cloudflare and Traefik; a client that skips Cloudflare can set it (the same trade-off as the WordPress chart's nginx) |
+| No `proxy_client_headers` | The visitor's address is `REMOTE_ADDR`, which nginx takes from `CF-Connecting-IP` only when Traefik or a WordPress site's `/m/e` relay sends it (`set_real_ip_from 10.42.0.0/16` in [`default.conf`](default.conf)); Matomo would read the header from any sender ([`../traefik/README.md`, "Client address and forwarded headers"](../traefik/README.md#client-address-and-forwarded-headers)) |
 | `proxy_scheme_headers[] = HTTP_X_FORWARDED_PROTO`, `force_ssl` | TLS ends at Traefik, so the pod sees http; the scheme comes from Traefik's header. Without it Matomo would loop on `force_ssl`, and the Zitadel callback would be an `http://` address Zitadel refuses |
 | `enable_installer = 0` | See "Installing" |
 | `enable_browser_archiving_triggering = 0`, `browser_archiving_disabled_enforce = 1` | Reports come from the archive CronJob, never from a visitor's request |

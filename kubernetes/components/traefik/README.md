@@ -114,6 +114,57 @@ Traefik runs on the host network
   not decided), TLS stays at Traefik, and Traefik trusts PROXY protocol from the balancer in
   `proxyProtocol.trustedIPs` on the entry points, so `cloudflare-only` keeps working unchanged.
 
+### Client address and forwarded headers
+
+Which header may name a visitor, and who may set it:
+
+- **Traefik sets `X-Forwarded-*` and `X-Real-Ip` itself** and deletes what a client sent in
+  them: `forwardedHeaders.trustedIPs` is empty on every entry point (the chart's default), so no
+  sender is trusted. `X-Forwarded-For` therefore holds the connecting address - Cloudflare's edge
+  on a proxied name. Every header whose name holds anything but letters, digits and dashes is
+  deleted too (`aliasHeadersStrategy: delete`, "How it is set up"), so `X_Forwarded_For` or
+  `True_Client_IP` cannot stand in for the real names.
+- **The other client-IP headers are deleted on both entry points**: `Forwarded`,
+  `Forwarded-For`, `X-Forwarded`, `X-Original-Forwarded-For`, `True-Client-IP`, `Client-IP`,
+  `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP` - the Middleware
+  `drop-client-ip-headers`, in `extraObjects` of [`helmchartconfig.yaml`](helmchartconfig.yaml),
+  named `kube-system_drop-client-ip-headers@kubernetescrd` in
+  `ports.<entry point>.http.middlewares` there. So none reaches an app on any route, the DNS-only
+  ones included. Neither Cloudflare nor Traefik adds them - Cloudflare adds `True-Client-IP` only
+  through a managed transform that needs the Enterprise plan - while both pass on what a client
+  sent (Traefik copies `Forwarded` unchanged). So whatever an app finds in one is the client's
+  own claim, and some IP-detection code reads them before `CF-Connecting-IP`: WPForms takes
+  `True-Client-IP` first, WordPress core and Jetpack fall back to `Client-IP`, `Forwarded` and
+  the rest (installed plugins checked 2026-12-08). **Deleted, not refused**: a forward proxy can
+  be set to add or pass `Client-IP` for genuine visitors (FortiGate's `header-client-ip`, Blue
+  Coat's `http add-header client-ip`), and a 403 would lock those visitors out. The
+  Middleware ships with the chart rather than as a file of this component, so it is there
+  whenever Traefik is: the entry points name it, and without it every route fails.
+- **`CF-Connecting-IP` comes only from Cloudflare on a proxied name** - `cloudflare-only` admits
+  nothing else there ("How it is set up"). It is not deleted on the entry points, since the
+  proxied apps need it. **A DNS-only route deletes it itself**, since there only a client can
+  send it: the registry's route does (`zot_drop-cf-connecting-ip@kubernetescrd`,
+  [`../zot/README.md`](../zot/README.md)), and every new DNS-only route needs the same
+  ([`../kyverno/README.md`](../kyverno/README.md#routes-only-through-cloudflare)). The apps'
+  nginx trust it only from the pod network, where Traefik connects from
+  (`set_real_ip_from 10.42.0.0/16`; plus `127.0.0.1` for Varnish in the WordPress chart):
+  [`../../charts/wordpress/README.md`](../../charts/wordpress/README.md),
+  [`../matomo/README.md`](../matomo/README.md).
+- **`forwardedHeaders.trustedIPs` stays empty, not Cloudflare's ranges** (decided 2026-12-08):
+  trusting Cloudflare would keep the `X-Forwarded-*` a request arrives with, `X-Forwarded-Host`
+  among them, which a client can send through Cloudflare and Cloudflare passes on.
+
+An app behind Traefik follows Symfony's guide to proxies
+(<https://symfony.com/doc/8.0/deployment/proxies.html>), the same in any framework:
+
+- `trusted_proxies`: the pod network `10.42.0.0/16`, where Traefik connects from, as in the
+  nginx configs - not `REMOTE_ADDR`: without network policies any pod can reach the app's pod;
+- `trusted_headers`: `x-forwarded-for`, `x-forwarded-proto`, `x-forwarded-port` - never
+  `forwarded` as well (two sources of the same fact), never `x-forwarded-host`;
+- `framework.trusted_hosts` pinned to the app's own names;
+- the visitor's address from `CF-Connecting-IP`, as the request's client IP is Cloudflare's edge
+  (`X-Forwarded-For` holds Cloudflare's address, not the visitor's).
+
 ### Upload scan
 
 Our own plugin, `plugins/upload-scan` (Go, standard library only, with tests), hands every
@@ -370,7 +421,10 @@ scan's memory is sized by the first one Traefik builds.
   81 errors `middleware "<namespace>_cloudflare-only@kubernetescrd" does not exist` within its
   first second, then never again: the Ingress provider delivers its routes before the CRD
   provider delivers the Middlewares they name, and Traefik leaves those routes out until it
-  does (23 of 42 starts in 30 days, 2026-11-10). Harmless beyond that second of 404s.
+  does (23 of 42 starts in 30 days, 2026-11-10). Harmless beyond that second of 404s. The
+  entry points' `kube-system_drop-client-ip-headers@kubernetescrd` comes with the chart but is
+  still a Middleware object read by the same provider, so until it arrives every route of that
+  node can fail the same way - closed, for that second.
 
 ## Decisions
 
@@ -413,6 +467,10 @@ Rejected: **keeping Cloudflare's `always_use_https`** - it works without a chang
 
 - Pods cannot reach IPv6-only destinations ([0036](../../../docs/adr/0036-ipv4-only-cluster.md)).
 - The upload scan: base64 inside small JSON stays unscannable (accepted).
+- Renaming the Middleware `drop-client-ip-headers` in `extraObjects` without its reference in
+  the entry points' `middlewares` makes every route a 404, on every node
+  ("Client address and forwarded headers"); both are in
+  [`helmchartconfig.yaml`](helmchartconfig.yaml).
 - k3s-io/k3s#15097: since v1.37.3+k3s1 the upgrade of k3s's chart `gateway-api-crd` fails and is
   retried every few seconds - k3s's Helm job passes `--force-conflicts` together with
   `--server-side=false`, which Helm 4 refuses. Each try wrote a release Secret of about 670 KB,
