@@ -1,0 +1,49 @@
+---
+# The tests of our Traefik plugins, compiled and under Go's interpreter (Yaegi) - pinned to the
+# Yaegi in the go.mod of the Traefik that runs: the tag override in
+# kubernetes/components/traefik/helmchartconfig.yaml, or k3s's bundled Traefik without one -, on
+# every push and pull request that touches them. .githooks/test-traefik-plugins runs the same tests
+# on the same paths, without the race detector and only where it is enabled
+# (kubernetes/components/traefik/README.md, "Testing the plugins"); it reads the Yaegi version from
+# here.
+name: traefik-plugins
+
+on:
+  push:
+    paths:
+      - kubernetes/components/traefik/plugins/**
+      - kubernetes/components/traefik/helmchartconfig.yaml
+      - kubernetes/components/traefik/kustomization.yaml
+      - kubernetes/charts/cloudflare-only/files/middleware.yaml
+      - .github/workflows/traefik-plugins.yml
+  pull_request:
+    paths:
+      - kubernetes/components/traefik/plugins/**
+      - kubernetes/components/traefik/helmchartconfig.yaml
+      - kubernetes/components/traefik/kustomization.yaml
+      - kubernetes/charts/cloudflare-only/files/middleware.yaml
+      - .github/workflows/traefik-plugins.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin:
+          - upload-scan
+          - cloudflare-client-ip
+    defaults:
+      run:
+        working-directory: kubernetes/components/traefik/plugins/${{ matrix.plugin }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: kubernetes/components/traefik/plugins/${{ matrix.plugin }}/go.mod
+          cache: false
+      - run: go test -race ./...
+      - run: go run github.com/traefik/yaegi/cmd/yaegi@v0.16.3 test .

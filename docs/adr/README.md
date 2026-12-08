@@ -150,6 +150,7 @@ Chosen option: "...", because ...
 - [0043](0043-certificates-dns-01.md) TLS certificates including internal names and wildcards: Let's Encrypt over DNS-01, CAA limited to it
 - [0044](0044-domains-registrar-and-dns.md) Domains and DNS as code across a registrar without a readable API: registrar checked, zones in OpenTofu per account
 - [0046](0046-coraza-waf.md) Inspecting requests without depending on Cloudflare: Coraza with the Core Rule Set, report-only first (proposed)
+- [0090](0090-visitor-address-from-cloudflare.md) The visitor's address for apps behind Cloudflare: our own Traefik plugin in the `cloudflare-only` chain
 
 **Identity and secrets**
 

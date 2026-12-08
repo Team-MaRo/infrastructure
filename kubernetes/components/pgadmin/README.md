@@ -47,8 +47,11 @@ line kept current by Keel, namespace `pgadmin`). How the cluster's manifests fit
   the entrypoint writes its config into the image at start.
 - **Settings that differ from pgAdmin's defaults** (`config_system.py`, loaded last):
   `SESSION_COOKIE_SECURE`, and `ENHANCED_COOKIE_PROTECTION = False` - it ties a session to the
-  client's IP address, but behind Cloudflare's proxy pgAdmin sees a Cloudflare address that can
-  change between two requests (Traefik does not trust Cloudflare's forwarded headers).
+  client's IP address, and was switched off while pgAdmin saw a Cloudflare address that can change
+  between two requests. Since 2026-12-08 `X-Forwarded-For` names the visitor
+  ([`../traefik/README.md`, "Client address and forwarded
+  headers"](../traefik/README.md#client-address-and-forwarded-headers)); switching it on is a
+  decision of its own.
 - **One replica, `Recreate`**: the old pod must stop before the new one migrates the database. 8
   Gunicorn threads instead of 25 for a handful of users. Memory (`resources` in
   [`deployment.yaml`](deployment.yaml), the derivation beside it): large result sets are held in

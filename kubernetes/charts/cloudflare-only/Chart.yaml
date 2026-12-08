@@ -4,6 +4,6 @@
 # `version` is bumped so a change can still be named.
 apiVersion: v2
 name: cloudflare-only
-description: Traefik Middlewares of every proxied route - only Cloudflare's IP ranges, a rate limit, the upload scan
+description: Traefik Middlewares of every proxied route - only Cloudflare's IP ranges, the visitor's address, a rate limit, the upload scan
 type: application
-version: 1.3.0
+version: 1.4.0

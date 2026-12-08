@@ -3,4 +3,4 @@
 set -e
 hooks=$(dirname "$0")
 "$hooks/check-markdown-links"
-"$hooks/test-upload-scan"
+"$hooks/test-traefik-plugins"

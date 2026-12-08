@@ -1,0 +1,6 @@
+displayName: Cloudflare client IP
+type: middleware
+import: github.com/team-maro/cloudflareclientip
+summary: Hands the visitor's address from CF-Connecting-IP to every later step and the app.
+
+testData: {}

@@ -138,8 +138,9 @@ values written into each Application. A staged rollout needs the chart in a regi
   compiled again (hit rate 88 %). The pool sizing counts the 256 MB in.
 - **WordPress sees the visitor's address**: nginx takes it from Cloudflare's `CF-Connecting-IP`
   (`real_ip_header`) and hands it to PHP as `REMOTE_ADDR` and as `X-Real-IP`, replacing
-  Traefik's, which is Cloudflare's own - Jetpack reads that one and locked arepazo's login page
-  for a Cloudflare node every visitor there shared (2026-10-21); WooCommerce records it with an
+  Traefik's - Jetpack reads that one, and while it was Cloudflare's own it locked arepazo's login
+  page for a Cloudflare node every visitor there shared (2026-10-21; since 2026-12-08 Traefik's
+  names the visitor too, `cloudflare-client-ip` in the chain); WooCommerce records it with an
   order. nginx's access log shows it too. Only Cloudflare reaches the site's routes
   (`ingress.cloudflareOnly`), so the header cannot come from a client that skips Cloudflare, and
   nginx trusts it only from the pod network (`set_real_ip_from 10.42.0.0/16`, where Traefik
