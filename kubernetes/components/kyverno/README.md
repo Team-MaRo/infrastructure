@@ -181,7 +181,10 @@ the DNS-only names publish. `components/kyverno/cloudflare-only-routes.yaml`, a
   rate limit) runs for a request from outside Cloudflare.
 - **A route for a DNS-only name** (the registry, later Forgejo) carries the label
   `d3strukt0r.dev/dns-only: "true"` and is not checked. The label is the visible decision that
-  this route is meant to be reachable directly.
+  this route is meant to be reachable directly. Such a route deletes `CF-Connecting-IP` itself,
+  as the registry's does: without Cloudflare in front a client could set it, and the apps' nginx
+  trust it from the pod network ([`../traefik/README.md`, "Client address and forwarded
+  headers"](../traefik/README.md#client-address-and-forwarded-headers)).
 - **`kube-system` and `kyverno` are not checked**, as for the registries - the Traefik
   dashboard's IngressRoute in `kube-system` carries the middleware all the same. TCP routes
   (`IngressRouteTCP`) are not checked either: they carry no HTTP middlewares.

@@ -11,6 +11,7 @@ resources:
   - namespace.yaml
   - external-secrets.yaml
   - middleware-rate-limit.yaml
+  - middleware-drop-cf-connecting-ip.yaml
   - ingress.yaml
   - service-monitor.yaml
   - rules.yaml

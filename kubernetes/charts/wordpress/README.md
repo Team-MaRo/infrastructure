@@ -116,7 +116,7 @@ values written into each Application. A staged rollout needs the chart in a regi
   while it was blocked for all (Site Health, 2026-10-22). A site behind basic auth needs the path
   exempted there too. The list may change: compare it with Jetpack's
   when its connection test (Site Health) fails again. The address nginx checks is Cloudflare's
-  `CF-Connecting-IP`, with the caveat of "WordPress sees the visitor's address" below.
+  `CF-Connecting-IP` ("WordPress sees the visitor's address" below).
 - **Jetpack belongs to a person's linked account, never to the break-glass `admin`** (user rule,
   2026-11-24): the site's WordPress.com connection is made by the owner's account linked to
   Zitadel, with the owner's WordPress.com account; a customer's site by the customer's own
@@ -141,9 +141,11 @@ values written into each Application. A staged rollout needs the chart in a regi
   Traefik's, which is Cloudflare's own - Jetpack reads that one and locked arepazo's login page
   for a Cloudflare node every visitor there shared (2026-10-21); WooCommerce records it with an
   order. nginx's access log shows it too. Only Cloudflare reaches the site's routes
-  (`ingress.cloudflareOnly`), so the header cannot come from a client that skips Cloudflare;
-  nginx still trusts it from anywhere (`set_real_ip_from 0.0.0.0/0`), which is safe only while
-  that holds.
+  (`ingress.cloudflareOnly`), so the header cannot come from a client that skips Cloudflare, and
+  nginx trusts it only from the pod network (`set_real_ip_from 10.42.0.0/16`, where Traefik
+  connects from) and from Varnish on `127.0.0.1`
+  ([`../../components/traefik/README.md`, "Client address and forwarded
+  headers"](../../components/traefik/README.md#client-address-and-forwarded-headers)).
 - **32k for the headers of a PHP response** (`fastcgi_buffer_size`; default 4k): logging out
   through Zitadel redirects with the whole ID token in the URL and deletes a cookie per plugin,
   which on arepazo ended in a 502 (`upstream sent too big header`).

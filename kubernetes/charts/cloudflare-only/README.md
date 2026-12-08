@@ -34,7 +34,11 @@ limit, the sites' nginx and the xmlrpc allowlist) could be set by anyone
 tell the two kinds apart - it sees ports, not hostnames, and the registry shares 443 - so Traefik
 does it per route
 ([`../../components/traefik/README.md`](../../components/traefik/README.md#how-it-is-set-up), "Only
-through Cloudflare").
+through Cloudflare"). A DNS-only route gets no `cloudflare-only`, so it deletes
+`CF-Connecting-IP` itself, as the registry's does. Which headers may name a visitor at all, and
+who may send them:
+[`../../components/traefik/README.md`, "Client address and forwarded
+headers"](../../components/traefik/README.md#client-address-and-forwarded-headers).
 
 ### How it is used
 
