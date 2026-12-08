@@ -120,3 +120,32 @@ func TestMiddlewareSettingsAreAccepted(t *testing.T) {
 		t.Fatalf("%s: %v", middlewareFile, err)
 	}
 }
+
+// The plugin only acts inside the cloudflare-only chain, right after the allowlist that proves a
+// request comes from Cloudflare: earlier it would trust any client's CF-Connecting-IP, later the
+// rate limit and the upload scan would still see Cloudflare's edge.
+func TestChainRunsItAfterTheAllowlist(t *testing.T) {
+	b, err := os.ReadFile(middlewareFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var chain []string
+	inChain := false
+	for _, line := range strings.Split(string(b), "\n") {
+		setting := strings.TrimSpace(line)
+		switch {
+		case setting == "chain:":
+			inChain = true
+		case inChain && strings.HasPrefix(setting, "- name:"):
+			chain = append(chain, strings.TrimSpace(strings.TrimPrefix(setting, "- name:")))
+		case inChain && setting == "---":
+			inChain = false
+		}
+	}
+	for i, name := range chain {
+		if name == "cloudflare-allowlist" && i+1 < len(chain) && chain[i+1] == "cloudflare-client-ip" {
+			return
+		}
+	}
+	t.Fatalf("%s: the chain %v must name cloudflare-client-ip directly after cloudflare-allowlist", middlewareFile, chain)
+}

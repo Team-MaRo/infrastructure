@@ -1,6 +1,8 @@
 ---
 # What every route of a name Cloudflare proxies puts first
-# (<namespace>_cloudflare-only@kubernetescrd): only Cloudflare gets in, then the per-visitor rate
+# (<namespace>_cloudflare-only@kubernetescrd): only Cloudflare gets in, then the visitor's address
+# becomes the client's - right after the proof that it is Cloudflare, so every later step and the
+# app see the visitor (the rate limit keys on CF-Connecting-IP anyway) -, then the per-visitor rate
 # limit, then the upload scan - last, so a client that is not Cloudflare or is over its rate costs
 # no buffering. A chain, so the routes name one middleware. DNS-only routes leave it out and carry
 # the label d3strukt0r.dev/dns-only: "true" - Kyverno refuses any other route without it
@@ -16,6 +18,7 @@ spec:
   chain:
     middlewares:
       - name: cloudflare-allowlist
+      - name: cloudflare-client-ip
       - name: cloudflare-rate-limit
       - name: upload-scan
 ---
