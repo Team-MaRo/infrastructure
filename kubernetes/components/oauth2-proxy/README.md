@@ -14,7 +14,10 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
 - **Not logged in**: it answers with the redirect to Zitadel, Traefik hands that to the
   browser, and after the login Zitadel returns to `https://oauth2-proxy.d3strukt0r.dev/oauth2/callback`,
   which sets the cookie and sends the browser back (`reverse-proxy` reads the original address
-  from Traefik's headers; `whitelist-domain` allows returning anywhere under the domain).
+  from Traefik's headers; `whitelist-domain` allows returning anywhere under the domain). Its
+  log names the visitor from `X-Forwarded-For`, trusted only from the pod network
+  (`real-client-ip-header`, `trusted-proxy-ip`; components/traefik README "Client address and
+  forwarded headers").
   **Logged in with `infra-admin`** (the `groups` claim, `allowed-group`): 202, and Traefik
   passes the request on. Logged in without it: refused.
 - **One login for all guarded UIs**: the cookie is for `.d3strukt0r.dev`, so browsers send it
