@@ -1,0 +1,46 @@
+#!/bin/sh
+# Runs the tests of our Traefik plugins (plugins/*/) - compiled and under Yaegi - when a commit
+# touches a plugin, the HelmChartConfig that carries their source hashes, the kustomization that
+# lists their files, or the Middlewares with their settings (charts/cloudflare-only, every app's
+# copy): Traefik loads a plugin only at start, and its hash is what restarts it
+# (kubernetes/components/traefik/README.md, "Testing the plugins"). It tests the staged versions,
+# taken from the index into a temporary folder, so a partly staged change cannot pass on what is
+# only in the working tree.
+set -e
+traefik=kubernetes/components/traefik
+middleware=kubernetes/charts/cloudflare-only/files/middleware.yaml
+# The same paths as the workflow's, which also runs on GitHub.
+workflow=.github/workflows/traefik-plugins.yml
+if ! git diff --cached --name-only | grep -q -E "^($traefik/(plugins/[^/]+/|helmchartconfig\.yaml|kustomization\.yaml)|$middleware$|$workflow$)"; then
+  exit 0
+fi
+if ! command -v go >/dev/null 2>&1; then
+  echo "pre-commit: Go is needed to test the plugins in $traefik/plugins (and to print their source hashes)" >&2
+  exit 1
+fi
+# The tree this commit will have: files only marked with `git add -N` are not in it.
+tree=$(git write-tree)
+# The commit removes every plugin: nothing to test.
+git cat-file -e "$tree:$traefik/plugins" 2>/dev/null || exit 0
+staged=$(mktemp -d)
+trap 'rm -rf "$staged"' EXIT
+git archive "$tree" -- "$traefik/helmchartconfig.yaml" "$traefik/kustomization.yaml" \
+  "$middleware" "$traefik/plugins" | tar -x -C "$staged"
+# Under Go's interpreter (Yaegi) too, which is what runs the plugins in the cluster, in the version
+# the workflow pins (and says why).
+yaegi=$(git show "$tree:$workflow" | sed -n 's|.*github.com/traefik/yaegi/cmd/yaegi@\(v[0-9.]*\).*|\1|p')
+if [ -z "$yaegi" ]; then
+  echo "pre-commit: no Yaegi version found in $workflow" >&2
+  exit 1
+fi
+for plugin in "$staged/$traefik"/plugins/*/; do
+  [ -f "$plugin/go.mod" ] || continue
+  # The workflow lists the plugins by name; one missing there would go untested on GitHub.
+  name=$(basename "$plugin")
+  if ! git show "$tree:$workflow" | grep -q -E "^ +- $name$"; then
+    echo "pre-commit: $workflow does not list the plugin $name in its matrix" >&2
+    exit 1
+  fi
+  go -C "$plugin" test ./...
+  (cd "$plugin" && go run "github.com/traefik/yaegi/cmd/yaegi@$yaegi" test .)
+done
