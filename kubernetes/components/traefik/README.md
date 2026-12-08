@@ -18,13 +18,13 @@ default).
 
 ### The image
 
-k3s's image (`rancher/mirrored-library-traefik`), with the tag set in
-[`helmchartconfig.yaml`](helmchartconfig.yaml) above the one k3s bundles (both versions in the
-comment there): raised on 2026-11-16 for six high-severity fixes (ForwardAuth's NTLM identity
-leaks - our Zitadel gate is a ForwardAuth -, the `/..;x/` path bypass, the Compress middleware's
-memory exhaustion) that the k3s release of that day did not ship yet. The override goes once
-k3s's is at least as new; until then it also holds back k3s's ("Checking the image override"
-under "Runbooks"). Every Traefik version change also moves the Yaegi pin of the plugin tests to
+k3s's image (`rancher/mirrored-library-traefik`) and k3s's tag: 3.7.19 with v1.37.3+k3s1. From
+2026-11-16 to 2026-12-08 [`helmchartconfig.yaml`](helmchartconfig.yaml) set a newer tag
+(3.7.18) for six high-severity fixes (ForwardAuth's NTLM identity leaks - our Zitadel gate is a
+ForwardAuth -, the `/..;x/` path bypass, the Compress middleware's memory exhaustion) that k3s
+did not ship yet; it went once k3s's own tag had caught up. Such an override would hold back
+every later k3s upgrade until removed ("Checking the image override" under "Runbooks"). Every
+Traefik version change also moves the Yaegi pin of the plugin tests to
 the version in that Traefik's `go.mod` (`.githooks/test-upload-scan`,
 `.github/workflows/upload-scan.yml`, `compare/run.sh`; "Testing the upload scan" under
 "Runbooks").
@@ -433,7 +433,9 @@ kubectl --context d3strukt0r-prod-admin get nodes                   # ROLES show
 
 ### Checking the image override
 
-On each k3s upgrade compare its tag and remove the override once k3s's is at least as new:
+No override is set since 2026-12-08. If one is set again (`image.tag` in
+[`helmchartconfig.yaml`](helmchartconfig.yaml)), compare k3s's tag on each k3s upgrade and remove
+the override once k3s's is at least as new:
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n kube-system get helmchart traefik -o jsonpath='{.spec.valuesContent}'
