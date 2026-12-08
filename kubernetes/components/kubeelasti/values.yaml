@@ -11,13 +11,13 @@ elastiController:
     env:
       # Where each ElastiService's scale-down query runs, so the ElastiServices need not say it.
       prometheusTriggerServerAddress: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
-    # No CPU limit, as everywhere in this cluster: it throttles even an idle node. Memory: real
-    # memory (working set minus active file cache) p95 27 MiB, working set peak 36 MiB over
-    # 2026-10-23..11-02 fit the namespace's LimitRange defaults; null removes the chart's
-    # 40Mi / 80Mi so they apply.
+    # No CPU limit, as everywhere in this cluster: it throttles even an idle node. Memory over
+    # 2026-11-24..12-08: real memory (working set minus active file cache) p95 33 MiB, above the
+    # LimitRange's 32Mi, so 48Mi the request; working set peak 46 MiB fits the default limit,
+    # which null (removing the chart's 80Mi) lets apply.
     resources:
       requests:
-        memory: null
+        memory: 48Mi
       limits:
         cpu: null
         memory: null
