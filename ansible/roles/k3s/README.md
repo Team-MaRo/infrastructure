@@ -144,10 +144,12 @@ measured by [`node_metrics`](../node_metrics/README.md), and `NodeInotifyInstanc
 before the limit. Labels are set with `k3s kubectl label` on
 `k3s_init_node`, after reading the current ones, because k3s's `node-label` only applies at a
 node's first registration and a kubelet may not set `node-role.kubernetes.io/*` on itself. That
-uses the admin kubeconfig every server has and agents lack. `group_vars/prod.yml` labels every
-node `node-role.kubernetes.io/ingress=true` (see
-[`kubernetes/components/traefik/README.md`](../../../kubernetes/components/traefik/README.md));
-`group_vars/prod_agents.yml` takes it away again for workers.
+uses the admin kubeconfig every server has and agents lack. `group_vars/prod_ingress.yml` labels
+the nodes of the group `prod_ingress` - those with the Hetzner label `ingress=true`, the same
+label `tofu/cluster-dns` builds the pool from - `node-role.kubernetes.io/ingress=true` (see
+[`kubernetes/components/traefik/README.md`](../../../kubernetes/components/traefik/README.md)).
+The role only adds labels: a node set to `ingress=false` loses its label by hand, after it has
+left the pool (`k3s kubectl label node <node> node-role.kubernetes.io/ingress-` on a server).
 
 ### Workers
 

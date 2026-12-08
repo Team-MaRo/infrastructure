@@ -39,10 +39,14 @@ Traefik runs on the host network
 ### How it is set up
 
 - **Ingress nodes are the ones labelled `node-role.kubernetes.io/ingress=true`** (`k3s_node_labels`,
-  on 2026-12-01 the three servers; the worker `prod-04` has none). **That label, the DNS map
-  `local.prod_nodes` in `tofu/cloudflare` and later a load balancer's targets must list the same
-  nodes** - a node in DNS without Traefik answers nothing. A workload-only node gets no label: no
-  Traefik, not internet-facing. There is no standard ratio; keep at least two or three for
+  on 2026-12-01 the three servers; the worker `prod-04` has none). **Both that label and the DNS
+  pool `prod.nodes.d3strukt0r.dev` follow one fact, the Hetzner label `ingress`** in
+  [`tofu/hcloud`](../../../tofu/hcloud/README.md) (Ansible's group `prod_ingress`, and
+  [`tofu/cluster-dns`](../../../tofu/cluster-dns/README.md)); a load balancer's targets would
+  select by it too ([0091](../../../docs/adr/0091-names-instead-of-addresses.md)). A node in DNS
+  without Traefik answers nothing, so a node leaves the pool before its Traefik stops. Until the
+  web names point at the pool, the typed map `local.prod_nodes` in `tofu/cloudflare` must list the
+  same nodes. A workload-only node gets no label: no Traefik, not internet-facing. There is no standard ratio; keep at least two or three for
   redundancy and size them by traffic, not by node count.
 - **Ports below 1024 without root**: Traefik runs as UID 65532 without capabilities;
   `net.ipv4.ip_unprivileged_port_start = 80` on the nodes (`k3s_sysctls`) lets it bind 80 and

@@ -5,10 +5,6 @@
 # too, these values take precedence.
 k3s_agent: true
 
-# Workload-only: no ingress label, so no Traefik here and no DNS record for it in
-# tofu/cloudflare.
-k3s_node_labels: {}
-
 # An agent runs no API server or etcd, so it needs far less for k3s itself than the servers'
 # kubeReserved in the role's k3s_kubelet_config (roles/k3s/defaults/main.yml). failSwapOn is
 # here instead of the servers' --kubelet-arg install flag, which agents do not get. Merged into

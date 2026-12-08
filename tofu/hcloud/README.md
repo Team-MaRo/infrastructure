@@ -63,9 +63,10 @@ changes in place. Its `ingress` goes into the labels too: whether the node takes
 own name for every node, the API name for servers, the pool `prod.nodes.d3strukt0r.dev` for ingress
 nodes ([0091](../../docs/adr/0091-names-instead-of-addresses.md)). Until the web names point at
 that pool, an ingress node also needs its public IP in `local.prod_nodes` in `tofu/cloudflare`.
-The `ingress` label must agree with the Kubernetes label Traefik is placed by
-([`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md)); a node leaves the pool
-before its Traefik stops and joins it after Traefik runs.
+Ansible gives the nodes with `ingress=true` the Kubernetes label Traefik is placed by (group
+`prod_ingress`, [`ansible/roles/k3s/README.md`](../../ansible/roles/k3s/README.md)), so both
+follow this one label; a node leaves the pool before its Traefik stops and joins it after Traefik
+runs.
 
 **Reverse DNS** ([`rdns.tf`](rdns.tf)): each server's IPv4 and IPv6 address points back at its node
 name, `<node>.nodes.d3strukt0r.dev`, which `tofu/cluster-dns` points forward at the same

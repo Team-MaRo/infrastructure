@@ -129,7 +129,9 @@ time and adding a node needs no edit here. It selects by the same `cluster=prod`
 firewall attaches by, and puts the results in the **`prod` group** rather than the plugin's default
 `hcloud` - the group name should say what the hosts are, not where they are hosted. Workers
 carry the extra label `role=agent` and land in **`prod_agents`** too (a constructed group in
-`inventories/hcloud.yml`); its group_vars make the k3s role install an agent.
+`inventories/hcloud.yml`); its group_vars make the k3s role install an agent. Nodes with the
+label `ingress=true` land in **`prod_ingress`**, whose group_vars give them the Kubernetes label
+Traefik is placed by - the same Hetzner label `tofu/cluster-dns` builds the pool from.
 
 **The prod inventory connects by name.** `ansible_host` is the node's name
 `<node>.nodes.d3strukt0r.dev` (`compose` in `inventories/hcloud.yml`), which
@@ -290,7 +292,7 @@ Run **from this directory** - `ansible.cfg` is only read from the current direct
 inventory's token lookup uses a path relative to it.
 
 ```shell
-ansible-inventory --graph        # prod with four hosts (prod_agents: prod-04), home empty
+ansible-inventory --graph        # prod with four hosts (prod_agents: prod-04, prod_ingress: prod-01..03), home empty
 ansible prod -m ansible.builtin.ping
 
 ansible-playbook prod.yml --check --diff
