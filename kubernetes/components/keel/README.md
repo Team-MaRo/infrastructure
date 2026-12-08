@@ -36,7 +36,11 @@ the digest behind one changes.
   `docker.io/d3strukt0r/app:latest`): Keel writes Docker Hub images back as
   `<user>/<repo>:<tag>`, and with the long form in git Argo CD's self-heal would put it back -
   rolling the app out a second time for the same image. Kyverno's `allowed-registries` reads the
-  short form as `index.docker.io`.
+  short form as `index.docker.io`. **An official image goes in as `library/<repo>:<tag>`**
+  (`library/wordpress:7-php8.5-fpm`, not `wordpress:7-php8.5-fpm`): Keel 0.22 always writes it
+  that way (`ShortName()` in its `provider/kubernetes/updates.go`), so the bare name rolled every
+  update out twice until 2026-12-08. Keel leaves init containers alone (they would need
+  `keel.sh/initContainers: "true"`); ours use the same spelling as the main container anyway.
 - **`imagePullPolicy: Always`** on such a workload, or a node keeps running the `:latest` it pulled
   first. With an unchanged digest a pull is only a `HEAD`.
 - **Notifications**: every update goes to the alerts' ntfy topic (OpenBao `secret/ntfy`), titled

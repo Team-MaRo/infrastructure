@@ -41,8 +41,8 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: copy
-          # Without docker.io/: Keel writes the short form back (components/keel).
-          image: phpmyadmin:5-fpm
+          # As library/: the form Keel writes back (components/keel).
+          image: library/phpmyadmin:5-fpm
           imagePullPolicy: Always
           # The code for nginx as well: it serves the CSS, JavaScript and images itself. Without
           # the image's modes: its directories are read-only (555), so cp could not fill them.
@@ -62,7 +62,7 @@ spec:
               mountPath: /html
       containers:
         - name: php-fpm
-          image: phpmyadmin:5-fpm
+          image: library/phpmyadmin:5-fpm
           imagePullPolicy: Always
           # All containers get the stop signal at once, while Traefik still sends requests to the
           # pod for a moment; each keeps serving 10 s more, so the pod leaves the endpoints first.
