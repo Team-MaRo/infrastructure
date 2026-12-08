@@ -72,7 +72,7 @@ kubernetes/
 │       ├── etcd-snapshots.yaml    # syncs the subdirectory below
 │       └── etcd-snapshots/        # prod-only: the S3 settings k3s uploads snapshots with
 ├── charts/                    # charts of our own, rendered from master
-│   ├── cloudflare-only/       # what every proxied route needs: only Cloudflare, a rate limit, the upload scan; a subchart, and files/ for Kustomize
+│   ├── cloudflare-only/       # what every proxied route needs: only Cloudflare, the visitor's address, a rate limit, the upload scan; a subchart, and files/ for Kustomize
 │   └── wordpress/             # every WordPress site; the sites' values are in components/
 ├── shared/                    # Kustomize Components a component lists under components:
 │   ├── external-secret-defaults/  # the openbao store and the refresh interval for every ExternalSecret
@@ -102,8 +102,9 @@ kubernetes/
     │   ├── certificate.yaml       # traefik.d3strukt0r.dev
     │   ├── middleware-oauth2-proxy.yaml  # the Zitadel gate for the dashboard
     │   ├── rules.yaml             # the upload scan's alerts: malware found, many refused
-    │   └── plugins/upload-scan/   # our Traefik plugin: uploads to clamd (Go, with tests);
-    │                              # compare/ checks it against PHP
+    │   └── plugins/               # our Traefik plugins (Go, with tests):
+    │       ├── upload-scan/       # uploads to clamd; compare/ checks it against PHP
+    │       └── cloudflare-client-ip/  # the visitor's address from CF-Connecting-IP
     ├── cert-manager/
     │   ├── values.yaml            # Helm values (chart on a patch range)
     │   ├── kustomization.yaml
@@ -407,7 +408,7 @@ kubernetes/
 | [`coredns`](components/coredns/README.md) | Two replicas of k3s's CoreDNS on two nodes, and a drain that never evicts both |
 | [`clusters/prod/etcd-snapshots`](clusters/prod/etcd-snapshots/README.md) | prod-only: the S3 settings k3s uploads etcd snapshots with; restore |
 | [`charts/wordpress`](charts/wordpress/README.md) | The WordPress chart every site uses: values, design, rolling out a chart change, adding a site |
-| [`charts/cloudflare-only`](charts/cloudflare-only/README.md) | The Middleware every proxied route puts first: only Cloudflare, a rate limit per visitor, the upload scan |
+| [`charts/cloudflare-only`](charts/cloudflare-only/README.md) | The Middleware every proxied route puts first: only Cloudflare, the visitor's address, a rate limit per visitor, the upload scan |
 | [`shared/external-secret-defaults`](shared/external-secret-defaults/README.md) | The Kustomize Component giving every ExternalSecret its store and refresh interval |
 | [`shared/monitoring-sync-options`](shared/monitoring-sync-options/README.md) | The Kustomize Component giving every monitor and rule its Argo CD sync option |
 | [`shared/valkey-acl-sync`](shared/valkey-acl-sync/README.md) | The Kustomize Component with the sidecar scripts that apply both Valkeys' users while they run |
@@ -470,8 +471,9 @@ image's rootless variant.
 - **Resources**: a container that sets none gets Kyverno's defaults; one that needs more sets its
   own, sized by the rule in "Default resources" in
   [`components/kyverno/README.md`](components/kyverno/README.md#default-resources).
-- **The visitor's address** comes from `CF-Connecting-IP`, trusted only from the pod network;
-  which forwarded headers an app may trust - "Client address and forwarded headers" in
+- **The visitor's address** is in `X-Forwarded-For` and `X-Real-Ip` on a proxied name (Traefik
+  takes it from `CF-Connecting-IP`), trusted only from the pod network; which forwarded headers an
+  app may trust - "Client address and forwarded headers" in
   [`components/traefik/README.md`](components/traefik/README.md#client-address-and-forwarded-headers).
 
 ## Runtime

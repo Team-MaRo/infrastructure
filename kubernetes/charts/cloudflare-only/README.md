@@ -2,19 +2,30 @@
 
 ## Purpose
 
-The Traefik Middleware `cloudflare-only` (`files/middleware.yaml`), a `chain` of three:
-`cloudflare-allowlist`, an `ipAllowList` of Cloudflare's IP ranges, `cloudflare-rate-limit`, a
+The Traefik Middleware `cloudflare-only` (`files/middleware.yaml`), a `chain` of four:
+`cloudflare-allowlist`, an `ipAllowList` of Cloudflare's IP ranges, `cloudflare-client-ip`, which
+makes the visitor's address in `CF-Connecting-IP` the request's client address, so
+`X-Forwarded-For` and `X-Real-Ip` name the visitor instead of Cloudflare's edge
+([0090](../../../docs/adr/0090-visitor-address-from-cloudflare.md)), `cloudflare-rate-limit`, a
 rate per visitor (grouped by `CF-Connecting-IP`, the default numbers in the same file; an app
 whose genuine use needs more raises its own, ["Raising the limit for one
 app"](#raising-the-limit-for-one-app)), and `upload-scan`,
 which hands every uploaded file to clamd and refuses what it does not call clean. Every route of a
 name that Cloudflare proxies puts it first, so only Cloudflare reaches those sites - anyone
-talking to a node directly gets 403 from Traefik -, a single visitor cannot flood one, and no app
-gets a file clamd flags - without setting anything up itself
+talking to a node directly gets 403 from Traefik -, every app sees its visitor's address, a single
+visitor cannot flood one, and no app gets a file clamd flags - without setting anything up itself
 ([0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md), also why the rate limit is
 here and not on Traefik's entry point).
 
 ## Design
+
+`cloudflare-client-ip` comes right after the allowlist: only once the connection is proven to be
+Cloudflare's can `CF-Connecting-IP` be believed, and from there every later step - the rate limit,
+the upload scan's limits per address, a forwardAuth such as the Zitadel gate - and the app see the
+visitor (the rate limit groups by the header anyway). A header that is not one plain address
+changes nothing, and the request goes on with Cloudflare's address. The plugin has no settings;
+its code and how Traefik loads it: [`../../components/traefik/README.md`, "Cloudflare client
+IP"](../../components/traefik/README.md#cloudflare-client-ip).
 
 The upload scan's Middleware sits in the same file (Traefik's plugin, its settings:
 [`../../components/traefik/README.md`, "Upload
@@ -75,6 +86,8 @@ A route that names it in a namespace without the copy is switched off by Traefik
 
 - [0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md) Protecting proxied sites that
   are not all ours: one fail-closed Traefik chain (Cloudflare only, rate limit, upload scan)
+- [0090](../../../docs/adr/0090-visitor-address-from-cloudflare.md) The visitor's address for apps
+  behind Cloudflare: our own Traefik plugin in the `cloudflare-only` chain
 
 ## Risks
 

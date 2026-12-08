@@ -9,13 +9,13 @@ resources:
   - middleware-oauth2-proxy.yaml
   - pod-monitor.yaml
   - rules.yaml
-  # Only Cloudflare reaches its proxied routes, and the upload scan's Middleware with its settings
+  # Only Cloudflare reaches its proxied routes, and the plugins' Middlewares with their settings
   # (charts/cloudflare-only).
   - ../../charts/cloudflare-only/files
 
-# The upload-scan plugin's source, mounted into Traefik (helmchartconfig.yaml). A fixed name, as
-# the HelmChartConfig names it; a change takes effect when Traefik restarts, which the source's
-# hash there (upload-scan/source, checked by go test) does (README "Upload scan").
+# Each plugin's source, mounted into Traefik (helmchartconfig.yaml). A fixed name, as the
+# HelmChartConfig names it; a change takes effect when Traefik restarts, which the source's hash
+# there (<plugin>/source, checked by go test) does (README "Upload scan", "Cloudflare client IP").
 configMapGenerator:
   - name: traefik-upload-scan
     namespace: kube-system
@@ -37,6 +37,14 @@ configMapGenerator:
       - plugins/upload-scan/queue.go
       - plugins/upload-scan/refuse.go
       - plugins/upload-scan/respond.go
+    options:
+      disableNameSuffixHash: true
+  - name: traefik-cloudflare-client-ip
+    namespace: kube-system
+    files:
+      - plugins/cloudflare-client-ip/go.mod
+      - .traefik.yml=plugins/cloudflare-client-ip/.traefik.yml
+      - plugins/cloudflare-client-ip/client_ip.go
     options:
       disableNameSuffixHash: true
 

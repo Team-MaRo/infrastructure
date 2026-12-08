@@ -35,9 +35,9 @@ component or role); update it in the same change.** The index is at the end of t
 
 ## Commands
 
-Once per clone, turn on the repo's git hooks (`.githooks/`: the pre-commit hook tests Traefik's
-upload-scan plugin when a commit touches it; GitHub Actions runs the same tests on every push,
-`.github/workflows/upload-scan.yml`). The same hook refuses a broken relative link in a
+Once per clone, turn on the repo's git hooks (`.githooks/`: the pre-commit hook tests our Traefik
+plugins when a commit touches them; GitHub Actions runs the same tests on every push,
+`.github/workflows/traefik-plugins.yml`). The same hook refuses a broken relative link in a
 staged Markdown file (`.githooks/check-markdown-links`, `--all` checks every file; the workflow
 `.github/workflows/markdown-links.yml` runs it with `--all` on every push). It replaces
 `.git/hooks` - Git LFS's hooks there stop running, harmless while the repo has no LFS files:

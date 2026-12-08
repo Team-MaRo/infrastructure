@@ -72,8 +72,9 @@ Flows that cross several components; each step's details are in the component li
 1. DNS at Cloudflare answers with Cloudflare's proxy; Cloudflare connects to one of the ingress
    nodes, whose addresses are all in DNS ([0042](adr/0042-ingress-on-host-network.md)).
 2. Traefik receives it on the node's host network and runs the namespace's `cloudflare-only`
-   chain: only Cloudflare's addresses pass, each visitor is rate-limited, and an upload is
-   scanned by clamd before the app sees it - refused if the scan cannot run
+   chain: only Cloudflare's addresses pass, the visitor's address replaces Cloudflare's
+   ([0090](adr/0090-visitor-address-from-cloudflare.md)), each visitor is rate-limited, and an
+   upload is scanned by clamd before the app sees it - refused if the scan cannot run
    ([0015](adr/0015-cloudflare-only-and-upload-scan.md),
    [`kubernetes/charts/cloudflare-only/README.md`](../kubernetes/charts/cloudflare-only/README.md)).
 3. The app answers from its pod on any node ([0010](adr/0010-no-pod-co-location.md)); its data
@@ -193,6 +194,7 @@ Known open bugs of the tools in use are listed in their component READMEs.
 | `cloudflare-only` | The middleware chain in front of every proxied route ([0015](adr/0015-cloudflare-only-and-upload-scan.md)) |
 | DNS-only route | A route not proxied by Cloudflare, labelled `d3strukt0r.dev/dns-only` |
 | Upload scan | The Traefik plugin that sends every uploaded file to clamd |
+| `cloudflare-client-ip` | The Traefik plugin that makes the visitor's address the request's client address ([0090](adr/0090-visitor-address-from-cloudflare.md)) |
 | `stateful-core` | The priority class of the data everything depends on ([0041](adr/0041-priority-class-stateful-core.md)) |
 | Real memory | Working set minus active file cache: what a container cannot give back ([0011](adr/0011-memory-sizing.md)) |
 | Break-glass | A local login that works when Single Sign-On does not ([0061](adr/0061-two-kubeconfigs-break-glass.md)) |

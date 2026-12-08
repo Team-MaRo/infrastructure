@@ -6,8 +6,9 @@ Traffic enters through Traefik, which k3s ships. Traefik is k3s's own - k3s inst
 upgrades it from its bundled chart - and is configured only through the `HelmChartConfig` in
 `kubernetes/components/traefik/` (`helmchartconfig.yaml`, Application `traefik`), next to the
 dashboard's certificate (`certificate.yaml`), its Zitadel gate
-(`middleware-oauth2-proxy.yaml`), the upload scan (`plugins/upload-scan/`, its Middleware in
-`charts/cloudflare-only`, "Upload scan") and
+(`middleware-oauth2-proxy.yaml`), our two plugins - the upload scan (`plugins/upload-scan/`,
+"Upload scan") and the visitor's address (`plugins/cloudflare-client-ip/`, "Cloudflare client
+IP"), their Middlewares in `charts/cloudflare-only` - and
 the PodMonitor for its metrics (`pod-monitor.yaml`). It
 runs as a **DaemonSet on every ingress node's host network** and listens on the node's ports 80
 and 443 itself, IPv4 and IPv6. `prod.d3strukt0r.dev` has an A and an AAAA record per ingress
@@ -25,9 +26,9 @@ ForwardAuth -, the `/..;x/` path bypass, the Compress middleware's memory exhaus
 did not ship yet; it went once k3s's own tag had caught up. Such an override would hold back
 every later k3s upgrade until removed ("Checking the image override" under "Runbooks"). Every
 Traefik version change also moves the Yaegi pin of the plugin tests to
-the version in that Traefik's `go.mod` (`.githooks/test-upload-scan`,
-`.github/workflows/upload-scan.yml`, `compare/run.sh`; "Testing the upload scan" under
-"Runbooks").
+the version in that Traefik's `go.mod` (`.github/workflows/traefik-plugins.yml`, which
+`.githooks/test-traefik-plugins` reads it from) and the Traefik tag in
+`plugins/upload-scan/compare/run.sh` ("Testing the plugins" under "Runbooks").
 
 ### Why the host network
 
@@ -54,7 +55,8 @@ Traefik runs on the host network
 - **The access log records only failed and slow requests** (`accessLog` in
   `helmchartconfig.yaml`, user decision 2026-10-06; the thresholds are its `filters`), as JSON
   on stdout, so Alloy ships it to Loki. Headers are dropped except `CF-Connecting-IP` (the
-  visitor; the client address Traefik sees is Cloudflare's) and `User-Agent`; query strings are
+  visitor; the log's `ClientHost` is the connecting Cloudflare server, taken before
+  `cloudflare-client-ip` runs) and `User-Agent`; query strings are
   dropped from the path. Search it in Grafana's Explore:
   `{namespace="kube-system", container="traefik"} | json | DownstreamStatus >= 500`. Traefik's
   own log (start, configuration, backend and TLS errors) is JSON as well (`log.format`), in the
@@ -86,10 +88,11 @@ Traefik runs on the host network
   app"](../../charts/cloudflare-only/README.md#raising-the-limit-for-one-app)). The limit came after
   the burst under "Memory" above. Both are per route, not on the entry point
   ([0015](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md)).
-  Behind the chain, `CF-Connecting-IP` can only come from Cloudflare, which the rate limit, the
-  sites' nginx and the xmlrpc allowlist rely on. A route that names the middleware without its
-  namespace's copy existing is switched off (404) - it fails closed. The chain's
-  last step is the upload scan ("Upload scan" below).
+  Behind the allowlist, `CF-Connecting-IP` can only come from Cloudflare, which the chain's next
+  step relies on - it makes that address the request's client address ("Cloudflare client IP"
+  below) - and so do the rate limit, the sites' nginx and the xmlrpc allowlist. A route that names
+  the middleware without its namespace's copy existing is switched off (404) - it fails closed.
+  The chain's last step is the upload scan ("Upload scan" below).
 - **Every request is traced** (`tracing.otlp` in `helmchartconfig.yaml`, the default sample rate
   1.0): Traefik sends a span per request over OTLP gRPC to the Alloy on its node
   (`alloy.kube-system.svc:4317`, resolved through `ClusterFirstWithHostNet`), which forwards it
@@ -108,8 +111,8 @@ Traefik runs on the host network
   `ClusterIP` has none, and Argo CD counts an Ingress without an address as Progressing - the
   first Ingresses (Zitadel's) blocked their sync that way.
 - **Plugins only in local mode**: the source in a volume, not downloaded at start - a failed
-  download would break every route that uses its middleware. The one on 2026-12-01 is our upload
-  scan ("Upload scan").
+  download would break every route that uses its middleware. On 2026-12-08 they are our own two:
+  the upload scan ("Upload scan") and `cloudflare-client-ip` ("Cloudflare client IP").
 - **With a Hetzner Load Balancer** ([0042](../../../docs/adr/0042-ingress-on-host-network.md),
   not decided), TLS stays at Traefik, and Traefik trusts PROXY protocol from the balancer in
   `proxyProtocol.trustedIPs` on the entry points, so `cloudflare-only` keeps working unchanged.
@@ -120,8 +123,10 @@ Which header may name a visitor, and who may set it:
 
 - **Traefik sets `X-Forwarded-*` and `X-Real-Ip` itself** and deletes what a client sent in
   them: `forwardedHeaders.trustedIPs` is empty on every entry point (the chart's default), so no
-  sender is trusted. `X-Forwarded-For` therefore holds the connecting address - Cloudflare's edge
-  on a proxied name. Every header whose name holds anything but letters, digits and dashes is
+  sender is trusted. `X-Forwarded-For` and `X-Real-Ip` name the request's client address: on a
+  proxied name the visitor, which `cloudflare-client-ip` in the `cloudflare-only` chain takes
+  from `CF-Connecting-IP` ("Cloudflare client IP"); on a DNS-only name the connecting client.
+  Every header whose name holds anything but letters, digits and dashes is
   deleted too (`aliasHeadersStrategy: delete`, "How it is set up"), so `X_Forwarded_For` or
   `True_Client_IP` cannot stand in for the real names.
 - **The other client-IP headers are deleted on both entry points**: `Forwarded`,
@@ -152,7 +157,9 @@ Which header may name a visitor, and who may set it:
   [`../matomo/README.md`](../matomo/README.md).
 - **`forwardedHeaders.trustedIPs` stays empty, not Cloudflare's ranges** (decided 2026-12-08):
   trusting Cloudflare would keep the `X-Forwarded-*` a request arrives with, `X-Forwarded-Host`
-  among them, which a client can send through Cloudflare and Cloudflare passes on.
+  among them, which a client can send through Cloudflare and Cloudflare passes on. The visitor's
+  address comes from the plugin instead
+  ([0090](../../../docs/adr/0090-visitor-address-from-cloudflare.md)).
 
 An app behind Traefik follows Symfony's guide to proxies
 (<https://symfony.com/doc/8.0/deployment/proxies.html>), the same in any framework:
@@ -161,9 +168,34 @@ An app behind Traefik follows Symfony's guide to proxies
   nginx configs - not `REMOTE_ADDR`: without network policies any pod can reach the app's pod;
 - `trusted_headers`: `x-forwarded-for`, `x-forwarded-proto`, `x-forwarded-port` - never
   `forwarded` as well (two sources of the same fact), never `x-forwarded-host`;
-- `framework.trusted_hosts` pinned to the app's own names;
-- the visitor's address from `CF-Connecting-IP`, as the request's client IP is Cloudflare's edge
-  (`X-Forwarded-For` holds Cloudflare's address, not the visitor's).
+- `framework.trusted_hosts` pinned to the app's own names.
+
+The request's client IP is then the visitor's on a proxied name, without the app reading
+`CF-Connecting-IP` itself.
+
+### Cloudflare client IP
+
+Our own plugin, `plugins/cloudflare-client-ip` (Go, standard library only, with tests;
+`client_ip.go`), second in the `cloudflare-only` chain, right after the allowlist
+([0090](../../../docs/adr/0090-visitor-address-from-cloudflare.md)). When `CF-Connecting-IP` is
+one header field holding one address (no list, no zone; an IPv4 address written as IPv6 becomes
+IPv4), it sets `X-Real-Ip` to it, makes it the request's client address (`RemoteAddr`, the port
+kept) and deletes `X-Forwarded-For`; Traefik's proxy then writes the visitor alone into
+`X-Forwarded-For`. Setting `X-Forwarded-For` in a middleware is not enough: the proxy appends the
+connection's address after it. Any other header value changes nothing - the request goes on with
+Cloudflare's address. Every later step sees the visitor: the rate limit (which groups by the
+header anyway), the upload scan's limits per address, a forwardAuth such as the Zitadel gate
+(its `X-Forwarded-For`), and the app. It has no settings (`cloudflare-client-ip: {}` in the
+Middleware).
+
+- **Loaded as the upload scan is** ("Upload scan" below): `kustomization.yaml` puts its source
+  into the ConfigMap `traefik-cloudflare-client-ip`, `helmchartconfig.yaml` mounts it and declares
+  it under `experimental.localPlugins`, and the pod annotation `cloudflare-client-ip/source` is a
+  hash of its source, so a change rolls Traefik. `go test` in `plugins/cloudflare-client-ip`
+  fails until the hash matches and prints the right one.
+- **What stays Cloudflare's**: the access log's `ClientHost` and the traces' `client.address`,
+  which Traefik takes when the request arrives, before any route's middleware; the log keeps
+  `CF-Connecting-IP` beside it.
 
 ### Upload scan
 
@@ -442,6 +474,8 @@ scan's memory is sized by the first one Traefik builds.
   Coraza with the Core Rule Set, report-only first (proposed)
 - [0077](../../../docs/adr/0077-mail-ports-via-traefik.md) Mail traffic with the client's real
   address: Traefik TCP entry points with PROXY protocol
+- [0090](../../../docs/adr/0090-visitor-address-from-cloudflare.md) The visitor's address for apps
+  behind Cloudflare: our own Traefik plugin in the `cloudflare-only` chain
 
 **HTTP is redirected to HTTPS in Traefik, not in Cloudflare** (decided 2026-10-07, not built on
 2026-11-30). On 2026-11-30 Cloudflare's zone setting `always_use_https` redirects in most zones;
@@ -521,18 +555,8 @@ fetch('/', { method: 'POST', body: form, headers: { Accept: 'application/json' }
   .then(async r => console.log(r.status, await r.text()));
 ```
 
-Tests of the plugin itself, in `plugins/upload-scan` (a fake clamd; EICAR built at run time,
-never kept in a file) - compiled Go, and under Yaegi in the version the running Traefik ships
-(pinned in [`.githooks/test-upload-scan`](../../../.githooks/test-upload-scan) and
-[`.github/workflows/upload-scan.yml`](../../../.github/workflows/upload-scan.yml), next to the
-Traefik tag in `compare/run.sh`; which Traefik they follow is in [The image](#the-image)), since
-that is what runs it in the cluster (Yaegi 0.16 dropped a value from a double assignment that
-compiled Go kept, 2026-11-06):
-
-```shell
-go test ./...
-go run github.com/traefik/yaegi/cmd/yaegi@<version> test .
-```
+The plugin's own tests (a fake clamd; EICAR built at run time, never kept in a file) are in
+"Testing the plugins" below.
 
 Checked against PHP itself (2026-11-06, again 2026-11-16 with Traefik 3.7.18 and Yaegi 0.16.3,
 same result): Traefik 3.7.15 with the plugin in front of PHP 8.3, by the method in
@@ -544,15 +568,33 @@ both are unit tests now. The only bodies not scanned are the small form and JSON
 `Content-Disposition` skipped on purpose, which PHP does not store as files. Repeat it after
 every change to how the plugin cuts multipart bodies: `plugins/upload-scan/compare/run.sh`.
 
-The repo's pre-commit hook (`.githooks/test-upload-scan`) runs both on the staged versions whenever a
-commit touches the plugin, `helmchartconfig.yaml`, `kustomization.yaml` or the Middleware's file
-in `charts/cloudflare-only` (a test hands its settings to the plugin), so neither the source
-hash, a half-staged plugin nor a setting the plugin refuses goes in unnoticed; a clone turns it
-on once with `git config core.hooksPath .githooks` (`AGENTS.md`). GitHub runs the same two on
-every push and pull request touching those files (`.github/workflows/upload-scan.yml`, the tests
-under `-race`), also for a clone without the hook; its actions follow their major version (`@v7`).
-Making the job a required check of `master`'s branch protection is a
-setting on GitHub, not in the repo.
+### Testing the plugins
+
+Each plugin's tests, in its directory under `plugins/` - compiled Go, and under Yaegi in the
+version the running Traefik ships (pinned in
+[`.github/workflows/traefik-plugins.yml`](../../../.github/workflows/traefik-plugins.yml), next to
+the Traefik tag in `plugins/upload-scan/compare/run.sh`; which Traefik they follow is in [The
+image](#the-image)), since that is what runs them in the cluster (Yaegi 0.16 dropped a value from
+a double assignment that compiled Go kept, 2026-11-06, and lost a struct a test's closure assigned
+to a captured variable, 2026-12-08):
+
+```shell
+go test ./...
+go run github.com/traefik/yaegi/cmd/yaegi@<version> test .
+```
+
+The repo's pre-commit hook
+([`.githooks/test-traefik-plugins`](../../../.githooks/test-traefik-plugins)) runs both for every
+plugin on the staged versions whenever a commit touches a plugin, `helmchartconfig.yaml`,
+`kustomization.yaml` or the Middlewares' file in `charts/cloudflare-only` (a test hands each
+plugin its settings), so neither a source hash, a half-staged plugin nor a setting a plugin
+refuses goes in unnoticed; it reads the Yaegi version from the workflow. A clone turns it on once
+with `git config core.hooksPath .githooks` (`AGENTS.md`). GitHub runs the same two, one job per
+plugin, on every push and pull request touching those files
+(`.github/workflows/traefik-plugins.yml`, the tests under `-race`), also for a clone without the
+hook; its actions follow their major version (`@v7`). A new plugin joins the workflow's
+`matrix.plugin`; the hook finds it by itself. Making the jobs a required check of `master`'s
+branch protection is a setting on GitHub, not in the repo.
 
 ### Switching back to report mode
 
