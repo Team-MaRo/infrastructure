@@ -85,6 +85,36 @@ What the scanner has chosen is still visible, read-only, through the `ssl_modes`
 tofu output ssl_modes
 ```
 
+**The scanner moves a zone to strict only when every proxied name in it shows a valid origin
+certificate** (found 2026-12-08; Cloudflare shows no scan result, neither in the dashboard nor
+the API). One name answered with Traefik's self-signed certificate, or proxied to a host that
+cannot hold a certificate for it, keeps the whole zone on `full`. So:
+
+- every proxied name on the cluster is either served by an Ingress with its certificate, or
+  covered by Traefik's default certificate (`kubernetes/components/traefik`, "Default
+  certificate") - add a new proxied name nothing serves to that list;
+- a proxied name to an outside host only where that host serves a certificate for the name
+  (Workers need none). `wundexpertinplus.d3strukt0r.dev` (GitHub Pages) was deleted on
+  2026-12-08 for that reason;
+- **no wildcards** (the admin, 2026-12-08): every proxied name is its own record. Cloudflare
+  would take a proxied wildcard, and a wildcard certificate would satisfy it; but a catch-all
+  name is one more name with nothing behind it. The wildcards of `d3st.dev`, `d3st.org`,
+  `d3strukt0r.me` and `manuele-vaccari.ch` (Traefik's 404) and `robines.space` (522: it led to
+  the Worker's `100::`, which serves only the apex and `www`) were deleted that day;
+  `www.manuele-robine.wedding`, which came through its zone's wildcard, got its own record;
+- after adding a proxied name, check every zone - read-only, both accounts, each proxied name
+  against the address its records lead to:
+
+  ```sh
+  scripts/origin-certs.sh
+  ```
+
+  It prints `ok` or `FAIL` per name and exits non-zero on a failure; a wildcard is checked with
+  a random label.
+
+`rubyn.li` and `sponte.me` have no proxied names, so they stay on `full` for good - harmless,
+nothing goes through the proxy there.
+
 ### Where the records are
 
 A record set that repeats across zones with the same shape is **one `for_each` resource over a
@@ -98,7 +128,7 @@ a comment) are the map's attributes. Everything else is written out per zone in
 | `records_mailomat.tf` | `mailomat_personal`, `mailomat_arepazo` | SPF, DKIM (`mom1`) and MX on `mailomat.<domain>` | `arepazo.ch`, `d3strukt0r.dev`, `robines.space`, `wundexpertinplus.com` |
 | `records_addy.tf` | `addy` | addy's two MX, SPF, two DKIM CNAMEs and verification TXT | `d3st.dev`, `d3st.org`, `d3strukt0r.dev`, `robines.space`, `rubyn.li` |
 | `records_no_mail.tf` | `no_mail` | null MX, SPF `-all`, DMARC `p=reject` | `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
-| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to `prod.d3strukt0r.dev`, plus the wildcard (CNAME to the apex) or `www` | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
+| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to `prod.d3strukt0r.dev`, and `www` the same where something serves it | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
 
 Instances are keyed `"<domain> <record>"` (`cloudflare_dns_record.addy["rubyn.li mx2"]`). A
 set split by account (CAA, mailomat) has one resource per provider and picks its domains by
@@ -167,12 +197,12 @@ Things that will bite:
 Every web name points at the prod cluster; the old DigitalOcean server (`prod-old`) and its
 records are gone (2026-10-04).
 
-- **A service gets its own record**, a CNAME to `prod.d3strukt0r.dev`. `d3strukt0r.dev` has no
-  wildcard, so a name without a record does not resolve.
-- **The apexes of `d3st.dev`, `d3st.org`, `d3strukt0r.me` and `manuele-vaccari.ch`** (and their
-  wildcards, which CNAME to the apex) point at the cluster too. The first three redirect to
-  `d3strukt0r.dev` (`kubernetes/components/domain-redirects`); the rest is served by nothing yet:
-  Traefik answers 404 until an Ingress claims a name, which then needs no DNS change.
+- **A service gets its own record**, a CNAME to `prod.d3strukt0r.dev`. No zone has a wildcard
+  (since 2026-12-08, "Design"), so a name without a record does not resolve.
+- **The apexes of `d3st.dev`, `d3st.org`, `d3strukt0r.me` and `manuele-vaccari.ch`** point at
+  the cluster too. The first three redirect to `d3strukt0r.dev`
+  (`kubernetes/components/domain-redirects`); `manuele-vaccari.ch` is served by nothing yet -
+  Traefik answers 404, with its default certificate, until an Ingress claims it.
 - **A zone in the arepazo account cannot CNAME there**: Cloudflare refuses a proxied CNAME to
   a proxied name in another account (error 1014). `arepazo.ch` therefore has its own A and
   AAAA record per node from the same `local.prod_nodes` - a node change updates it too.
@@ -224,23 +254,21 @@ DNS-only CNAME to `direct.prod.d3strukt0r.dev` instead):
 | `goldilocks.d3strukt0r.dev` | Goldilocks (VPA's recommended requests) | oauth2-proxy | on |
 | `traefik.d3strukt0r.dev` | Traefik's dashboard (IngressRoute) | oauth2-proxy | on |
 | `oauth2-proxy.d3strukt0r.dev` | oauth2-proxy's own callback | - | on |
-| `prod.d3strukt0r.dev` | the nodes themselves; no route, Traefik answers 404 | - | on |
+| `prod.d3strukt0r.dev` | the nodes themselves; no route, Traefik answers 404 with its default certificate | - | on |
 | `direct.prod.d3strukt0r.dev` | the nodes themselves, **DNS-only** (A/AAAA per node): the entry point for what cannot go through the proxy; publishes the nodes' addresses, so every proxied route admits only Cloudflare (`kubernetes/charts/cloudflare-only`) | - | - |
 | `registry.d3strukt0r.dev` | zot, the container registry - **DNS-only**, CNAME to `direct.prod.d3strukt0r.dev`: a push sends each layer in one request, larger than the proxy takes ("Context") | zot's own | - |
 | `d3st.dev`, `d3st.org` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | on |
 | `d3strukt0r.me` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | **off** |
 | `wundexpertinplus.ch`, `www.wundexpertinplus.ch`, `wundexpertin-bl.ch`, `www.wundexpertin-bl.ch` | domain-redirects: 302 to `https://www.wundexpertinplus.com`, path kept | - | on |
-| wildcards of `d3st.dev`, `d3st.org` | nothing yet, Traefik answers 404 | - | on |
-| `manuele-vaccari.ch`, wildcard of `d3strukt0r.me` and `manuele-vaccari.ch` | nothing yet, Traefik answers 404 | - | **off** |
+| `manuele-vaccari.ch` | nothing yet, Traefik answers 404 with its default certificate | - | **off** |
 
 **Not on the cluster** (proxied, never reach Traefik):
 
 | Name | Serves | HTTPS |
 |---|---|---|
 | `d3strukt0r.dev`, `www.d3strukt0r.dev` | Cloudflare Worker (`100::`) | on |
-| `robines.space`, `www.robines.space` (+ wildcard) | Cloudflare Worker (`100::`) - the live portfolio | on |
+| `robines.space`, `www.robines.space` | Cloudflare Worker (`100::`) - the live portfolio | on |
 | `wundexpertinplus.com`, `www.wundexpertinplus.com` | Cloudflare Worker (`100::`) | on |
-| `wundexpertinplus.d3strukt0r.dev` | GitHub Pages (`team-maro.github.io`) | on |
 
 `rubyn.li` and `sponte.me` have no web records (mail only). Checked against the live cluster
 with:
@@ -324,8 +352,8 @@ set's file ("Where the records are"); no resource block is written:
 - **addy**: an entry in `local.addy_domains` with `verify` = the `aa-verify=` token addy shows,
   `comments = true`; its DMARC record goes into the zone's own file.
 - **no mail**: the domain in `local.no_mail_domains`.
-- **apex on the cluster**: an entry in `local.cluster_apexes` with `alias = "wildcard"` or
-  `"www"`, and a row in "Names and what serves them".
+- **apex on the cluster**: an entry in `local.cluster_apexes` with `www = true` where something
+  serves `www.` too, and a row in "Names and what serves them".
 
 The plan then shows only the new records being added. A record that already exists in Cloudflare
 is adopted with an `import` block in `imports.tf` whose `to` is the new instance

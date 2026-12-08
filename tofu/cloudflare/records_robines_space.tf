@@ -13,17 +13,6 @@ resource "cloudflare_dns_record" "robines_space_cname_old" {
   zone_id = local.zone_ids["robines.space"]
 }
 
-resource "cloudflare_dns_record" "robines_space_cname_wildcard" {
-  provider = cloudflare.personal
-
-  content = "robines.space"
-  name    = "*.robines.space"
-  proxied = true
-  ttl     = 1
-  type    = "CNAME"
-  zone_id = local.zone_ids["robines.space"]
-}
-
 resource "cloudflare_dns_record" "robines_space_txt_dmarc" {
   provider = cloudflare.personal
 

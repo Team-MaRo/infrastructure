@@ -293,17 +293,6 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_old" {
   zone_id = local.zone_ids["d3strukt0r.dev"]
 }
 
-resource "cloudflare_dns_record" "d3strukt0r_dev_cname_wundexpertinplus" {
-  provider = cloudflare.personal
-
-  content = "team-maro.github.io"
-  name    = "wundexpertinplus.d3strukt0r.dev"
-  proxied = true
-  ttl     = 1
-  type    = "CNAME"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
 resource "cloudflare_dns_record" "d3strukt0r_dev_txt_atproto" {
   provider = cloudflare.personal
 

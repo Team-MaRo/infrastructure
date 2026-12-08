@@ -314,3 +314,10 @@ moved {
   from = cloudflare_dns_record.manuele_robine_wedding_cname_wildcard
   to   = cloudflare_dns_record.cluster_apex["manuele-robine.wedding wildcard"]
 }
+
+# The wedding's www. came through its wildcard until 2026-12-08, when the wildcards went
+# (records_cluster_apex.tf); the record became www itself, renamed in place.
+moved {
+  from = cloudflare_dns_record.cluster_apex["manuele-robine.wedding wildcard"]
+  to   = cloudflare_dns_record.cluster_apex["manuele-robine.wedding www"]
+}
