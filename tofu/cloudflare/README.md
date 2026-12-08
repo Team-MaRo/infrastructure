@@ -85,10 +85,12 @@ What the scanner has chosen is still visible, read-only, through the `ssl_modes`
 tofu output ssl_modes
 ```
 
-**The scanner moves a zone to strict only when every proxied name in it shows a valid origin
-certificate** (found 2026-12-08; Cloudflare shows no scan result, neither in the dashboard nor
-the API). One name answered with Traefik's self-signed certificate, or proxied to a host that
-cannot hold a certificate for it, keeps the whole zone on `full`. So:
+**Suspected (2026-12-08, not yet confirmed): the scanner moves a zone to strict only when every
+proxied name in it shows a valid origin certificate.** Cloudflare shows no scan result, neither
+in the dashboard nor the API, so the cause cannot be read; every zone stuck on `full` or
+`flexible` had at least one such name (Traefik's self-signed certificate, or a host that cannot
+hold a certificate for it), but `arepazo.ch` stays on `full` with only valid ones. The scans of
+late December and early January show whether fixing the names was enough. Either way, so:
 
 - every proxied name on the cluster is either served by an Ingress with its certificate, or
   covered by Traefik's default certificate (`kubernetes/components/traefik`, "Default
