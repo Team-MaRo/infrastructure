@@ -22,9 +22,13 @@ groups:
 # with; it is not how Ansible connects.
 network: prod
 
-# ansible_host stays the public IPv4 - the connect_with default. The private network is
-# internal to Hetzner, so a laptop cannot route to 10.0.0.0/24; SSH goes over the public
-# address on port 22, which the firewall opens.
+# Ansible connects by the node's name, which tofu/cluster-dns points at its public addresses
+# (docs/adr/0091), not by an address. The private network is internal to Hetzner, so a laptop
+# cannot route to 10.0.0.0/24; SSH goes over the public address on port 22, which the firewall
+# opens. The zone is written out: compose runs before group_vars are read, so cluster_dns_zone
+# (group_vars/prod.yml) is not available here.
+compose:
+  ansible_host: inventory_hostname ~ '.nodes.d3strukt0r.dev'
 
 # Reuses the token already in tofu/hcloud/terraform.tfvars rather than keeping a second copy
 # or reintroducing an environment variable. The relative path is safe because ansible.cfg
