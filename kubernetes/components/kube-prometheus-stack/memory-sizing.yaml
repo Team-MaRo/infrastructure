@@ -48,16 +48,21 @@ spec:
               * on (namespace, pod) group_left (workload, workload_type)
                 max by (namespace, pod, workload, workload_type) (namespace_workload_pod:kube_pod_owner:relabel)
             )
-        # Init containers too: a sidecar (restartPolicy Always, e.g. CloudNativePG's barman
-        # plugin) runs beside the app, but kube-state-metrics reports it as an init container.
-        # Ordinary init containers have finished and have no memory figures, so the dashboard
-        # leaves them out.
+        # Sidecars too: one (restartPolicy Always, e.g. CloudNativePG's barman plugin) runs beside
+        # the app, but kube-state-metrics reports it as an init container. Ordinary init
+        # containers are left out: a long one (wp-cli downloading plugins) is sampled often enough
+        # to show up, but the scheduler counts the pod at its main containers' sum, and such a
+        # step is sized from its last run without a kill (kyverno README, "Default resources").
         - record: workload_container:memory_request:max_bytes
           expr: >-
             max by (namespace, workload, workload_type, container) (
               (
                 kube_pod_container_resource_requests{resource="memory"}
-                or kube_pod_init_container_resource_requests{resource="memory"}
+                or (
+                  kube_pod_init_container_resource_requests{resource="memory"}
+                  * on (namespace, pod, container) group_left ()
+                    max by (namespace, pod, container) (kube_pod_init_container_info{restart_policy="Always"})
+                )
               )
               * on (namespace, pod) group_left (workload, workload_type)
                 max by (namespace, pod, workload, workload_type) (namespace_workload_pod:kube_pod_owner:relabel)
@@ -67,7 +72,11 @@ spec:
             max by (namespace, workload, workload_type, container) (
               (
                 kube_pod_container_resource_limits{resource="memory"}
-                or kube_pod_init_container_resource_limits{resource="memory"}
+                or (
+                  kube_pod_init_container_resource_limits{resource="memory"}
+                  * on (namespace, pod, container) group_left ()
+                    max by (namespace, pod, container) (kube_pod_init_container_info{restart_policy="Always"})
+                )
               )
               * on (namespace, pod) group_left (workload, workload_type)
                 max by (namespace, pod, workload, workload_type) (namespace_workload_pod:kube_pod_owner:relabel)
