@@ -15,7 +15,7 @@ metadata:
   annotations:
     # cert-manager creates the Certificate from spec.tls (components/cert-manager).
     cert-manager.io/cluster-issuer: letsencrypt
-    traefik.ingress.kubernetes.io/router.middlewares: zot_rate-limit@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: zot_rate-limit@kubernetescrd,zot_drop-cf-connecting-ip@kubernetescrd
 spec:
   tls:
     - hosts:

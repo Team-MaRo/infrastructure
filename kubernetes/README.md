@@ -343,6 +343,7 @@ kubernetes/
     │   ├── external-secrets.yaml  # config.json as a template, the S3 key, its user in valkey-state
     │   ├── ingress.yaml           # registry.d3strukt0r.dev, DNS-only, /v2 and /zot only
     │   ├── middleware-rate-limit.yaml  # its own limit per connection address
+    │   ├── middleware-drop-cf-connecting-ip.yaml  # deletes the client's own CF-Connecting-IP
     │   ├── service-monitor.yaml
     │   └── rules.yaml             # alert: down
     └── spegel/
@@ -469,6 +470,9 @@ image's rootless variant.
 - **Resources**: a container that sets none gets Kyverno's defaults; one that needs more sets its
   own, sized by the rule in "Default resources" in
   [`components/kyverno/README.md`](components/kyverno/README.md#default-resources).
+- **The visitor's address** comes from `CF-Connecting-IP`, trusted only from the pod network;
+  which forwarded headers an app may trust - "Client address and forwarded headers" in
+  [`components/traefik/README.md`](components/traefik/README.md#client-address-and-forwarded-headers).
 
 ## Runtime
 

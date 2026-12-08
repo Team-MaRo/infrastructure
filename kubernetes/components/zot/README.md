@@ -43,8 +43,12 @@ Zitadel ("Sign in with Single Sign-On", role `infra-admin`).
   each layer in one request - the official PHP image's base layer is 118 MB. So the Ingress (`ingress.yaml`) has no `cloudflare-only`, carries the label
   `d3strukt0r.dev/dns-only: "true"` for Kyverno's guard, and a rate limit of its own
   (`middleware-rate-limit.yaml`, per connection address, generous because a pull asks for every
-  layer in parallel). The whole host is routed - the registry API, zot's
-  login and the UI - so `/metrics` needs a login as well: Prometheus logs in as `metrics`.
+  layer in parallel). After it, `middleware-drop-cf-connecting-ip.yaml` deletes
+  `CF-Connecting-IP`, which only a client can send on a DNS-only name
+  ([`../traefik/README.md`, "Client address and forwarded
+  headers"](../traefik/README.md#client-address-and-forwarded-headers)). The whole host is
+  routed - the registry API, zot's login and the UI - so `/metrics` needs a login as well:
+  Prometheus logs in as `metrics`.
 - **The UI and its sessions**: `extensions.ui` and `search`; a browser login is a session cookie
   whose session lives in valkey-state (`sessionDriver` redis, keys `zotsession:*`, 2 hours), so
   a restart of zot logs nobody out. A fixed cookie key (`sessionKeysFile`) does not do that: the

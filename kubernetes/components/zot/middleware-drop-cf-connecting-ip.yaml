@@ -1,0 +1,13 @@
+---
+# Cloudflare never reaches the registry (DNS-only), so a CF-Connecting-IP here is always the
+# client's own claim. Deleted, since it names the visitor to anything behind Traefik that trusts
+# it from the pod network (components/traefik README "Client address and forwarded headers"). An
+# empty value deletes the header.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: drop-cf-connecting-ip
+spec:
+  headers:
+    customRequestHeaders:
+      CF-Connecting-IP: ""
