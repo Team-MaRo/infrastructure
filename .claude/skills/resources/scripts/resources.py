@@ -17,7 +17,8 @@ PROM = "/api/v1/namespaces/monitoring/services/http:kube-prometheus-stack-promet
 MIB = 1024 * 1024
 # Subqueries over the window sample every 30 min: every 5 min, the containers' CPU over 14 days
 # took Prometheus from ~1.5 to ~2.5 GiB (2026-11-18, its limit 2.7 GiB). A p95 holds at 30 min;
-# a max can miss a peak shorter than that.
+# a max can miss a peak shorter than that, so the nodes' memory maximum samples every 30 s instead
+# (USED MAX below).
 STEP = "30m"
 
 
@@ -82,7 +83,9 @@ def main():
     # --- Nodes -----------------------------------------------------------------------------------
     total = per_node("node_memory_MemTotal_bytes")
     used = per_node("node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes")
-    used_max = per_node(f"max_over_time((node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)[{w}:{STEP}])")
+    # Every 30 s rather than STEP: one series per node, cheap (~0.09 s), and a 30 min step missed
+    # peaks. max by (instance): a replaced node-exporter pod leaves two series for one node.
+    used_max = per_node(f"max by (instance) (max_over_time((node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)[{w}:30s]))")
     pods_ws = {k[0]: v for k, v in by('sum by (node) (container_memory_working_set_bytes{container!="",pod!=""})', "node").items()}
     alloc = {k[0]: v for k, v in by('kube_node_status_allocatable{resource="memory"}', "node").items()}
     req = {k[0]: v for k, v in by("sum by (node) (cluster:namespace:pod_memory:active:kube_pod_container_resource_requests)", "node").items()}

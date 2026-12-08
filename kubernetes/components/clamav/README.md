@@ -107,15 +107,21 @@ not call clean. Since 2026-11-10 it scans every site Cloudflare proxies
 [`rules.yaml`](rules.yaml): `ClamavDown` fires when clamd does not answer,
 `ClamavSignaturesBehind` when its signatures stay behind ClamAV's newest,
 `ClamavPublishedVersionUnknown` when ClamAV's newest cannot be read, and `ClamavSignaturesStale`
-when the signatures are old ("Signatures behind" below). A busy clamd sometimes answers the
-exporter late; the exporter then reports only `clamav_up 0` for that scrape, without the
-signatures' version and build time. Its wait for clamd (`--clamav.timeout` in
-[`deployment.yaml`](deployment.yaml)) is longer than its default 5 s, which ran out about twice
-an hour - 45 times in 24 hours, measured 2026-11-29 - and stays inside Prometheus' scrape
-timeout; `ClamavSignaturesBehind` takes the highest version over a window, and both it and
-`ClamavSignaturesStale` keep firing for a while after the condition last held
-(`keep_firing_for`), so a missed scrape no longer resolves an alert and fires it again (the old
-age check did 9 times 2026-11-25..28).
+when the signatures are old ("Signatures behind" below). Some scrapes fail although clamd is
+fine: the exporter (`scrapeSocket` in its `exporter/exporter.go`) reads clamd's answer in a
+goroutine that can take the connection's lock before all commands are sent, and then holds it
+until the read deadline runs out, so the remaining commands never go out. That scrape reports
+only `clamav_up 0`, without the signatures' version and build time - about 3.5 % of scrapes,
+82-113 a day since 2026-11-30, evenly spread over the day, while clamd's own probes failed
+0.008 %; raising the timeout from 5 s to 8 s on 2026-11-29 did not reduce them. The exporter
+therefore tries twice (`--clamav.retries=1`, `--clamav.timeout=4s` in
+[`deployment.yaml`](deployment.yaml)): a lost race costs one 4 s attempt, so both fit inside
+Prometheus' 10 s scrape timeout. The deadline is per step, not per attempt - connecting, each
+command and each read get 4 s of their own - so a clamd that hangs mid-answer could push a
+scrape past 10 s; Prometheus then records it as failed, as before. `ClamavSignaturesBehind`
+takes the highest version over a window, and both it and `ClamavSignaturesStale` keep firing
+for a while after the condition last held (`keep_firing_for`), so a missed scrape no longer
+resolves an alert and fires it again (the old age check did 9 times 2026-11-25..28).
 
 ## Decisions
 
