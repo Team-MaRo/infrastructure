@@ -114,6 +114,8 @@ Sent to the customer with their alias (`<alias>` below); in their language.
 > records to proxied (orange cloud).
 
 Providers with an apex ALIAS, checked 2026-12-04 on their own documentation: Cloudflare (CNAME
-flattening), DNSimple, INWX and Gandi (both break DNSSEC on the apex), Namecheap. Without one:
-Hetzner DNS, Infomaniak (its documented workaround is the redirect to `www`). Not checked yet:
-Hostpoint, cyon, Metanet, Swizzonic - ask the customer's provider or test it before promising.
+flattening), DNSimple, INWX and Gandi (both break DNSSEC on the apex), Namecheap. Without one,
+checked 2026-12-04 and 2026-12-09: Hetzner DNS, Infomaniak (its documented workaround is the
+redirect to `www`), Hostpoint, cyon (has a domain redirect to `www`), Metanet, Swizzonic. Whether
+a provider's redirect also works over HTTPS is for the customer's provider to confirm before we
+promise it.
