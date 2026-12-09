@@ -821,9 +821,14 @@ lacks (phpredis, APCu), so the object cache goes through Predis. Rejected:
 Next stage (decided, not built on 2026-11-30). Stage 1: one shared base image for every site,
 `FROM` the stock `wordpress` php-fpm image plus phpredis, wp-cli and APCu, built by GitHub Actions
 for every PHP variant upstream publishes (decided 2026-11-05). Stage 2: an image per site with
-core, plugins, language packs and theme at pinned versions through Composer and WPackagist,
-updated by Renovate, rolled out by Keel (decided 2026-10-19). The chart keeps "assembled at
-start" until each site switches by one value.
+core, plugins, language packs and theme at pinned versions through Composer, updated by
+Renovate, rolled out by Keel (decided 2026-10-19). Plugins and themes come from WP Packages
+(`https://repo.wp-packages.org`, packages `wp-plugin/<slug>` and `wp-theme/<slug>`; user decision
+2026-12-09): it records when each version was published, so Renovate's minimum release age of a
+day and Composer's own cooldown can hold a fresh release back, and it lists only versions
+wordpress.org has released. WPackagist publishes no such date for any version (checked
+2026-12-09), so a release could not be held back there. The chart keeps "assembled at start"
+until each site switches by one value.
 
 **A stricter Traefik rate limit on `POST /wp-login.php`** for every site (user decision,
 2026-11-23; not built on 2026-12-01): login protection then no longer rests on Jetpack's protect
