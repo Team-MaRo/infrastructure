@@ -53,9 +53,10 @@ spec:
           env:
             - name: APP_URL
               value: https://manuele-robine.wedding
-            # Traefik reaches the pod from the pod network or a node's address.
+            # The pod's own nginx, and Traefik, which connects from the pod network
+            # (components/traefik README "Client address and forwarded headers").
             - name: TRUSTED_PROXIES
-              value: 127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+              value: 127.0.0.1,10.42.0.0/16
             - name: CORS_ALLOW_ORIGIN
               value: ^https?://((?:www\.)?manuele-robine\.wedding|localhost|127\.0\.0\.1)(:[0-9]+)?$
             - name: CLEAR_SESSIONS_IN
