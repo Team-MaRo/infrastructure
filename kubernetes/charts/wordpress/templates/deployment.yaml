@@ -134,6 +134,8 @@ spec:
               # WPConsent's file cache in the pod too (files/wpconsent-cache.php); it acts only
               # where WPConsent is installed.
               cp /config/wpconsent-cache.php mu-plugins/
+              # The site's own hostname in its mail's Message-ID (files/mail-hostname.php).
+              cp /config/mail-hostname.php mu-plugins/
               # The daily vulnerability check and, in a directory of its own so WordPress does not
               # load them, the script nginx's metrics port runs to report it and, for its update
               # check, this list and the range logic - php-fpm does not mount /config (README
