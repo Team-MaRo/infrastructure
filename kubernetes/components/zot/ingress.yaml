@@ -1,5 +1,5 @@
 ---
-# The registry at registry.d3strukt0r.dev - DNS-only, a CNAME to direct.prod.d3strukt0r.dev
+# The registry at registry.d3strukt0r.dev - DNS-only, a CNAME to prod.nodes.d3strukt0r.dev
 # (tofu/cloudflare): through Cloudflare's proxy a push of a layer over 100 MB would fail. So no
 # cloudflare-only, but the label that tells Kyverno this route is meant to be reached directly,
 # and a rate limit of its own (middleware-rate-limit.yaml). The whole host is routed: the
