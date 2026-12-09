@@ -2,16 +2,7 @@
 
 # Every web name on the cluster points at prod.nodes.d3strukt0r.dev, the DNS-only pool
 # tofu/cluster-dns generates from the servers (docs/adr/0091); a proxied name is proxied by its own
-# record. The typed pools prod.d3strukt0r.dev and direct.prod.d3strukt0r.dev went on 2026-12-09.
-# This map stays for arepazo.ch's records (records_arepazo_ch.tf) until that zone points at its
-# alias instead.
-locals {
-  prod_nodes = {
-    "prod-01" = { ipv4 = "178.104.135.61", ipv6 = "2a01:4f8:1c1e:9487::1" }
-    "prod-02" = { ipv4 = "178.104.133.199", ipv6 = "2a01:4f8:1c16:4577::1" }
-    "prod-03" = { ipv4 = "78.47.68.27", ipv6 = "2a01:4f8:1c16:335::1" }
-  }
-}
+# record. No node address is typed in this module since 2026-12-09.
 
 # The container registry (zot) on the cluster, DNS-only: through Cloudflare's proxy a request may
 # carry at most 100 MB, and a push sends each image layer in one request - the official PHP

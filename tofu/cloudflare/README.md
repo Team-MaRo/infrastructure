@@ -210,9 +210,12 @@ records are gone (2026-10-04).
   the cluster too. The first three redirect to `d3strukt0r.dev`
   (`kubernetes/components/domain-redirects`); `manuele-vaccari.ch` is served by nothing yet -
   Traefik answers 404, with its default certificate, until an Ingress claims it.
-- **A zone in the arepazo account cannot CNAME there**: Cloudflare refuses a proxied CNAME to
-  a proxied name in another account (error 1014). `arepazo.ch` therefore has its own A and
-  AAAA record per node from the same `local.prod_nodes` - a node change updates it too.
+- **A zone in the arepazo account points at its customer alias**, as a customer whose DNS is not
+  ours would: `arepazo.ch` is a proxied CNAME (flattened at the apex) to
+  `cuddly-boar.customers.d3strukt0r.dev`, which [`tofu/cluster-dns`](../cluster-dns/README.md)
+  points at the pool ([0092](../../docs/adr/0092-customer-domain-aliases.md)). Cloudflare refuses
+  a proxied CNAME to a proxied name in another account (error 1014), not to a DNS-only one (tested
+  2026-12-04 and 2026-12-09). Until 2026-12-09 it had one A and AAAA record per node, typed by hand.
 - **`prod.nodes.d3strukt0r.dev` is the cluster**: a DNS-only A and AAAA record per ingress node,
   generated from the servers by [`tofu/cluster-dns`](../cluster-dns/README.md)
   ([0091](../../docs/adr/0091-names-instead-of-addresses.md)); since 2026-12-09 every web name
@@ -220,8 +223,8 @@ records are gone (2026-10-04).
   another address when one does not answer (tested 2026-12-08: a pool whose first address
   refused every connection answered every request). IPv6 reaches the cluster only through
   Traefik on the nodes' host network ([ADR 0036](../../docs/adr/0036-ipv4-only-cluster.md)).
-  The former typed pools `prod.d3strukt0r.dev` and `direct.prod.d3strukt0r.dev` went the same
-  day; their map `local.prod_nodes` still feeds `arepazo.ch` until it points at its alias.
+  The former typed pools `prod.d3strukt0r.dev` and `direct.prod.d3strukt0r.dev` and their map
+  of node addresses went the same day: no address is typed in this module any more.
 
 ### Names and what serves them
 
@@ -236,8 +239,8 @@ reaches the origin. It is to be off everywhere once Traefik redirects HTTP to HT
 [`kubernetes/components/traefik/README.md`,
 "Decisions"](../../kubernetes/components/traefik/README.md#decisions)).
 
-**On the cluster** (each a CNAME to `prod.nodes.d3strukt0r.dev`, proxied unless marked DNS-only,
-except `arepazo.ch`):
+**On the cluster** (each a CNAME to `prod.nodes.d3strukt0r.dev`, proxied unless marked DNS-only;
+`arepazo.ch` through its alias):
 
 | Name | Serves | Login | HTTPS |
 |---|---|---|---|
