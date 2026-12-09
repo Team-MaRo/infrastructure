@@ -131,7 +131,9 @@ available. Rejected, and not proposed again:
   12M (the app accepts files up to 10 MB), `pm.max_requests = 1` (a fresh worker per request),
   and nginx refuses bodies over 32M (`NGINX_CLIENT_MAX_BODY_SIZE` in `api.yaml`). They narrow
   the hole; they do not close it. Multipart requests cannot be blocked: the gallery uploads use
-  them.
+  them. The fork per request makes a gallery load slower: ~25 s instead of ~20 s (Traefik's
+  average per request during a load 6.9 s against 4.4-6.1 s before, 2026-12-09) - accepted, not
+  offset with more php-fpm workers (the admin, 2026-12-09).
 - **NGINX2Shell** (CVE-2026-123007, CVE-2026-123633) is in nginx's HTTP/2 code; neither image
   enables HTTP/2 (nginx 1.26.2 in the API, 1.22.1 in the website, both `listen 80` only, and
   Traefik speaks HTTP/1.1 to them), so neither is exposed. Checked 2026-12-09 with `nginx -T`.
