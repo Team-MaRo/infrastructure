@@ -10,3 +10,16 @@ resource "cloudflare_dns_record" "manuele_robine_wedding_txt_apex" {
   type    = "TXT"
   zone_id = local.zone_ids["manuele-robine.wedding"]
 }
+
+# The wedding's API (kubernetes/components/wedding-manuele-robine), through the application's alias
+# (tofu/cluster-dns, `tofu output customer_aliases` there; docs/adr/0092).
+resource "cloudflare_dns_record" "manuele_robine_wedding_cname_api" {
+  provider = cloudflare.personal
+
+  content = "curious-baboon.customers.d3strukt0r.dev"
+  name    = "api.manuele-robine.wedding"
+  proxied = true
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = local.zone_ids["manuele-robine.wedding"]
+}
