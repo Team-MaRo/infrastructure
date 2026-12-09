@@ -93,7 +93,9 @@ A route that names it in a namespace without the copy is switched off by Traefik
 
 The `cloudflare-allowlist` proves "from Cloudflare", not "from our account": another Cloudflare
 customer could point a zone at a node. Cloudflare's per-zone client certificates (authenticated
-origin pulls) would close that; not needed for these sites.
+origin pulls) would close that; judged not needed for these sites until 2026-12-09, when they
+were decided as the next stage, with the order to build them in, in
+[0015, "More Information"](../../../docs/adr/0015-cloudflare-only-and-upload-scan.md#more-information).
 
 ## Runbooks
 
