@@ -86,8 +86,8 @@ plugin_install() {
 
 # GoogleAnalyticsImporter (README "Google Analytics history"), in the archive pod as well: the
 # imported days have reports but no raw visits, and only the loaded plugin stops Matomo from
-# rebuilding such a day from nothing if it is ever invalidated. 6.x needs Matomo 6.
-plugin_install GoogleAnalyticsImporter '^5.2.4'
+# rebuilding such a day from nothing if it is ever invalidated.
+plugin_install GoogleAnalyticsImporter '^6.0.11'
 
 # Archiving (which also sends the scheduled email reports) needs neither the login nor locations,
 # and the web pod updates the database alone - and activates the plugins only after that update.
@@ -97,8 +97,8 @@ if [ "${1:-}" = archive ]; then
 fi
 
 # RebelOIDC, the Zitadel login (README "Login through Zitadel"); patches only, since a minor can
-# change its security checks and settings (5.2).
-plugin_install RebelOIDC '~5.2.0'
+# change its security checks and settings (5.2.0 did).
+plugin_install RebelOIDC '~6.0.1'
 
 # The visitors' locations (README "GeoIP"), from the bucket the geoip CronJob fills; if the bucket
 # fails, this month's file straight from DB-IP, as the CronJob fetches it. Without either Matomo

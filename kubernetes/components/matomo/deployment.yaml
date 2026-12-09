@@ -35,8 +35,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: prepare
-          # Matomo 5 only: RebelOIDC does not support 6 yet (README "Upgrades").
-          image: library/matomo:5-fpm
+          image: library/matomo:6-fpm
           imagePullPolicy: Always
           # Not under /var/www/html: the image declares that a VOLUME, so the runtime would put an
           # empty volume of its own there and the copy would never reach the pod's.
@@ -100,7 +99,7 @@ spec:
               readOnly: true
       containers:
         - name: php-fpm
-          image: library/matomo:5-fpm
+          image: library/matomo:6-fpm
           imagePullPolicy: Always
           # All containers get the stop signal at once, while Traefik still sends requests to the
           # pod for a moment; each keeps serving 10 s more, so the pod leaves the endpoints first.

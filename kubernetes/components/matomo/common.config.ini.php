@@ -31,6 +31,10 @@ force_ssl = 1
 ; The installer cannot reach our MariaDB (it never uses TLS), and a public one would let anyone
 ; finish it; Matomo is installed elsewhere and imported (README "Installing").
 enable_installer = 0
+; Page reports built as up to Matomo 5 (hierarchical only). Matomo 6's update writes this for an
+; existing install into config.ini.php, which prepare.sh rebuilds - without it here the next start
+; would switch to flat-first archiving (README "Settings beside Matomo's defaults").
+datatable_archiving_maximum_rows_actions_flat = 0
 ; Reports are built by the archive CronJob every hour, never by a visitor's browser.
 enable_browser_archiving_triggering = 0
 browser_archiving_disabled_enforce = 1
