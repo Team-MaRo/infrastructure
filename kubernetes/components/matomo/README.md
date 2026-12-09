@@ -2,14 +2,14 @@
 
 ## Purpose
 
-Matomo 5, the web analytics of every site, at `https://matomo.d3strukt0r.dev`: one instance for
+Matomo 6, the web analytics of every site, at `https://matomo.d3strukt0r.dev`: one instance for
 all sites and their owners, each of whom sees only their own sites. Its UI logs in through Zitadel
 (RebelOIDC plugin); its tracking script and endpoint (`/matomo.js`, `/matomo.php`) are public,
 since every site's visitors call them. It replaces Google Analytics on the WordPress sites.
 
 ## Design
 
-- **The stock image, no build** (`matomo:5-fpm`), assembled at every start like the WordPress
+- **The stock image, no build** (`matomo:6-fpm`), assembled at every start like the WordPress
   chart's pods: the init container `prepare` runs `prepare.sh` - the code from the image into an
   emptyDir, the RebelOIDC plugin from the Matomo Marketplace, the configuration, the GeoIP database from the
   bucket, `core:update` and the plugin's activation. php-fpm runs it, nginx serves it
@@ -22,7 +22,7 @@ since every site's visitors call them. It replaces Google Analytics on the WordP
 - **Configuration in two files.** `common.config.ini.php` (in git) holds every setting that
   differs from Matomo's `global.ini.php`; `prepare.sh` writes `config.ini.php` at every start with
   only the database password, the salt and the SMTP password. See "What the UI may change".
-- **One replica**, `matomo:5-fpm` and nginx on floating tags rolled out by Keel; the secrets restart
+- **One replica**, `matomo:6-fpm` and nginx on floating tags rolled out by Keel; the secrets restart
   the pod through Reloader. php-fpm's memory (`resources` in [`deployment.yaml`](deployment.yaml),
   the derivation beside it) leaves room for PHP's own limit (`PHP_MEMORY_LIMIT`) beside the idle
   workers; nginx on the namespace's defaults.
@@ -41,6 +41,7 @@ since every site's visitors call them. It replaces Google Analytics on the WordP
 | `enable_installer = 0` | See "Installing" |
 | `enable_browser_archiving_triggering = 0`, `browser_archiving_disabled_enforce = 1` | Reports come from the archive CronJob, never from a visitor's request |
 | `enable_plugins_admin = 0`, `enable_auto_update = 0`, `multi_server_environment = 1` | The code comes from the image at every start; nothing is installed or changed from the UI |
+| `datatable_archiving_maximum_rows_actions_flat = 0` | Page URL and title reports are built the way they were up to Matomo 5 (hierarchical only). Matomo 6's update writes this for an existing install, but into `config.ini.php`, which `prepare.sh` rebuilds; without the line here the next start would switch to 6's default, flat-first archiving |
 | `login_logout_url` | Where Zitadel returns to after a logout (`post_logout_redirect_uris` in `tofu/zitadel`) |
 | `noreply_email_address`, `noreply_email_name`, `[mail]` | Mail through mailomat (see "Email") |
 
@@ -93,7 +94,7 @@ mailomat's sending limit with every app
 
 ### Login through Zitadel
 
-RebelOIDC 5.2.0 with the project "Matomo" in `tofu/zitadel` ([README there,
+RebelOIDC 6.0 with the project "Matomo" in `tofu/zitadel` ([README there,
 "Matomo"](../../../tofu/zitadel/README.md#matomo)): a user is created at their first login, and
 their site rights are set at every login from their Zitadel roles
 `matomo:<siteID>:<view|write|admin>` - rights given inside Matomo vanish at the next login, so they
@@ -134,8 +135,8 @@ site holds empty days). Only superusers see them. The account's last property, D
   ...), no raw visits. Matomo would rebuild an invalidated day from its raw visits - zero for these
   days - and only the loaded plugin stops that (`Archiving.isRequestAuthorizedToArchive`). So
   `prepare.sh` loads it in the **archive pod too**, and it stays installed **as long as the
-  imported history matters**, even with Google long gone (Upgrades: Matomo 6 needs a release of
-  it for 6 first).
+  imported history matters**, even with Google long gone (a new Matomo major needs a release of
+  it for that major first, "Upgrades").
 - **No Google credentials are left** (2026-10-27: client configuration removed in Matomo, Google
   Cloud project shut down, every property in the trash). The plugin encrypts its OAuth client and
   token in Matomo's database with `[GoogleAnalyticsImporter] encryption_key`; without one it
@@ -177,11 +178,17 @@ day appear within the hour. A failed run raises `KubeJobFailed`; the next run ca
 
 ### Upgrades
 
-- **Matomo 5.x** arrives through Keel (floating `5-fpm`), and `prepare` runs `core:update` before
-  the new version serves. **Matomo 6** waits for RebelOIDC (it declares `matomo <6.0.0-b1`) and
-  for a GoogleAnalyticsImporter release for 6 - without the importer the Google history is
-  rebuilt as zeros ("Google Analytics history"); 5.x gets fixes for at least 12 months after 6.0
-  (Matomo's LTS policy).
+- **Matomo 6.x** arrives through Keel (floating `6-fpm`), and `prepare` runs `core:update` before
+  the new version serves. There is no way back by image: an older Matomo does not run on the
+  tables a newer one migrated, so the way back is the database dump taken before
+  ([`../mariadb/README.md`, "Dumping and importing one database"](../mariadb/README.md#dumping-and-importing-one-database)).
+  **The next major** waits until RebelOIDC and GoogleAnalyticsImporter declare support for it -
+  without the importer the Google history is rebuilt as zeros ("Google Analytics history"). 5 to
+  6 came on 2026-12-09, once RebelOIDC 6.0 was out. Matomo 6 bundles and activates
+  TrackingSpamPrevention with the defaults of a new install, since the plugin was never installed
+  here: visits from cloud providers' address ranges and organisations are not counted, nor headless
+  browsers. The sites' own server-side hits (orders, AI assistants) come from the pods' private
+  addresses and are not affected.
 - **The plugins follow a version range** (`plugin_install` in `prepare.sh`): at every start
   `prepare` takes the newest stable version within the range from the Matomo Marketplace
   (plugins.matomo.org) and logs which one. Ranges are read as npm reads them: `~X.Y.Z` and `~X.Y`
@@ -190,7 +197,7 @@ day appear within the hour. A failed run raises `KubeJobFailed`; the next run ca
   Each range is in [`prepare.sh`](prepare.sh). **RebelOIDC** takes patches only: a minor can
   change its security checks and settings (5.2.0 did), so the next minor is a deliberate change of
   the range, after reading its changelog against "Login through Zitadel".
-  **GoogleAnalyticsImporter** takes minors within 5.x: 6.x needs Matomo 6. Both
+  **GoogleAnalyticsImporter** takes minors within 6.x, the major that matches Matomo's. Both
   downloads from the Marketplace retry for five minutes (every 30 s), since it sometimes answers
   503 for a while - on 2026-11-30 that failed an archive run whose retries were over in seven
   seconds. If it still cannot be reached (log: "the Marketplace did not answer") or has no version
@@ -256,7 +263,7 @@ stops with "Matomo is not installed in its database yet". Once, in this order:
    ```
 
 3. **Install locally** with the same Matomo version as the image (`docker run --rm --entrypoint grep
-   matomo:5-fpm "const VERSION" /usr/src/matomo/core/Version.php`): a throwaway Compose project with
+   matomo:6-fpm "const VERSION" /usr/src/matomo/core/Version.php`): a throwaway Compose project with
    `matomo:<that version>-apache` and `mariadb:11.8`, the installer at `http://localhost:8080`,
    the superuser `admin` with a password from 1Password `Matomo | Prod | admin`, the first
    website the first site that moves to Matomo.

@@ -31,7 +31,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: prepare
-              image: library/matomo:5-fpm
+              image: library/matomo:6-fpm
               imagePullPolicy: Always
               workingDir: /matomo
               command: ["sh", "/config/prepare.sh", "archive"]
@@ -82,7 +82,7 @@ spec:
                   readOnly: true
           containers:
             - name: archive
-              image: library/matomo:5-fpm
+              image: library/matomo:6-fpm
               imagePullPolicy: Always
               workingDir: /var/www/html
               command: ["php", "console", "core:archive", "--url=https://matomo.d3strukt0r.dev/"]
