@@ -168,7 +168,10 @@ values written into each Application. A staged rollout needs the chart in a regi
 - **Mail through mailomat**: WP Mail SMTP's `WPMS_*` constants in `WORDPRESS_CONFIG_EXTRA` send
   through `smtp.mailomat.cloud:587` (STARTTLS; `smtp` in the values, so a site can name its own
   server instead) with the site's SMTP user from OpenBao, so wp-admin
-  shows the connection greyed out; the sender stays wp-admin's. Signing and DMARC are in
+  shows the connection greyed out; the sender stays wp-admin's. `files/mail-hostname.php` gives
+  PHPMailer the site's own hostname, so a mail's Message-ID and its SMTP greeting name the site
+  instead of `localhost.localdomain` or the pod (a spam filter counts that against a sender).
+  Signing and DMARC are in
   [`../../../tofu/cloudflare/README.md`, "Sending through
   mailomat"](../../../tofu/cloudflare/README.md#sending-through-mailomat). With
   `mailomatWatch.domain`, the site also brings its mailomat API token - the field `api-token` of the
