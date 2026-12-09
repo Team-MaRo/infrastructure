@@ -46,7 +46,7 @@ spec:
             - name: API_URL
               value: http://api
             - name: VITE_PUBLIC_API_URL
-              value: https://api-wedding-manuele-robine.d3strukt0r.dev
+              value: https://api.manuele-robine.wedding
           ports:
             - name: http
               containerPort: 80
