@@ -190,6 +190,16 @@ preflight checks are scripts, not prose. A committed symlink `CLAUDE.md` -> `AGE
 save the per-checkout step, but needs extra privileges on Windows and allows no local additions
 (researched 2026-11-30).
 
+**Nobody points at an IP address** (user decision 2026-12-04,
+[ADR 0091](docs/adr/0091-names-instead-of-addresses.md)): people, configs, DNS records and
+customers use names - `<node>.nodes.d3strukt0r.dev`, `api.prod.d3strukt0r.dev`, the pool
+`prod.nodes.d3strukt0r.dev`, a customer's alias - which
+[`tofu/cluster-dns`](tofu/cluster-dns/README.md) generates from the servers. Addresses stay only
+where they are one by nature: firewall sources, Cloudflare's ranges, cluster-internal addresses.
+**Every proxied name has a valid origin certificate**, so Cloudflare's automatic SSL/TLS can reach
+strict; `tofu/cloudflare/scripts/origin-certs.sh` checks it
+([`tofu/cloudflare/README.md`, "Design"](tofu/cloudflare/README.md#design)).
+
 **Every `kubectl` command names its context** (`--context d3strukt0r-prod-admin`, or
 `d3strukt0r-prod` through Zitadel) - the admin's current context may be another cluster.
 

@@ -99,3 +99,21 @@ tofu output customer_aliases
    `www` only, with a redirect at their provider). A customer on Cloudflare proxies it.
 5. Their site's Ingress and certificate on the cluster as for any name - the certificate first,
    then their record ([`tofu/cloudflare/README.md`, "Design"](../cloudflare/README.md#design)).
+
+### What a customer is told
+
+Sent to the customer with their alias (`<alias>` below); in their language.
+
+> Your website is reachable under a name we give you, `<alias>.customers.d3strukt0r.dev`. Please
+> never enter IP addresses: we move servers from time to time, and with a name that needs nothing
+> from you. At your DNS provider, create `www` as a **CNAME** to that name, and for the domain
+> without `www` an **ALIAS** (also called ANAME or CNAME flattening) to the same name. Your mail
+> records (MX, SPF, DKIM) stay as they are. If your provider has no ALIAS, use `www` as your main
+> address and set a redirect from the domain without `www` to `https://www.<your domain>` there.
+> If you use CAA records, allow `letsencrypt.org`. If your DNS is on Cloudflare, switch the
+> records to proxied (orange cloud).
+
+Providers with an apex ALIAS, checked 2026-12-04 on their own documentation: Cloudflare (CNAME
+flattening), DNSimple, INWX and Gandi (both break DNSSEC on the apex), Namecheap. Without one:
+Hetzner DNS, Infomaniak (its documented workaround is the redirect to `www`). Not checked yet:
+Hostpoint, cyon, Metanet, Swizzonic - ask the customer's provider or test it before promising.
