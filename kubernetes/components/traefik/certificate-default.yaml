@@ -10,7 +10,6 @@ metadata:
 spec:
   secretName: traefik-default-tls
   dnsNames:
-    - prod.d3strukt0r.dev
     - manuele-vaccari.ch
   issuerRef:
     kind: ClusterIssuer
