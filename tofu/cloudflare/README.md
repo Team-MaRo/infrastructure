@@ -345,7 +345,10 @@ OpenTofu must not track them.
 Two API tokens, one per account, from <https://dash.cloudflare.com/profile/api-tokens>.
 Each needs Zone/Zone **Read**, Zone/DNS **Edit**, Zone/Zone Settings **Edit**, and its
 zone resources scoped to `All zones from an account` - not `All zones`, which would
-reach both accounts and make the split meaningless.
+reach both accounts and make the split meaningless. The personal token also has
+Zone/Analytics **Read**, for reading zone analytics through the GraphQL API (for example
+which names Cloudflare's SSL/TLS crawler, user agent `SSLDetector`, reached); OpenTofu
+does not need it.
 
 Both go in `cloudflare/terraform.tfvars`.
 

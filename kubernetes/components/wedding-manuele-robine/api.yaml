@@ -72,6 +72,10 @@ spec:
               value: ""
             - name: S3_USE_PATH_STYLE_ENDPOINT
               value: "true"
+            # Bodies no larger than PHP's post_max_size (config/php-fpm-metrics.conf, PHP2Shell);
+            # the image's default is 100M.
+            - name: NGINX_CLIENT_MAX_BODY_SIZE
+              value: 32M
           ports:
             - name: http
               containerPort: 80
@@ -80,8 +84,8 @@ spec:
               containerPort: 9253
           # Over 2026-11-13..18: real memory (working set minus
           # active file cache) p95 245 MiB, the request; working set peak 300 MiB. The limit stays:
-          # it leaves room for one request at PHP's memory_limit beside that
-          # (config/php-fpm-metrics.conf), which 512Mi no longer held.
+          # PHP has no per-request memory limit since 2026-12-09 (config/php-fpm-metrics.conf,
+          # PHP2Shell), so this limit is what stops a runaway request.
           resources:
             requests:
               memory: 256Mi
