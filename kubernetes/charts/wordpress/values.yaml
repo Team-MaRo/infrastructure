@@ -142,3 +142,15 @@ ingress:
   cloudflareOnly: true
   # Traefik middlewares for the router, by the names Traefik gives them (`...@kubernetescrd`).
   middlewares: []
+
+# Login attempts per visitor (README "Login attempts"): a POST to wp-login.php, or to one of
+# extraPaths, goes through its own rate limit. 10 at once, then one every 12 s - a person who
+# mistypes a few times never notices; a guesser gets 300 tries an hour instead of the ~70,000 the
+# general limit (cloudflare-only) would let through.
+loginRateLimit:
+  enabled: true
+  average: 5
+  period: 1m
+  burst: 10
+  # Other paths whose POST is a login, such as WooCommerce's account page.
+  extraPaths: []

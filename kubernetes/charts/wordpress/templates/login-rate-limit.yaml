@@ -1,0 +1,63 @@
+{{- if .Values.loginRateLimit.enabled }}
+{{- /* Login attempts per visitor (README "Login attempts"): a POST to wp-login.php or one of
+     extraPaths takes this route instead of the Ingress, with the Ingress's middlewares and then
+     its own limit. Only port 443: every site's zone is on Cloudflare SSL "full" or "strict". */}}
+{{- /* An IngressRoute names a Middleware of its own namespace by its plain name, and Kyverno's
+     cloudflare-only-routes wants it first in that form (components/kyverno README). */}}
+{{- $middlewares := .Values.ingress.middlewares }}
+{{- if .Values.ingress.cloudflareOnly }}
+{{- $middlewares = prepend $middlewares "cloudflare-only" }}
+{{- end }}
+{{- $hosts := list }}
+{{- range .Values.hosts }}
+{{- $hosts = append $hosts (printf "Host(`%s`)" .) }}
+{{- end }}
+{{- $paths := list }}
+{{- range prepend .Values.loginRateLimit.extraPaths "/wp-login.php" }}
+{{- $paths = append $paths (printf "Path(`%s`)" .) }}
+{{- end }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: login-rate-limit
+spec:
+  rateLimit:
+    average: {{ .Values.loginRateLimit.average }}
+    period: {{ .Values.loginRateLimit.period }}
+    burst: {{ .Values.loginRateLimit.burst }}
+    sourceCriterion:
+      {{- if .Values.ingress.cloudflareOnly }}
+      # The visitor, as cloudflare-client-ip before it in the chain has checked it.
+      requestHeaderName: CF-Connecting-IP
+      {{- else }}
+      ipStrategy:
+        depth: 0
+      {{- end }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: web-login
+  {{- if not .Values.ingress.cloudflareOnly }}
+  labels:
+    # Names Cloudflare does not proxy: Kyverno's cloudflare-only-routes leaves the route alone.
+    d3strukt0r.dev/dns-only: "true"
+  {{- end }}
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: ({{ join " || " $hosts }}) && ({{ join " || " $paths }}) && Method(`POST`)
+      # Above the Ingress's router for the same names, whatever the rules' lengths.
+      priority: 10000
+      middlewares:
+        {{- range $middlewares }}
+        - name: {{ . }}
+        {{- end }}
+        - name: login-rate-limit
+      services:
+        - name: web
+          port: http
+  tls:
+    secretName: web-tls
+{{- end }}
