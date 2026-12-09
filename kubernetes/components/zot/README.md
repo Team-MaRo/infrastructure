@@ -141,6 +141,24 @@ waiting for zot's retry.
 - [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider
   is down: Zitadel daily, a local break-glass login per system
 
+**Our charts go to zot as OCI artifacts** (user decision 2026-12-09; not built on that day): CI
+pushes a chart such as [`../../charts/wordpress`](../../charts/wordpress/README.md), and the sites
+pin its version instead of rendering it from `master`. zot came as the pull-through mirror
+([0040](../../../docs/adr/0040-image-pulls-spegel-zot.md)), not for charts, but holds them as well.
+The version is real SemVer, set by hand in `Chart.yaml` in the same commit as the change, without
+git tags:
+
+- **patch**: a fix that changes no value and no behaviour; sites on a `~X.Y.0` range take it by
+  themselves ([0009](../../../docs/adr/0009-versions-update-themselves.md));
+- **minor**: a compatible addition; each site is raised to it deliberately;
+- **major**: incompatible values; the chart's README says what to adjust.
+
+CI publishes the version in `Chart.yaml` and refuses one that already exists in zot.
+
+**Kyverno is to check the signatures of our own images** (user decision 2026-12-09), once image
+pipelines exist and sign them: one rule for our own image paths only, every
+other image unaffected. Not before, since there is nothing signed to check.
+
 ## Runbooks
 
 ### Making your own API key
