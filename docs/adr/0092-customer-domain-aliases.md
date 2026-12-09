@@ -4,7 +4,7 @@ date: 2026-12-08
 decision-makers: [D3strukt0r]
 ---
 
-# Customer domains whose DNS stays elsewhere: one random alias per customer, pointing at a pool
+# Customer applications: one random alias each, pointing at a cluster's pool
 
 ## Context and Problem Statement
 
@@ -17,7 +17,9 @@ addresses, every server move needs every such customer to change their records.
 
 How does a customer whose DNS stays elsewhere point at the cluster once, so that the admin can move
 servers without them, without publicly tying them to the admin and without weakening the
-`cloudflare-only` chain ([0015](0015-cloudflare-only-and-upload-scan.md))?
+`cloudflare-only` chain ([0015](0015-cloudflare-only-and-upload-scan.md))? And, added on
+2026-12-09, how does each customer application move to another cluster on its own, whoever holds
+its zone?
 
 ## Decision Drivers
 
@@ -32,6 +34,8 @@ servers without them, without publicly tying them to the admin and without weake
   automatic SSL/TLS can reach strict ([`tofu/cloudflare/README.md`,
   "Design"](../../tofu/cloudflare/README.md#design)); no wildcards (the admin, 2026-12-08).
 - Names over addresses everywhere ([0091](0091-names-instead-of-addresses.md)).
+- Each customer application moves from one cluster to another on its own (the admin, 2026-12-09:
+  "for EACH APPLICATION of a customer i can migrate from one server to another one by one").
 
 ## Considered Options
 
@@ -43,17 +47,23 @@ servers without them, without publicly tying them to the admin and without weake
 
 ## Decision Outcome
 
-Chosen option: "a random two-word alias per customer", because the customer points at it once,
-the admin re-points it, and it names nobody (two words decided by the admin on 2026-12-08).
+Chosen option: "a random two-word alias per customer application", because the customer points at
+it once, the admin re-points it, and it names nobody (two words decided by the admin on
+2026-12-08; one per application rather than per customer on 2026-12-09).
 
-- **The alias** `<two random words>.customers.d3strukt0r.dev` is a DNS-only CNAME to the
-  cluster's DNS-only pool `prod.nodes.d3strukt0r.dev` ([0091](0091-names-instead-of-addresses.md)).
-  Being DNS-only, it needs no certificate of its own and appears in no certificate log.
-- **The customer's definition defines its alias** (the admin, 2026-12-08): one entry per customer
-  holds its name and hostnames; its random words and its alias record follow from that entry. The
-  record's Cloudflare comment names the customer - a comment stays in the account and is never
-  served in DNS. A private customer's entry, words and record live in the private repository, in
-  the same shape.
+- **The alias** `<two random words>.customers.d3strukt0r.dev` is a DNS-only CNAME to the DNS-only
+  pool of the cluster the application runs on, `<cluster>.nodes.d3strukt0r.dev`
+  ([0091](0091-names-instead-of-addresses.md)). Being DNS-only, it needs no certificate of its own
+  and appears in no certificate log.
+- **One alias per customer application, wherever its zone is** (the admin, 2026-12-09): every
+  hostname of the application points at its alias - in the admin's account, in the customer's own
+  Cloudflare account or at their provider. Moving the application is a change to its alias's
+  target alone. The admin's own applications have none and move with their cluster.
+- **The application's definition defines its alias** (the admin, 2026-12-08): one entry per
+  application holds its name, its cluster and its hostnames; its random words and its alias record
+  follow from that entry. The record's Cloudflare comment names the application - a comment stays
+  in the account and is never served in DNS. A private customer's entry, words and record live in
+  the private repository, in the same shape.
 - **A customer on their own Cloudflare account** proxies their own record and CNAMEs it to the
   alias. A proxied CNAME across accounts to a DNS-only name does not get error 1014 (tested on a
   subdomain of `arepazo.ch`, 2026-12-04), and the request still arrives from Cloudflare, so the
@@ -64,12 +74,13 @@ the admin re-points it, and it names nobody (two words decided by the admin on 2
 - **The customer's apex** needs their provider's ALIAS, ANAME or CNAME flattening; without it, `www`
   is their main name with an apex redirect at their provider. Which they choose is theirs
   (2026-12-04: "whatever the customer wants").
-- A customer who wants the admin to run their DNS moves the zone into his account as before, and
-  needs no alias.
+- A customer who wants the admin to run their DNS moves the zone into his account as before; its
+  names still point at the application's alias.
 
 ### Consequences
 
 - Good, because moving the cluster changes the pool or the alias's target, and no customer acts.
+- Good, because one application moves to another cluster without the others, by its alias alone.
 - Good, because nothing in public DNS says which alias is whose.
 - Good, because leaving Cloudflare ([0033](0033-own-dns-eventually.md)) moves the aliases with the
   zone; customers keep pointing at the same names.
@@ -104,8 +115,8 @@ the admin re-points it, and it names nobody (two words decided by the admin on 2
 
 ## More Information
 
-- Not yet tested: an apex flattened through the alias (`arepazo.ch` is the first, at a quiet hour,
-  with the address records as the way back), and Cloudflare for SaaS with a customer's flattened
-  apex on a plan without apex proxying.
-- The customer-facing text (which providers offer flattening, what to enter) goes into the
-  documentation with the first alias.
+- An apex flattened through the alias works: `arepazo.ch` since 2026-12-09.
+- Not yet tested: Cloudflare for SaaS with a customer's flattened apex on a plan without apex
+  proxying.
+- The customer-facing text (which providers offer flattening, what to enter) and the runbooks are
+  in [`tofu/cluster-dns/README.md`](../../tofu/cluster-dns/README.md).

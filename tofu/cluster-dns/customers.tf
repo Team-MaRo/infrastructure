@@ -1,18 +1,41 @@
-# One alias per customer whose DNS stays elsewhere: <two words>.customers.d3strukt0r.dev, a
-# DNS-only CNAME to the pool. The customer points their own records at it once; moving the cluster
-# changes the pool, never the customer's records (docs/adr/0092). The words name nobody; the
+# One alias per customer application: <two words>.customers.d3strukt0r.dev, a DNS-only CNAME to
+# the pool of the cluster the application runs on. Every hostname of the application points at its
+# alias, wherever that hostname's zone is, so one application moves to another cluster by changing
+# its `cluster` here, without touching any zone (docs/adr/0092). The words name nobody; the
 # record's comment, which Cloudflare keeps in the account and never serves, says whose it is.
-# A customer whose zone is in our own account needs no alias - its records point at the pool
-# directly (tofu/cloudflare). Customers that must stay private get the same shape in the private
-# repository, never here.
+# Customers that must stay private get the same shape in the private repository, never here.
 #
-# The words are written here, drawn once when the customer is added (README "Adding a customer
-# alias"), and never change: a customer's DNS points at them, and only the customer could follow a
-# new name. So neither the key nor `alias` is ever renamed, and the record cannot be destroyed.
+# The words are written here, drawn once when the application is added (README "Adding a customer
+# alias"), and never change: a customer's DNS may point at them, and only the customer could follow
+# a new name. So neither the key nor `alias` is ever renamed, and the record cannot be destroyed.
 locals {
   customers = {
     # The shop's zone is in its own Cloudflare account (tofu/cloudflare, records_arepazo_ch.tf).
-    arepazo = { alias = "cuddly-boar", hostnames = ["arepazo.ch", "www.arepazo.ch"] }
+    arepazo = {
+      alias     = "cuddly-boar"
+      cluster   = "prod"
+      hostnames = ["arepazo.ch", "www.arepazo.ch"]
+    }
+    wedding-manuele-robine = {
+      alias     = "curious-baboon"
+      cluster   = "prod"
+      hostnames = ["manuele-robine.wedding", "www.manuele-robine.wedding", "api.manuele-robine.wedding"]
+    }
+    robines-portfolio = {
+      alias     = "noble-sloth"
+      cluster   = "prod"
+      hostnames = ["old.robines.space"]
+    }
+    # The .ch names redirect to the customer's site (kubernetes/components/domain-redirects).
+    wundexpertinplus = {
+      alias   = "pleasing-blowfish"
+      cluster = "prod"
+      hostnames = [
+        "old.wundexpertinplus.com",
+        "wundexpertinplus.ch", "www.wundexpertinplus.ch",
+        "wundexpertin-bl.ch", "www.wundexpertin-bl.ch",
+      ]
+    }
   }
 }
 
@@ -22,10 +45,11 @@ resource "cloudflare_dns_record" "customer" {
   zone_id = data.cloudflare_zone.d3strukt0r_dev.zone_id
   name    = "${each.value.alias}.customers.${local.zone}"
   type    = "CNAME"
-  content = "prod.nodes.${local.zone}"
+  content = "${each.value.cluster}.nodes.${local.zone}"
   proxied = false
   ttl     = 300
-  comment = "alias for ${each.key} (${join(", ", each.value.hostnames)}) - tofu/cluster-dns"
+  # A comment holds at most 100 characters on the free plan: the application, not its hostnames.
+  comment = "alias for ${each.key} - tofu/cluster-dns"
 
   lifecycle {
     prevent_destroy = true

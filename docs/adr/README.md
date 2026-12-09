@@ -152,7 +152,7 @@ Chosen option: "...", because ...
 - [0046](0046-coraza-waf.md) Inspecting requests without depending on Cloudflare: Coraza with the Core Rule Set, report-only first (proposed)
 - [0090](0090-visitor-address-from-cloudflare.md) The visitor's address for apps behind Cloudflare: our own Traefik plugin in the `cloudflare-only` chain
 - [0091](0091-names-instead-of-addresses.md) Reaching the nodes and the cluster without typed addresses: names generated from the servers (proposed)
-- [0092](0092-customer-domain-aliases.md) Customer domains whose DNS stays elsewhere: one random alias per customer, pointing at a pool (proposed)
+- [0092](0092-customer-domain-aliases.md) Customer applications: one random alias each, pointing at a cluster's pool (proposed)
 
 **Identity and secrets**
 
