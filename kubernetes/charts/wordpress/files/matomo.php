@@ -195,3 +195,50 @@ function matomo_track_order( $order_id ) {
 }
 add_action( 'woocommerce_order_status_processing', 'matomo_track_order' );
 add_action( 'woocommerce_order_status_completed', 'matomo_track_order' );
+
+// AI assistants that fetch a page while answering someone (ChatGPT-User, Claude-User and the like)
+// run no JavaScript, so the tracker above never sees them. Matomo's bot tracking counts them when
+// the server reports the request (recMode=1, README "Web analytics"); Matomo decides from the user
+// agent which assistant it was, and keeps no address or visitor ID. Only after the page has gone
+// out, so the visitor never waits for Matomo. The names are those of Matomo's own PHP tracker
+// (AI_BOT_USER_AGENT_SUBSTRINGS).
+const MATOMO_AI_AGENTS = '/ChatGPT-User|MistralAI-User|Gemini-Deep-Research|Claude-User|Perplexity-User|Google-GeminiNotebook|Google-NotebookLM/i';
+
+add_action(
+	'shutdown',
+	function () {
+		$ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+		if ( '' === $ua || ! preg_match( MATOMO_AI_AGENTS, $ua ) || is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		$status = http_response_code();
+		$ms     = (int) round( timer_stop( 0, 3 ) * 1000 );
+		if ( function_exists( 'fastcgi_finish_request' ) ) {
+			fastcgi_finish_request();
+		}
+		$response = wp_remote_post(
+			MATOMO_TRACKER,
+			array(
+				'headers' => array(
+					'Host'              => MATOMO_HOST,
+					'X-Forwarded-Proto' => 'https',
+				),
+				'body'    => array(
+					'idsite'      => MATOMO_SITE_ID,
+					'rec'         => 1,
+					'recMode'     => 1,
+					'ua'          => $ua,
+					// Without the query string, which can hold an order key.
+					'url'         => home_url( strtok( wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ), '?' ) ),
+					'http_status' => $status ? $status : 200,
+					'pf_srv'      => $ms,
+					'source'      => 'WordPress',
+				),
+				'timeout' => 3,
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			error_log( 'Matomo: AI assistant request not tracked: ' . $response->get_error_message() );
+		}
+	}
+);
