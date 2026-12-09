@@ -210,7 +210,7 @@ Chosen option: "...", because ...
 
 - [0006](0006-home-lab-on-proxmox.md) Home lab hardware: Proxmox VE under every workload instead of bare-metal Linux
 - [0082](0082-home-lab-cluster.md) Running the home services: a separate three-node k3s cluster deployed from this repository
-- [0083](0083-home-lab-storage.md) Volumes and buckets for the home cluster: from TrueNAS through its own CSI driver
+- [0083](0083-home-lab-storage.md) Volumes and buckets for the home cluster: from TrueNAS through its own CSI driver, objects through versitygw
 - [0084](0084-gpu-outside-k3s.md) Sharing one consumer GPU: LXC containers on the Proxmox host, outside k3s
 - [0085](0085-house-dns-blocky.md) House DNS on the home cluster: Blocky with a fallback DNS from the router
 - [0086](0086-home-assistant-containers.md) Home Assistant as containers in the home cluster (moves into its README once built)
