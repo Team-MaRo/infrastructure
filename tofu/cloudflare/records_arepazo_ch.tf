@@ -88,3 +88,17 @@ resource "cloudflare_dns_record" "arepazo_ch_txt_apex_3" {
   type    = "TXT"
   zone_id = local.zone_ids["arepazo.ch"]
 }
+
+# DMARC p=none (kubernetes/components/arepazo README "Decisions"): asks receivers to act on nothing,
+# so Microsoft 365's mail fares as without a record, and mailomat's mail aligns through its DKIM.
+# The reports are temporary (since 2026-12-09): the evidence that Microsoft 365's mail passes, then
+# rua and the record arepazo.ch._report._dmarc.d3strukt0r.dev go again.
+resource "cloudflare_dns_record" "arepazo_ch_txt_dmarc" {
+  provider = cloudflare.arepazo
+
+  content = "\"v=DMARC1; p=none; rua=mailto:dmarc-arepazo@d3strukt0r.dev\""
+  name    = "_dmarc.arepazo.ch"
+  ttl     = 1
+  type    = "TXT"
+  zone_id = local.zone_ids["arepazo.ch"]
+}
