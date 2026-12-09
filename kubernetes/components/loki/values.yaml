@@ -57,15 +57,15 @@ singleBinary:
   # start).
   annotations:
     secret.reloader.stakater.com/reload: loki-s3
-  # Memory only; the CPU request comes from the namespace's LimitRange. Over 2026-11-16..30: real
-  # memory (working set minus active file cache) p95 291 MiB, the request - kept: from 2026-12-03
-  # to the restart on 12-08 it held ~450 MiB (cause not found), to be measured again. Over
-  # 2026-11-24..12-08: working set peak 585 MiB (12-04) ÷ 0.8, the limit.
+  # Memory only; the CPU request comes from the namespace's LimitRange. Over 2026-11-25..12-09:
+  # real memory (working set minus active file cache) p95 441 MiB, the request; working set peak
+  # 613 MiB ÷ 0.8, the limit. Large ad-hoc scans (30 days of LogQL) leave ~450 MiB held for days
+  # (README "Memory").
   resources:
     requests:
-      memory: 304Mi
+      memory: 448Mi
     limits:
-      memory: 736Mi
+      memory: 768Mi
 
 # The chart defaults these to 3 replicas each, which it refuses next to the single binary.
 write:
@@ -98,3 +98,17 @@ resultsCache:
   enabled: false
 chunksCache:
   enabled: false
+
+# Loki's own metrics, so its heap can be followed (README "Memory"). Only the series needed for
+# that are kept.
+monitoring:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    annotations:
+      # The CRD comes with kube-prometheus-stack, another Application.
+      argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    metricRelabelings:
+      - sourceLabels: [__name__]
+        regex: (go_.*|process_.*|loki_ingester_memory_.*|loki_embeddedcache_.*|loki_request_duration_seconds.*)
+        action: keep
