@@ -40,7 +40,12 @@ kube-prometheus-stack values).
 - **Restarted by Reloader** when Secret `loki-s3` changes in OpenBao (environment variables read at
   start; `singleBinary.annotations`, [`../reloader/README.md`](../reloader/README.md)).
 - **Memory** (`singleBinary.resources` in [`values.yaml`](values.yaml), the derivation beside it;
-  [sizing rule](../kyverno/README.md#default-resources)).
+  [sizing rule](../kyverno/README.md#default-resources)). A broad query - 30 days of LogQL, or
+  thousands of split range queries - grows Loki's heap by ~250 MiB, and it stays held for days
+  (2026-12-03 and 12-08); which object holds it is not known yet. Keep ad-hoc queries to short
+  ranges. **Its own metrics** are scraped (`monitoring.serviceMonitor`, 30 s), only the Go
+  runtime, process, ingester memory, embedded cache and request-duration series, to follow that
+  heap; `/debug/pprof/heap` on the pod's port 3100 names the holder after such a scan.
 
 ## Decisions
 
