@@ -32,6 +32,12 @@ themes:
   - inspiro-blocks
   - twentytwentyfive
 
+# The customers' login on WooCommerce's account page posts to the page itself (chart README
+# "Login attempts"); the shop has it only in German.
+loginRateLimit:
+  extraPaths:
+    - /mein-konto/
+
 # wp-admin in de_CH, the shop in German, English and Spanish (Polylang; en_US needs no pack).
 languages:
   - de_CH
