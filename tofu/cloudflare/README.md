@@ -220,8 +220,8 @@ records are gone (2026-10-04).
   another address when one does not answer (tested 2026-12-08: a pool whose first address
   refused every connection answered every request). IPv6 reaches the cluster only through
   Traefik on the nodes' host network ([ADR 0036](../../docs/adr/0036-ipv4-only-cluster.md)).
-  The former typed pools `prod.d3strukt0r.dev` and `direct.prod.d3strukt0r.dev` and their map
-  `local.prod_nodes` go once nothing needs them; the map still feeds `arepazo.ch`.
+  The former typed pools `prod.d3strukt0r.dev` and `direct.prod.d3strukt0r.dev` went the same
+  day; their map `local.prod_nodes` still feeds `arepazo.ch` until it points at its alias.
 
 ### Names and what serves them
 
@@ -264,7 +264,6 @@ except `arepazo.ch`):
 | `traefik.d3strukt0r.dev` | Traefik's dashboard (IngressRoute) | oauth2-proxy | on |
 | `oauth2-proxy.d3strukt0r.dev` | oauth2-proxy's own callback | - | on |
 | `prod.nodes.d3strukt0r.dev` | the ingress nodes themselves, **DNS-only** (A/AAAA per node, from `tofu/cluster-dns`): what every name here points at; publishes the nodes' addresses, so every proxied route admits only Cloudflare (`kubernetes/charts/cloudflare-only`) | - | - |
-| `prod.d3strukt0r.dev`, `direct.prod.d3strukt0r.dev` | the former pools (proxied / DNS-only, typed); nothing points at them since 2026-12-09, they go next | - | - |
 | `registry.d3strukt0r.dev` | zot, the container registry - **DNS-only**: a push sends each layer in one request, larger than the proxy takes ("Context") | zot's own | - |
 | `d3st.dev`, `d3st.org` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | on |
 | `d3strukt0r.me` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | **off** |

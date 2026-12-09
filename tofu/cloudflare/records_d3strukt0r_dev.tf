@@ -2,73 +2,15 @@
 
 # Every web name on the cluster points at prod.nodes.d3strukt0r.dev, the DNS-only pool
 # tofu/cluster-dns generates from the servers (docs/adr/0091); a proxied name is proxied by its own
-# record. The two typed pools below are what they pointed at before (2026-12-09); nothing points at
-# them any more, and they go next. The map stays for arepazo.ch's records
-# (records_arepazo_ch.tf) until that zone points at its alias instead.
+# record. The typed pools prod.d3strukt0r.dev and direct.prod.d3strukt0r.dev went on 2026-12-09.
+# This map stays for arepazo.ch's records (records_arepazo_ch.tf) until that zone points at its
+# alias instead.
 locals {
   prod_nodes = {
     "prod-01" = { ipv4 = "178.104.135.61", ipv6 = "2a01:4f8:1c1e:9487::1" }
     "prod-02" = { ipv4 = "178.104.133.199", ipv6 = "2a01:4f8:1c16:4577::1" }
     "prod-03" = { ipv4 = "78.47.68.27", ipv6 = "2a01:4f8:1c16:335::1" }
   }
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_a_prod" {
-  for_each = local.prod_nodes
-  provider = cloudflare.personal
-
-  content = each.value.ipv4
-  name    = "prod.d3strukt0r.dev"
-  proxied = true
-  ttl     = 1
-  type    = "A"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_aaaa_prod" {
-  for_each = local.prod_nodes
-  provider = cloudflare.personal
-
-  content = each.value.ipv6
-  name    = "prod.d3strukt0r.dev"
-  proxied = true
-  ttl     = 1
-  type    = "AAAA"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-# The single records that pointed at the old server become prod-01's.
-moved {
-  from = cloudflare_dns_record.d3strukt0r_dev_a_prod
-  to   = cloudflare_dns_record.d3strukt0r_dev_a_prod["prod-01"]
-}
-
-moved {
-  from = cloudflare_dns_record.d3strukt0r_dev_aaaa_prod
-  to   = cloudflare_dns_record.d3strukt0r_dev_aaaa_prod["prod-01"]
-}
-
-# The former DNS-only pool, like prod.d3strukt0r.dev but not proxied - see the top of this file.
-resource "cloudflare_dns_record" "d3strukt0r_dev_a_direct_prod" {
-  for_each = local.prod_nodes
-  provider = cloudflare.personal
-
-  content = each.value.ipv4
-  name    = "direct.prod.d3strukt0r.dev"
-  ttl     = 1
-  type    = "A"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
-}
-
-resource "cloudflare_dns_record" "d3strukt0r_dev_aaaa_direct_prod" {
-  for_each = local.prod_nodes
-  provider = cloudflare.personal
-
-  content = each.value.ipv6
-  name    = "direct.prod.d3strukt0r.dev"
-  ttl     = 1
-  type    = "AAAA"
-  zone_id = local.zone_ids["d3strukt0r.dev"]
 }
 
 # The container registry (zot) on the cluster, DNS-only: through Cloudflare's proxy a request may

@@ -1,8 +1,9 @@
 # DNS records for arepazo.ch (arepazo account).
 
 # The shop on the prod cluster (kubernetes/components/arepazo): one proxied A and AAAA record per
-# node, as prod.d3strukt0r.dev has. Not a CNAME to that name: it lives in the personal account,
-# and Cloudflare refuses a proxied CNAME to a proxied name in another account (error 1014).
+# node, typed in local.prod_nodes (records_d3strukt0r_dev.tf). When written, Cloudflare refused a
+# proxied CNAME to a proxied name in another account (error 1014); a proxied CNAME to a DNS-only
+# name works (tested 2026-12-04), so this zone moves to a customer alias (docs/adr/0092).
 # www. follows through its CNAME to the apex.
 resource "cloudflare_dns_record" "arepazo_ch_a_apex" {
   for_each = local.prod_nodes
