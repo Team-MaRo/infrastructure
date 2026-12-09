@@ -69,8 +69,11 @@ Flows that cross several components; each step's details are in the component li
 
 **A visitor's request to a public site**
 
-1. DNS at Cloudflare answers with Cloudflare's proxy; Cloudflare connects to one of the ingress
-   nodes, whose addresses are all in DNS ([0042](adr/0042-ingress-on-host-network.md)).
+1. DNS at Cloudflare answers with Cloudflare's proxy; Cloudflare follows the site's name to the
+   cluster's pool `prod.nodes.d3strukt0r.dev` - a customer application's through its own alias
+   ([0091](adr/0091-names-instead-of-addresses.md), [0092](adr/0092-customer-domain-aliases.md)) -
+   and connects to one of the ingress nodes, whose addresses are all in DNS
+   ([0042](adr/0042-ingress-on-host-network.md)).
 2. Traefik receives it on the node's host network and runs the namespace's `cloudflare-only`
    chain: only Cloudflare's addresses pass, the visitor's address replaces Cloudflare's
    ([0090](adr/0090-visitor-address-from-cloudflare.md)), each visitor is rate-limited, and an
@@ -188,6 +191,8 @@ Known open bugs of the tools in use are listed in their component READMEs.
 | `prod` | The cluster this repository runs; nodes are named after it (`prod-01`...) |
 | Server, agent | A k3s node with etcd and the control plane, or a worker without ([0003](adr/0003-three-etcd-servers-plus-agents.md)) |
 | Ingress node | A node Traefik answers on, listed in DNS ([0042](adr/0042-ingress-on-host-network.md)) |
+| Pool | `prod.nodes.d3strukt0r.dev`: the ingress nodes' addresses, generated from the servers; every web name ends there ([0091](adr/0091-names-instead-of-addresses.md)) |
+| Application alias | `<two words>.customers.d3strukt0r.dev`: a customer application's own name for its cluster's pool, so it moves to another cluster on its own ([0092](adr/0092-customer-domain-aliases.md)) |
 | Component, cluster directory | `kubernetes/components/<app>/` says how something runs; `kubernetes/clusters/<name>/` says what runs where ([0068](adr/0068-per-cluster-layout.md)) |
 | `root`, `private` | The Argo CD Applications deploying this repository and the private one ([0067](adr/0067-public-and-private-repo.md)) |
 | Finalizer | Decides whether removing an app from git also removes what it deployed ([0060](adr/0060-argo-cd-finalizer.md)) |
