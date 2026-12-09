@@ -24,17 +24,28 @@ spec:
       # copy of its snippets folder, for the same reason as the API's nginx config (api.yaml): the
       # start script rewrites every file under /etc/nginx in place, so a read-only mount would stop
       # it. The image's policy does not allow images from api.manuele-robine.wedding.
+      # The same step writes a copy of the image's nginx.conf with two workers: `auto` starts one
+      # per CPU of the node, and each reserves ~30 MiB for its 65535 connections - 8 workers on an
+      # 8-CPU node came to ~256 MiB of the 320Mi limit (2026-12-09).
       initContainers:
         - name: nginx-snippets
           image: d3strukt0r/wedding-manuele-robine:pwa-latest
           imagePullPolicy: Always
-          command: [sh, -c, "cp /etc/nginx/snippets/* /snippets/ && cp /config/csp-header.conf /snippets/"]
+          command:
+            - sh
+            - -c
+            - >-
+              cp /etc/nginx/snippets/* /snippets/ && cp /config/csp-header.conf /snippets/ &&
+              sed 's/^worker_processes auto;/worker_processes 2;/' /etc/nginx/nginx.conf >
+              /nginx-conf/nginx.conf && grep -q '^worker_processes 2;' /nginx-conf/nginx.conf
           volumeMounts:
             - name: config
               mountPath: /config
               readOnly: true
             - name: nginx-snippets
               mountPath: /snippets
+            - name: nginx-conf
+              mountPath: /nginx-conf
       containers:
         - name: pwa
           image: d3strukt0r/wedding-manuele-robine:pwa-latest
@@ -53,6 +64,9 @@ spec:
           volumeMounts:
             - name: nginx-snippets
               mountPath: /etc/nginx/snippets
+            - name: nginx-conf
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
           # Over 2026-11-13..18: real memory (working set minus
           # active file cache) p95 244 MiB, the request; working set peak 244 MiB ÷ 0.8 - the limit
           # stays.
@@ -75,6 +89,9 @@ spec:
           configMap:
             name: pwa-config
         - name: nginx-snippets
+          emptyDir:
+            sizeLimit: 1Mi
+        - name: nginx-conf
           emptyDir:
             sizeLimit: 1Mi
 ---
