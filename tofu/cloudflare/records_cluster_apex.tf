@@ -1,5 +1,5 @@
 # Zones whose apex is on the prod cluster, like every web name: a proxied CNAME to
-# prod.d3strukt0r.dev, and www the same where something serves it. No wildcards (the admin,
+# prod.nodes.d3strukt0r.dev, and www the same where something serves it. No wildcards (the admin,
 # 2026-12-08): every proxied name is its own record. What serves each name is in the README's
 # "Names and what serves them". A zone moving its apex to the cluster is one entry here.
 locals {
