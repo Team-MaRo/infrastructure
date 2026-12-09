@@ -255,6 +255,18 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_txt_dmarc" {
   zone_id = local.zone_ids["d3strukt0r.dev"]
 }
 
+# Lets receivers send arepazo.ch's DMARC reports to an address here (RFC 7489 7.1); temporary, it
+# goes with the rua in records_arepazo_ch.tf.
+resource "cloudflare_dns_record" "d3strukt0r_dev_txt_dmarc_report_arepazo" {
+  provider = cloudflare.personal
+
+  content = "\"v=DMARC1\""
+  name    = "arepazo.ch._report._dmarc.d3strukt0r.dev"
+  ttl     = 1
+  type    = "TXT"
+  zone_id = local.zone_ids["d3strukt0r.dev"]
+}
+
 resource "cloudflare_dns_record" "d3strukt0r_dev_aaaa_apex" {
   provider = cloudflare.personal
 

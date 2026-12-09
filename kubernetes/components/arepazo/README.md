@@ -173,11 +173,17 @@ the pod (`components/reloader`).
 **No second factor required in the Zitadel organisation Arepazo** (user decision, 2026-11-20):
 the shop's customers log in there; for the owner a second factor is voluntary.
 
-**No DMARC record for `arepazo.ch`** (user decision, by 2026-11-20): its mail also leaves through
-Microsoft 365, which signs no DKIM for the domain yet (the `selector1`/`selector2` CNAMEs are
-missing), so that mail is aligned by SPF alone. WP Mail SMTP warns about the missing record. If
-one is ever added: `p=none` first, `p=quarantine` only once the owner turns on DKIM in
-Microsoft 365.
+**DMARC `p=none` for `arepazo.ch`, with reports for a while** (user decision 2026-12-09; before,
+no record at all, decided by 2026-11-20). Without a record Gmail called the shop's mail "DMARC:
+FAIL" and hid its images. The domain's own mail leaves through Microsoft 365, which signs no DKIM
+for it yet (the `selector1`/`selector2` CNAMEs are missing), so that mail aligns by SPF alone
+(`include:spf.protection.outlook.com`); mailomat's aligns through its DKIM (`mailomat.arepazo.ch`).
+`p=none` asks receivers to act on nothing, so a mail that fails is treated as before. Nobody here
+can see Microsoft 365's side, so the record asks for aggregate reports (`rua`) to
+`dmarc-arepazo@d3strukt0r.dev` (`tofu/cloudflare/records_arepazo_ch.tf`): they show which servers
+send as `arepazo.ch` and whether they pass. Temporary - once two weeks of reports show every
+legitimate sender passing, `rua` and its record in `d3strukt0r.dev` go and `p=none` stays.
+`p=quarantine` only once the owner turns on DKIM in Microsoft 365 and agrees.
 
 ## Runbooks
 
