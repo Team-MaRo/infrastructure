@@ -31,7 +31,7 @@ resource "cloudflare_dns_record" "cluster_apex" {
   for_each = local.cluster_apex_records
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = each.value.name
   proxied = true
   ttl     = 1

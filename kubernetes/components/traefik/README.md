@@ -11,8 +11,9 @@ dashboard's certificate (`certificate.yaml`), its Zitadel gate
 IP"), their Middlewares in `charts/cloudflare-only` - and
 the PodMonitor for its metrics (`pod-monitor.yaml`). It
 runs as a **DaemonSet on every ingress node's host network** and listens on the node's ports 80
-and 443 itself, IPv4 and IPv6. `prod.d3strukt0r.dev` has an A and an AAAA record per ingress
-node; a service on the cluster gets a CNAME to it and an `Ingress` (class `traefik`, the
+and 443 itself, IPv4 and IPv6. `prod.nodes.d3strukt0r.dev` has an A and an AAAA record per ingress
+node (DNS-only, from `tofu/cluster-dns`); a service on the cluster gets a CNAME to it, proxied by
+its own record, and an `Ingress` (class `traefik`, the
 default).
 
 ## Design
@@ -122,7 +123,7 @@ Traefik runs on the host network
   `tofu/cloudflare/scripts/origin-certs.sh` finds the ones missing
   ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md)). Until the Secret exists,
   Traefik keeps the self-signed one.
-- **Ingresses report `prod.d3strukt0r.dev` as their address** (`ingressEndpoint.hostname`).
+- **Ingresses report `prod.nodes.d3strukt0r.dev` as their address** (`ingressEndpoint.hostname`).
   k3s's values copy the address from Traefik's Service (`publishedService`), which as
   `ClusterIP` has none, and Argo CD counts an Ingress without an address as Progressing - the
   first Ingresses (Zitadel's) blocked their sync that way.

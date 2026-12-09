@@ -5,7 +5,7 @@
 resource "cloudflare_dns_record" "manuele_vaccari_ch_cname_webcenter_text_export" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "webcenter-text-export.manuele-vaccari.ch"
   proxied = true
   ttl     = 1

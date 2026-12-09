@@ -135,7 +135,7 @@ a comment) are the map's attributes. Everything else is written out per zone in
 | `records_mailomat.tf` | `mailomat_personal`, `mailomat_arepazo` | SPF, DKIM (`mom1`) and MX on `mailomat.<domain>` | `arepazo.ch`, `d3strukt0r.dev`, `robines.space`, `wundexpertinplus.com` |
 | `records_addy.tf` | `addy` | addy's two MX, SPF, two DKIM CNAMEs and verification TXT | `d3st.dev`, `d3st.org`, `d3strukt0r.dev`, `robines.space`, `rubyn.li` |
 | `records_no_mail.tf` | `no_mail` | null MX, SPF `-all`, DMARC `p=reject` | `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
-| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to `prod.d3strukt0r.dev`, and `www` the same where something serves it | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
+| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to `prod.nodes.d3strukt0r.dev`, and `www` the same where something serves it | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
 
 Instances are keyed `"<domain> <record>"` (`cloudflare_dns_record.addy["rubyn.li mx2"]`). A
 set split by account (CAA, mailomat) has one resource per provider and picks its domains by
@@ -204,7 +204,7 @@ Things that will bite:
 Every web name points at the prod cluster; the old DigitalOcean server (`prod-old`) and its
 records are gone (2026-10-04).
 
-- **A service gets its own record**, a CNAME to `prod.d3strukt0r.dev`. No zone has a wildcard
+- **A service gets its own record**, a CNAME to `prod.nodes.d3strukt0r.dev`. No zone has a wildcard
   (since 2026-12-08, "Design"), so a name without a record does not resolve.
 - **The apexes of `d3st.dev`, `d3st.org`, `d3strukt0r.me` and `manuele-vaccari.ch`** point at
   the cluster too. The first three redirect to `d3strukt0r.dev`
@@ -213,13 +213,15 @@ records are gone (2026-10-04).
 - **A zone in the arepazo account cannot CNAME there**: Cloudflare refuses a proxied CNAME to
   a proxied name in another account (error 1014). `arepazo.ch` therefore has its own A and
   AAAA record per node from the same `local.prod_nodes` - a node change updates it too.
-- **`prod.d3strukt0r.dev` is the cluster**: one proxied A and one AAAA record per node
-  (`local.prod_nodes` in `records_d3strukt0r_dev.tf`), and Cloudflare spreads requests over
-  them. IPv6 reaches the cluster only through Traefik on the nodes' host network
-  ([ADR 0036](../../docs/adr/0036-ipv4-only-cluster.md)). The node IPs are
-  written there by hand (no other module's state is readable from here), so **adding or
-  replacing a node means updating that map**, until a Hetzner Load Balancer gives the
-  cluster one address.
+- **`prod.nodes.d3strukt0r.dev` is the cluster**: a DNS-only A and AAAA record per ingress node,
+  generated from the servers by [`tofu/cluster-dns`](../cluster-dns/README.md)
+  ([0091](../../docs/adr/0091-names-instead-of-addresses.md)); since 2026-12-09 every web name
+  here points at it. A proxied name is proxied by its own record, and Cloudflare still tries
+  another address when one does not answer (tested 2026-12-08: a pool whose first address
+  refused every connection answered every request). IPv6 reaches the cluster only through
+  Traefik on the nodes' host network ([ADR 0036](../../docs/adr/0036-ipv4-only-cluster.md)).
+  The former typed pools `prod.d3strukt0r.dev` and `direct.prod.d3strukt0r.dev` and their map
+  `local.prod_nodes` go once nothing needs them; the map still feeds `arepazo.ch`.
 
 ### Names and what serves them
 
@@ -234,8 +236,8 @@ reaches the origin. It is to be off everywhere once Traefik redirects HTTP to HT
 [`kubernetes/components/traefik/README.md`,
 "Decisions"](../../kubernetes/components/traefik/README.md#decisions)).
 
-**On the cluster** (proxied, each a CNAME to `prod.d3strukt0r.dev`, except `arepazo.ch`; those marked
-DNS-only CNAME to `direct.prod.d3strukt0r.dev` instead):
+**On the cluster** (each a CNAME to `prod.nodes.d3strukt0r.dev`, proxied unless marked DNS-only,
+except `arepazo.ch`):
 
 | Name | Serves | Login | HTTPS |
 |---|---|---|---|
@@ -261,9 +263,9 @@ DNS-only CNAME to `direct.prod.d3strukt0r.dev` instead):
 | `goldilocks.d3strukt0r.dev` | Goldilocks (VPA's recommended requests) | oauth2-proxy | on |
 | `traefik.d3strukt0r.dev` | Traefik's dashboard (IngressRoute) | oauth2-proxy | on |
 | `oauth2-proxy.d3strukt0r.dev` | oauth2-proxy's own callback | - | on |
-| `prod.d3strukt0r.dev` | the nodes themselves; no route, Traefik answers 404 with its default certificate | - | on |
-| `direct.prod.d3strukt0r.dev` | the nodes themselves, **DNS-only** (A/AAAA per node): the entry point for what cannot go through the proxy; publishes the nodes' addresses, so every proxied route admits only Cloudflare (`kubernetes/charts/cloudflare-only`) | - | - |
-| `registry.d3strukt0r.dev` | zot, the container registry - **DNS-only**, CNAME to `direct.prod.d3strukt0r.dev`: a push sends each layer in one request, larger than the proxy takes ("Context") | zot's own | - |
+| `prod.nodes.d3strukt0r.dev` | the ingress nodes themselves, **DNS-only** (A/AAAA per node, from `tofu/cluster-dns`): what every name here points at; publishes the nodes' addresses, so every proxied route admits only Cloudflare (`kubernetes/charts/cloudflare-only`) | - | - |
+| `prod.d3strukt0r.dev`, `direct.prod.d3strukt0r.dev` | the former pools (proxied / DNS-only, typed); nothing points at them since 2026-12-09, they go next | - | - |
+| `registry.d3strukt0r.dev` | zot, the container registry - **DNS-only**: a push sends each layer in one request, larger than the proxy takes ("Context") | zot's own | - |
 | `d3st.dev`, `d3st.org` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | on |
 | `d3strukt0r.me` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | **off** |
 | `wundexpertinplus.ch`, `www.wundexpertinplus.ch`, `wundexpertin-bl.ch`, `www.wundexpertin-bl.ch` | domain-redirects: 302 to `https://www.wundexpertinplus.com`, path kept | - | on |

@@ -127,13 +127,13 @@ spec:
         type: ClusterIP
     # An Ingress's status names its address, and Argo CD counts an Ingress healthy only once
     # that is set. k3s copies it from Traefik's Service, which as ClusterIP has none, so name the
-    # cluster's DNS entry point instead.
+    # cluster's DNS entry point instead, the pool tofu/cluster-dns generates.
     providers:
       kubernetesIngress:
         publishedService:
           enabled: false
         ingressEndpoint:
-          hostname: prod.d3strukt0r.dev
+          hostname: prod.nodes.d3strukt0r.dev
       # Names generated from CRDs join namespace and name with "_" (phpmyadmin_oauth2-proxy), so
       # two objects can never end up with the same name. An Ingress references a Middleware as
       # <namespace>_<name>@kubernetescrd.
