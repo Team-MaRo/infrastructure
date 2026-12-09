@@ -46,7 +46,8 @@ as it is (2026-11-20), and own DNS only matters the day the proxy goes. When it 
 must support apex flattening.
 
 The trigger is a change to Cloudflare's free plan, or a self-hostable answer to distributed HTTP
-floods. The choice between PowerDNS and Technitium is parked until then.
+floods. Nothing is built before it; the server is PowerDNS (chosen over Technitium on
+2026-12-03).
 
 ### Consequences
 
@@ -85,11 +86,16 @@ floods. The choice between PowerDNS and Technitium is parked until then.
   proxy goes. Before that, separate decisions reduce the coupling: acme-dns for certificates
   ([0043](0043-certificates-dns-01.md)) and a WAF ([0046](0046-coraza-waf.md)).
 - Anubis, a self-hostable proof-of-work gate for whole sites, is noted as a possible answer to
-  scraping floods (2026-11-20, not decided).
+  scraping floods (2026-11-20, not decided). Decided 2026-12-09 (admin): only for a site under a
+  scraping flood or a site without Cloudflare's proxy, never in advance.
+- CrowdSec, which bans addresses for their behaviour across many requests (probing, login
+  attempts, crawling) where the rate limit and a WAF judge one request or one second: decided
+  2026-12-09 (admin) to use it, built together with leaving Cloudflare's proxy, not before.
 - Cloudflare partial setup: <https://developers.cloudflare.com/dns/zone-setups/partial-setup/>
 - Cloudflare zone transfers: <https://developers.cloudflare.com/dns/zone-setups/zone-transfers/>
 - Cloudflare CNAME flattening: <https://developers.cloudflare.com/dns/cname-flattening/>
 - PowerDNS `ALIAS`: <https://doc.powerdns.com/authoritative/guides/alias.html>
 - Technitium DNS Server: <https://technitium.com/dns/>
 - Anubis: <https://github.com/TecharoHQ/anubis>
+- CrowdSec: <https://docs.crowdsec.net/>
 - Hetzner DDoS protection: <https://www.hetzner.com/unternehmen/ddos-schutz/>
