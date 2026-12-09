@@ -139,6 +139,12 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   lower ones, a volume's higher usage level its lower ones, and `ClamavDown` the alerts it
   causes; each rule's reason is the comment beside it in [`values.yaml`](values.yaml)
   (`alertmanager.config.inhibit_rules`).
+- **A warning that lasts escalates** ([0056](../../../docs/adr/0056-alert-delivery-ntfy.md)):
+  warnings repeat only every 4 hours at the lower priority, so one still firing after 2 hours
+  raises `WarningUnresolved` (critical, [`rules.yaml`](rules.yaml)), which its own route in
+  [`values.yaml`](values.yaml) sends every hour. It carries the warning's labels and its name in
+  `warning`; the warning itself keeps arriving beside it. Alertmanager cannot change an alert's
+  severity over time, hence a second alert from Prometheus' `ALERTS` series.
 - **The Watchdog heartbeat**: the chart's always-firing `Watchdog` alert is routed to Gatus
   (receiver `watchdog`, the token from OpenBao `secret/gatus` through the ExternalSecret
   `alertmanager-ntfy`). Gatus alerts when the heartbeat stops arriving - Alertmanager down,
@@ -418,7 +424,9 @@ in their description; the chart's are explained in the
 [runbooks](https://runbooks.prometheus-operator.dev/), which each alert links as `runbook_url`.
 A known cause being worked on can be silenced in Alertmanager's UI
 (`https://alertmanager.d3strukt0r.dev`, Silences → New Silence),
-for a fixed time.
+for a fixed time. A warning that has fired for 2 hours has escalated: silence it as well as
+`WarningUnresolved` with `warning=<its alertname>` - or both at once with one silence on a label
+they share, such as the namespace.
 
 **A volume alert** (80 %, 90 %, 95 %) is answered by growing the volume: raise the PVC's
 storage request - in the values or manifest that defines it, then push - and Hetzner resizes

@@ -85,9 +85,10 @@ Declined on 2026-11-24 ("no emails") as a second channel.
 
 ## More Information
 
-- Next stage (decided 2026-11-24, not built): no email channel; a warning that keeps firing
-  escalates to critical after a set time, the delay going into the Alertmanager config when
-  built. After that: ntfy self-hosted outside the cluster, Gatus with its own
+- Next stage (decided 2026-11-24): no email channel; a warning that keeps firing escalates to
+  critical - built 2026-12-09: after 2 hours, then sent hourly (`WarningUnresolved`,
+  [`kubernetes/components/kube-prometheus-stack/README.md`,
+  "Alerts"](../../kubernetes/components/kube-prometheus-stack/README.md#alerts)). After that: ntfy self-hosted outside the cluster, Gatus with its own
   token ([`kubernetes/components/gatus/README.md`](../../kubernetes/components/gatus/README.md)).
 - [`kubernetes/components/kube-prometheus-stack/README.md`,
   "Alerts"](../../kubernetes/components/kube-prometheus-stack/README.md#alerts) - receivers, inhibit
