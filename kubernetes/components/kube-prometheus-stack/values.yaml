@@ -190,6 +190,12 @@ alertmanager:
         # Informational alerts (throttling and the like) stay in Grafana, off the phone.
         - receiver: "null"
           matchers: [severity = "info"]
+        # A warning firing for 2 hours (rules.yaml WarningUnresolved): critical, and every hour
+        # instead of every 4 (ADR 0056).
+        - receiver: ntfy-critical
+          matchers: [alertname = "WarningUnresolved"]
+          group_by: [namespace, alertname, warning]
+          repeat_interval: 1h
         - receiver: ntfy-critical
           matchers: [severity = "critical"]
     inhibit_rules:

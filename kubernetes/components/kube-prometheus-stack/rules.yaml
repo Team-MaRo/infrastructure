@@ -9,6 +9,22 @@ spec:
   groups:
     - name: cluster
       rules:
+        # A warning nobody answers would otherwise only repeat every 4 hours at the lower
+        # priority. After 2 hours of firing it becomes critical, sent hourly (values.yaml route,
+        # ADR 0056). The warning's own name moves to the label `warning`, since Prometheus sets
+        # `alertname` to this rule's; its other labels stay, so each firing warning escalates on
+        # its own. Silencing a long warning needs both (README "When an alert arrives").
+        - alert: WarningUnresolved
+          expr: label_replace(ALERTS{alertstate="firing", severity="warning"}, "warning", "$1", "alertname", "(.+)")
+          for: 2h
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.warning }}{{ with $labels.namespace }} in {{ . }}{{ end }} has been firing for over 2 hours."
+            description: >-
+              The warning's own message (Alertmanager, alertname {{ $labels.warning }}) says what
+              to do. Fix it, or silence both: the warning, and WarningUnresolved with
+              warning={{ $labels.warning }}.
         # The k3s upgrade Jobs and kured cordon a node and uncordon it when done. One that
         # stays cordoned means a failed upgrade Job or a drain that cannot finish.
         - alert: NodeCordonedTooLong
