@@ -153,6 +153,8 @@ spec:
               {{- if include "wordpress.woocommerce" . }}
               # WooCommerce's log entries into php-fpm's log, not the bucket (README "WooCommerce").
               cp /config/woocommerce-logs.php mu-plugins/
+              # PDF Invoices & Packing Slips in Swiss German on a de_CH site (README "WooCommerce").
+              cp /config/pdf-invoices-de-ch.php mu-plugins/
               # Geolocation from Cloudflare's header or a country database in the pod (README
               # "WooCommerce"): the database from the bucket the CronJob geoip fills; if the bucket
               # has none yet, this or last month's straight from DB-IP. Without either the site

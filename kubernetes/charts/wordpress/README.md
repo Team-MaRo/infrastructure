@@ -643,6 +643,13 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
   To read them:
   `kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c php-fpm | grep 'woocommerce '`,
   or in Grafana `{namespace="<site>", container="php-fpm"} |= "woocommerce "`.
+- **PDF invoices in Swiss German** (`files/pdf-invoices-de-ch.php`): PDF Invoices & Packing
+  Slips has no de_CH translation (8 of its ~1,450 strings on translate.wordpress.org, 2026-11-24),
+  and WordPress does not fall back from de_CH to de_DE, so a de_CH shop's invoices came out in
+  English. The plugin picks its translation file through `plugin_locale`, also when it reloads it
+  for an emailed invoice; the mu-plugin answers de_DE there for de_CH and writes ss for ß in what
+  that file returns. Other languages (es_ES) are untouched. It goes once a de_CH pack ships
+  (90 % translated), which a converted .po submitted as suggestions is meant to bring.
 - **Geolocation without the bucket and without outside services**
   (`files/woocommerce-geolocation.php`): WooCommerce looks for a visitor's country (for taxes and shipping before an address is known)
   in a proxy's country header, then in its MaxMind integration - whose database it keeps under the
