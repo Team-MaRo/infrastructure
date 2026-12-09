@@ -57,8 +57,11 @@ it once, the admin re-points it, and it names nobody (two words decided by the a
   and appears in no certificate log.
 - **One alias per customer application, wherever its zone is** (the admin, 2026-12-09): every
   hostname of the application points at its alias - in the admin's account, in the customer's own
-  Cloudflare account or at their provider. Moving the application is a change to its alias's
-  target alone. The admin's own applications have none and move with their cluster.
+  Cloudflare account or at their provider; where the zone is ours, the apex points at the alias
+  and `www` and the application's other names at the apex. Moving the application is a change to
+  its alias's target alone, once its database and secrets are on the target
+  ([`tofu/cluster-dns/README.md`](../../tofu/cluster-dns/README.md), "Moving an application to
+  another cluster"). The admin's own applications have none and move with their cluster.
 - **The application's definition defines its alias** (the admin, 2026-12-08): one entry per
   application holds its name, its cluster and its hostnames; its random words and its alias record
   follow from that entry. The record's Cloudflare comment names the application - a comment stays
