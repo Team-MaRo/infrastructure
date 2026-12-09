@@ -251,7 +251,7 @@ reaches the origin. It is to be off everywhere once Traefik redirects HTTP to HT
 | `weleda-webcenter-text-export.d3strukt0r.dev` | weleda-webcenter-text-export (the Web Center text converter; a Cloudflare Worker until 2026-11-24) | - | on |
 | `webcenter-text-export.manuele-vaccari.ch` | weleda-webcenter-text-export: 302 to `https://weleda-webcenter-text-export.d3strukt0r.dev`, path kept (GitHub Pages until 2026-11-24) | - | **off** |
 | `manuele-robine.wedding`, `www.manuele-robine.wedding`, `wedding-manuele-robine.d3strukt0r.dev` | wedding-manuele-robine, the website (pwa) | - | on |
-| `api-wedding-manuele-robine.d3strukt0r.dev` | wedding-manuele-robine, its API | - | on |
+| `api.manuele-robine.wedding` (through the wedding's alias), `api-wedding-manuele-robine.d3strukt0r.dev` (until the website has switched) | wedding-manuele-robine, its API | - | on |
 | `status.d3strukt0r.dev` | Gatus status page | - | on |
 | `auth.d3strukt0r.dev` | Zitadel and its login page | - | on |
 | `argocd.d3strukt0r.dev` | Argo CD | Zitadel | on |

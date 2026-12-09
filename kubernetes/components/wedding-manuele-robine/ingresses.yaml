@@ -1,7 +1,7 @@
 ---
-# The website under the wedding's own domain (with www.) and under
-# d3strukt0r.dev; the API only under d3strukt0r.dev, as before. Their records are in
-# tofu/cloudflare. No className: Traefik is the cluster's default IngressClass.
+# The website under the wedding's own domain (with www.) and under d3strukt0r.dev; the API
+# under api.manuele-robine.wedding and, until the website has switched, d3strukt0r.dev. Their
+# records are in tofu/cloudflare. No className: Traefik is the cluster's default IngressClass.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -46,11 +46,12 @@ metadata:
 spec:
   tls:
     - hosts:
+        - api.manuele-robine.wedding
         - api-wedding-manuele-robine.d3strukt0r.dev
       secretName: api-tls
   rules:
-    - host: api-wedding-manuele-robine.d3strukt0r.dev
-      http:
+    - host: api.manuele-robine.wedding
+      http: &api
         paths:
           - path: /
             pathType: Prefix
@@ -59,3 +60,5 @@ spec:
                 name: api
                 port:
                   name: http
+    - host: api-wedding-manuele-robine.d3strukt0r.dev
+      http: *api

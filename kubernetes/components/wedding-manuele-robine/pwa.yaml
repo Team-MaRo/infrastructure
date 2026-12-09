@@ -20,6 +20,21 @@ spec:
       labels:
         app.kubernetes.io/name: pwa
     spec:
+      # Our Content-Security-Policy (config/csp-header.conf) replaces the image's in a writable
+      # copy of its snippets folder, for the same reason as the API's nginx config (api.yaml): the
+      # start script rewrites every file under /etc/nginx in place, so a read-only mount would stop
+      # it. The image's policy does not allow images from api.manuele-robine.wedding.
+      initContainers:
+        - name: nginx-snippets
+          image: d3strukt0r/wedding-manuele-robine:pwa-latest
+          imagePullPolicy: Always
+          command: [sh, -c, "cp /etc/nginx/snippets/* /snippets/ && cp /config/csp-header.conf /snippets/"]
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: nginx-snippets
+              mountPath: /snippets
       containers:
         - name: pwa
           image: d3strukt0r/wedding-manuele-robine:pwa-latest
@@ -35,6 +50,9 @@ spec:
           ports:
             - name: http
               containerPort: 80
+          volumeMounts:
+            - name: nginx-snippets
+              mountPath: /etc/nginx/snippets
           # Over 2026-11-13..18: real memory (working set minus
           # active file cache) p95 244 MiB, the request; working set peak 244 MiB ÷ 0.8 - the limit
           # stays.
@@ -52,6 +70,13 @@ spec:
               path: /
               port: http
             periodSeconds: 30
+      volumes:
+        - name: config
+          configMap:
+            name: pwa-config
+        - name: nginx-snippets
+          emptyDir:
+            sizeLimit: 1Mi
 ---
 apiVersion: v1
 kind: Service
