@@ -5,7 +5,7 @@
 resource "cloudflare_dns_record" "robines_space_cname_old" {
   provider = cloudflare.personal
 
-  content = "prod.nodes.d3strukt0r.dev"
+  content = "noble-sloth.customers.d3strukt0r.dev"
   name    = "old.robines.space"
   proxied = true
   ttl     = 1

@@ -27,7 +27,7 @@ resource "cloudflare_dns_record" "wundexpertinplus_com_aaaa_www" {
 resource "cloudflare_dns_record" "wundexpertinplus_com_cname_old" {
   provider = cloudflare.personal
 
-  content = "prod.nodes.d3strukt0r.dev"
+  content = "pleasing-blowfish.customers.d3strukt0r.dev"
   name    = "old.wundexpertinplus.com"
   proxied = true
   ttl     = 1
