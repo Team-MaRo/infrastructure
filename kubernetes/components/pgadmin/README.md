@@ -46,12 +46,12 @@ line kept current by Keel, namespace `pgadmin`). How the cluster's manifests fit
   privilege escalation - and Zitadel handles passwords. The root filesystem is not read-only:
   the entrypoint writes its config into the image at start.
 - **Settings that differ from pgAdmin's defaults** (`config_system.py`, loaded last):
-  `SESSION_COOKIE_SECURE`, and `ENHANCED_COOKIE_PROTECTION = False` - it ties a session to the
-  client's IP address, and was switched off while pgAdmin saw a Cloudflare address that can change
-  between two requests. Since 2026-12-08 `X-Forwarded-For` names the visitor
+  `SESSION_COOKIE_SECURE`. `ENHANCED_COOKIE_PROTECTION` is left at its default, on: it ties a
+  session to the visitor's IP address, which pgAdmin sees since 2026-12-08
   ([`../traefik/README.md`, "Client address and forwarded
-  headers"](../traefik/README.md#client-address-and-forwarded-headers)); switching it on is a
-  decision of its own.
+  headers"](../traefik/README.md#client-address-and-forwarded-headers)); before, it saw a
+  Cloudflare address that changes between requests and had it off. A visitor whose address
+  changes (a phone switching networks) logs in again.
 - **One replica, `Recreate`**: the old pod must stop before the new one migrates the database. 8
   Gunicorn threads instead of 25 for a handful of users. Memory (`resources` in
   [`deployment.yaml`](deployment.yaml), the derivation beside it): large result sets are held in

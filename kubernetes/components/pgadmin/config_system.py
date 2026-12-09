@@ -35,9 +35,3 @@ MASTER_PASSWORD_REQUIRED = False
 
 # The cookie only over HTTPS; Traefik ends TLS in front of pgAdmin.
 SESSION_COOKIE_SECURE = True
-
-# Off: it ties a session to the client's IP address. Switched off while pgAdmin saw a Cloudflare
-# address that can change between two requests, which would log users out at random; since
-# 2026-12-08 X-Forwarded-For names the visitor (components/traefik README "Client address and
-# forwarded headers"), and switching it on is a decision of its own.
-ENHANCED_COOKIE_PROTECTION = False

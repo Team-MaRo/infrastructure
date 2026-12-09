@@ -278,7 +278,13 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   (server admin, which includes Admin of its organisation; `allow_assign_grafana_admin`), and
   `role_attribute_strict` refuses everyone else. Sign-out ends the Zitadel session too
   (`signout_redirect_url`). Only settings that differ from Grafana's defaults are written;
-  new users are created at their first login (`allow_sign_up`, a default).
+  new users are created at their first login (`allow_sign_up`, a default). The local admin
+  login is the break-glass way in; besides Grafana's default lockout per username, failed
+  logins lock out the visitor's address too (`security.disable_ip_address_login_protection:
+  false`, off by default). That works since 2026-12-08, when Grafana started seeing the visitor
+  rather than Cloudflare's or Traefik's address
+  ([`../traefik/README.md`, "Client address and forwarded
+  headers"](../traefik/README.md#client-address-and-forwarded-headers)).
 - **Grafana traces its requests** (`tracing.opentelemetry.otlp.address` in `grafana.ini`) to the
   Alloy on its node, which redacts and forwards them to Tempo
   ([`../alloy/README.md`](../alloy/README.md)); a request through Traefik is one trace with
