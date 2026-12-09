@@ -1,11 +1,10 @@
 # DNS records for d3strukt0r.dev (personal account).
 
-# The prod cluster's entry point: one A and one AAAA record per node, each node's public
-# addresses. Traefik listens on every node's host network, IPv4 and IPv6 alike, and
-# Cloudflare spreads requests over the records. Services on the cluster CNAME to this name.
-# The addresses are not in any other module's state this one can read, so adding or
-# replacing a node means updating this map - until a Hetzner Load Balancer gives the cluster
-# one address.
+# Every web name on the cluster points at prod.nodes.d3strukt0r.dev, the DNS-only pool
+# tofu/cluster-dns generates from the servers (docs/adr/0091); a proxied name is proxied by its own
+# record. The two typed pools below are what they pointed at before (2026-12-09); nothing points at
+# them any more, and they go next. The map stays for arepazo.ch's records
+# (records_arepazo_ch.tf) until that zone points at its alias instead.
 locals {
   prod_nodes = {
     "prod-01" = { ipv4 = "178.104.135.61", ipv6 = "2a01:4f8:1c1e:9487::1" }
@@ -49,10 +48,7 @@ moved {
   to   = cloudflare_dns_record.d3strukt0r_dev_aaaa_prod["prod-01"]
 }
 
-# The prod cluster's direct entry point: like prod.d3strukt0r.dev, one A and one AAAA record per
-# node, but DNS-only. Services that cannot go through Cloudflare's proxy CNAME to this name, so the
-# node addresses are listed once. Publishing them is safe for the proxied services: each of their
-# routes admits only Cloudflare (kubernetes/charts/cloudflare-only).
+# The former DNS-only pool, like prod.d3strukt0r.dev but not proxied - see the top of this file.
 resource "cloudflare_dns_record" "d3strukt0r_dev_a_direct_prod" {
   for_each = local.prod_nodes
   provider = cloudflare.personal
@@ -81,7 +77,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_aaaa_direct_prod" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_registry" {
   provider = cloudflare.personal
 
-  content = "direct.prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "registry.d3strukt0r.dev"
   ttl     = 1
   type    = "CNAME"
@@ -92,7 +88,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_registry" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_auth" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "auth.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -104,7 +100,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_auth" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_argocd" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "argocd.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -116,7 +112,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_argocd" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_grafana" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "grafana.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -128,7 +124,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_grafana" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_rabbitmq" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "rabbitmq.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -140,7 +136,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_rabbitmq" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_prometheus" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "prometheus.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -152,7 +148,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_prometheus" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_alertmanager" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "alertmanager.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -164,7 +160,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_alertmanager" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_oauth2_proxy" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "oauth2-proxy.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -176,7 +172,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_oauth2_proxy" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_traefik" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "traefik.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -188,7 +184,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_traefik" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_phpmyadmin" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "phpmyadmin.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -200,7 +196,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_phpmyadmin" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_goldilocks" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "goldilocks.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -213,7 +209,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_goldilocks" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_matomo" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "matomo.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -225,7 +221,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_matomo" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_pgadmin" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "pgadmin.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -237,7 +233,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_pgadmin" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_wedding_manuele_robine" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "wedding-manuele-robine.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -248,7 +244,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_wedding_manuele_robine" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_api_wedding_manuele_robine" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "api-wedding-manuele-robine.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -260,7 +256,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_api_wedding_manuele_robin
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_status" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "status.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -272,7 +268,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_status" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_openbao" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "openbao.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -285,7 +281,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_openbao" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_old" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "old.d3strukt0r.dev"
   proxied = true
   ttl     = 1
@@ -365,7 +361,7 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_aaaa_apex" {
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_weleda_webcenter_text_export" {
   provider = cloudflare.personal
 
-  content = "prod.d3strukt0r.dev"
+  content = "prod.nodes.d3strukt0r.dev"
   name    = "weleda-webcenter-text-export.d3strukt0r.dev"
   proxied = true
   ttl     = 1

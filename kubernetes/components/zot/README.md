@@ -37,8 +37,8 @@ Zitadel ("Sign in with Single Sign-On", role `infra-admin`).
 - **Docker-format manifests are accepted** (`http.compat: ["docker2s2"]`): without it a push from
   Docker's classic builder gets 415, and the mirror would convert Docker Hub's images to OCI and
   change their digests, so images pinned by digest would not be found.
-- **DNS-only**: `registry.d3strukt0r.dev` is a CNAME to `direct.prod.d3strukt0r.dev`, the nodes'
-  own addresses (`tofu/cloudflare`). Cloudflare's proxy limits the size of one request
+- **DNS-only**: `registry.d3strukt0r.dev` is a CNAME to `prod.nodes.d3strukt0r.dev`, the ingress
+  nodes' own addresses (`tofu/cloudflare`, `tofu/cluster-dns`). Cloudflare's proxy limits the size of one request
   ([`tofu/cloudflare/README.md`](../../../tofu/cloudflare/README.md#context)) and a push sends
   each layer in one request - the official PHP image's base layer is 118 MB. So the Ingress (`ingress.yaml`) has no `cloudflare-only`, carries the label
   `d3strukt0r.dev/dns-only: "true"` for Kyverno's guard, and a rate limit of its own

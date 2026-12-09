@@ -51,7 +51,7 @@ them"](../../../tofu/cloudflare/README.md#names-and-what-serves-them)).
 
 ### Adding a domain
 
-Point its apex at the cluster (`tofu/cloudflare`, a proxied CNAME to `prod.d3strukt0r.dev`), add
+Point its apex at the cluster (`tofu/cloudflare`, a proxied CNAME to `prod.nodes.d3strukt0r.dev`), add
 the name to `dnsNames` in `certificate.yaml` and to the `match` of both routes - or, for another
 target, a middleware and routes of its own.
 

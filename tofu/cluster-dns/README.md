@@ -31,11 +31,10 @@ carries the comment `tofu/cluster-dns` in Cloudflare.
   apply there, apply here, wait one TTL, then stop its Traefik. Adding one: Traefik first, then the
   label and both applies.
 - **An empty pool is refused**: the plan fails if no server carries `ingress=true`.
-- **Not here**: the web names themselves stay in [`tofu/cloudflare`](../cloudflare/README.md). On
-  2026-12-08 they still point at the typed pools `prod.d3strukt0r.dev` and
-  `direct.prod.d3strukt0r.dev`; they move to `prod.nodes.d3strukt0r.dev` once a night test shows
-  that Cloudflare still retries another address through a DNS-only CNAME target
-  ([0091](../../docs/adr/0091-names-instead-of-addresses.md), "More Information").
+- **Not here**: the web names themselves stay in [`tofu/cloudflare`](../cloudflare/README.md); since
+  2026-12-09 each is a CNAME to `prod.nodes.d3strukt0r.dev`, proxied by its own record. Cloudflare
+  still tries another address through such a DNS-only target when one does not answer (tested
+  2026-12-08, [0091](../../docs/adr/0091-names-instead-of-addresses.md), "More Information").
 
 ## Credentials
 

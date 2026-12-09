@@ -127,8 +127,11 @@ ranges stay addresses: they are identities or filters, not something anyone poin
 - Not yet tested: whether k3s issues its serving certificate with the new names on a restart, and
   Ansible's host from the inventory by name; both are checked before the kubeconfig and the
   inventory switch over.
-- Not yet tested, before the service records move to the pool: whether Cloudflare, when one
-  address does not answer, still retries another when the addresses come from a DNS-only CNAME
-  target rather than the proxied name's own records. Tested at night by stopping Traefik on one
-  node; until it passes, the two old pools stay.
+- Tested on 2026-12-08, before the service records moved to the pool: Cloudflare, when one
+  address does not answer, still tries another when the addresses come from a DNS-only CNAME
+  target rather than the proxied name's own records. A temporary pool whose first address was
+  the worker (which runs no Traefik and refuses port 443) answered every one of 150 requests
+  through a proxied CNAME, as the same addresses as proxied records did, while the worker logged a
+  refused connection for nearly every request. Per Cloudflare location the first address is
+  preferred; across locations the live traffic is spread over all ingress nodes.
 - Customers pointing their domains at the cluster: [0092](0092-customer-domain-aliases.md).
