@@ -65,7 +65,8 @@ scan in it (2026-11-08); refusing what clamd does not call clean (2026-11-10).
 - Good, because refusing ambiguous bodies closes parser differences for every language at once.
 - Bad, because while clamd is down, every scanned upload on every site is refused (503) - also a
   login form the scan reads. Report mode is the documented way back.
-- Bad, because it proves "from Cloudflare", not "from our Cloudflare account".
+- Bad, because it proves "from Cloudflare", not "from our Cloudflare account" - until the next
+  stage under "More Information".
 - Bad, because the plugin is ours to maintain, and Traefik runs it in its Go interpreter (Yaegi),
   so it is tested per Traefik version.
 
@@ -119,6 +120,27 @@ scan in it (2026-11-08); refusing what clamd does not call clean (2026-11-10).
 
 ## More Information
 
+- **Next stage (decided 2026-12-09, not built): proving "from our account"** with zone-level
+  authenticated origin pulls and a CA of our own. Cloudflare presents a client certificate that
+  our CA signed, uploaded to each proxied zone; Traefik requires it on every proxied route
+  through a TLS option in the `cloudflare-only` chart, and the IP allowlist stays as a second
+  layer. Cloudflare's global certificate was not chosen: every Cloudflare customer's requests
+  carry it, so it proves nothing more than the allowlist (researched 2026-12-09).
+  - The certificate and its key are uploaded once by hand, with a runbook; OpenTofu manages only
+    the zone setting (`cloudflare_authenticated_origin_pulls_settings`). The provider's
+    certificate resource needs the private key with no write-only variant, so the key would land
+    in the state ([0013](0013-secrets-in-openbao.md)) - the admin chose the manual upload over
+    that.
+  - Order: first no zone left on SSL mode `flexible` (Cloudflare's automatic SSL/TLS scans of
+    2026-12-21 to 2027-01-06), then the redirect from HTTP to HTTPS in Traefik
+    ([`kubernetes/components/traefik/README.md`,
+    "Decisions"](../../kubernetes/components/traefik/README.md#decisions)), then origin pulls.
+    Origin pulls do not apply to plain HTTP, so another customer's zone on `flexible` could still
+    reach port 80 until port 80 answers proxied names only with the redirect.
+  - Rejected (researched 2026-12-09): Cloudflare Tunnel, which proves the account but puts a
+    `cloudflared` pod in every request's path and ties the cluster deeper to Cloudflare
+    ([0033](0033-own-dns-eventually.md)); a secret header set by a Cloudflare rule, which would
+    sit in the OpenTofu state and leak through logs.
 - [`kubernetes/charts/cloudflare-only/README.md`](../../kubernetes/charts/cloudflare-only/README.md) -
   the chain, how an app gets its copy, raising an app's rate limit.
 - [`kubernetes/components/traefik/README.md`,

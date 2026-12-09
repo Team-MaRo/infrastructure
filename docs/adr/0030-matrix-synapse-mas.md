@@ -94,10 +94,25 @@ Design decided before the build (2026-11-20), to be written into its component R
   volume optional (emptyDir); switch once released.
 - Bridges (Signal and WhatsApp first; Threema has no maintained bridge for personal accounts)
   outside the chart, each on the shared PostgreSQL.
+- Bridges decided 2026-12-09 (admin: "yes all bridges"): all six - Signal, WhatsApp, Telegram,
+  Discord, Meta (Messenger and Instagram) and Google Messages - added one at a time, each measured
+  for 14 days before the next ([0011](0011-memory-sizing.md)). WhatsApp is tried with a test
+  account first; the ban risk is accepted (WhatsApp on 2026-12-03, Meta with the bridges).
+- Database connections: at their defaults Synapse, MAS and six bridges would hold most of the
+  shared PostgreSQL's 100 connections (3 reserved for superusers), so their pools are set smaller
+  at the build. Chosen 2026-12-09: the bridgev2 bridges 3 open and 1 idle, mautrix-discord 5, MAS
+  5, Synapse at the chart's 10 (defaults read 2026-12-09: bridgev2 5/1, mautrix-discord 20/2,
+  MAS 10).
+- Login by QR code (MSC4108) is wanted (admin, 2026-12-09): ESS turns it on by default and it
+  needs MAS; at the build its rendezvous paths must pass our route through `cloudflare-only`.
 - Calls through LiveKit and lk-jwt-service with LiveKit's built-in TURN.
 - Alerts: Alertmanager had no Matrix receiver on 2026-11-20; a webhook bridge (Hookshot or
   matrix-alertmanager-receiver). Matrix runs on the cluster it would report on; alert delivery
-  that must not depend on the cluster is [0056](0056-alert-delivery-ntfy.md).
+  that must not depend on the cluster is [0056](0056-alert-delivery-ntfy.md). Decided
+  2026-12-03: matrix-alertmanager-receiver posts into an unencrypted room that is not federated -
+  nothing that posts alerts could encrypt without a volume and experimental Synapse settings.
+- Bridge images come from `dock.mau.dev`, added to Kyverno's allowed registries at the build
+  (decided 2026-12-03; limited to the Matrix namespace if Kyverno allows it).
 - Build order: Synapse, MAS and Element first, then bridges one by one, then calls, then alerts.
 
 Links:

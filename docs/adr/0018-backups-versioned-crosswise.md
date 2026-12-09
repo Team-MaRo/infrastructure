@@ -121,6 +121,14 @@ Proposed by a research sweep on 2026-11-24, declined the same day.
   backups to Hetzner ([0006](0006-home-lab-on-proxmox.md)). Open until then:
   encryption at home, the exact scope, the tool (rclone or kopia), the restore drill interval. Its
   storage: [0083](0083-home-lab-storage.md).
+- Decided 2026-12-09 for that stage (admin):
+  - **Scope: everything**, the buckets of Loki, Tempo, ClamAV and zot included, since the dev, QA
+    and staging environments are to be publicly reachable too and need that data (about 26 GB of
+    current objects in the sweep of 2026-11-24, growing).
+  - **No encryption of our own**: the copy lands on our own hardware, in an encrypted ZFS dataset.
+  - **`rclone copy`**, pulled from home into ZFS snapshots, not `sync`, so a deletion at Hetzner
+    does not reach the copy; rather than kopia.
+  - **Restore drill** by hand once a quarter, and an automatic `rclone check` every week.
 - [`tofu/objectstorage/README.md`](../../tofu/objectstorage/README.md) - versioning, lifecycle
   rules, object lock, who may delete what.
 - Related: [0047](0047-object-storage-buckets.md); etcd snapshots in
