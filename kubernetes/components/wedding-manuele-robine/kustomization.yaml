@@ -33,12 +33,15 @@ patches:
         path: /spec/rateLimit/burst
         value: 300
 
-# A hash in the name, so a change to any of these files rolls the API.
+# A hash in the name, so a change to any of these files rolls the API or the PWA.
 configMapGenerator:
   - name: api-config
     files:
       - config/php-fpm-metrics.conf
       - config/nginx-metrics.conf
+  - name: pwa-config
+    files:
+      - config/csp-header.conf
 
 # Shared settings (shared/): the openbao store and refresh for every ExternalSecret, the
 # sync option for every monitor and rule.

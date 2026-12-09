@@ -60,6 +60,13 @@ are.
   in the WordPress sites, see [`../../charts/wordpress/README.md`](../../charts/wordpress/README.md).
   **The pool path carries the image's PHP version (8.3)**: on a new PHP version the file is no
   longer read and `PhpFpmStatusDown` fires - then change the version in `api.yaml`.
+- **Our own Content-Security-Policy for the website** (`config/csp-header.conf`, ConfigMap
+  `pwa-config`), again without touching the image: the image's policy lets the website load images
+  only from the API's old names, not from `api.manuele-robine.wedding`. The init container
+  `nginx-snippets` copies the image's `/etc/nginx/snippets` into an emptyDir and puts our file over
+  its `csp-header.conf` - copied, not mounted, for the same reason as the API's nginx config: the
+  start script rewrites every file under `/etc/nginx`. Our file is the image's with the hosts no
+  deployment uses dropped (`.test`, `-dev`, `eleunam-enibor`).
 - **Memory** by the cluster's rule
   ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), each value and its
   measurement in [`api.yaml`](api.yaml) and [`pwa.yaml`](pwa.yaml); the API's limit also leaves
@@ -79,7 +86,7 @@ are.
 | Part | Image | Reached at |
 |---|---|---|
 | `pwa` - the website (nginx) | `d3strukt0r/wedding-manuele-robine:pwa-latest` | `manuele-robine.wedding`, `www.manuele-robine.wedding`, `wedding-manuele-robine.d3strukt0r.dev` |
-| `api` - Symfony (nginx, php-fpm, a Messenger worker, cron) | `d3strukt0r/wedding-manuele-robine:api-latest` | `api-wedding-manuele-robine.d3strukt0r.dev`, and `http://api` from the PWA |
+| `api` - Symfony (nginx, php-fpm, a Messenger worker, cron) | `d3strukt0r/wedding-manuele-robine:api-latest` | `api.manuele-robine.wedding`, `api-wedding-manuele-robine.d3strukt0r.dev` (until the website has switched), and `http://api` from the PWA |
 | Database `wedding_manuele_robine` | the shared MariaDB | `mariadb-primary.mariadb.svc` (`database.yaml`) |
 | Media (uploads) | Hetzner Object Storage | bucket `d3strukt0r-prod-wedding-manuele-robine`, private, served by the API |
 
