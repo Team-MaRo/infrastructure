@@ -59,7 +59,7 @@ endpoints:
 
   - name: Wedding Manuele & Robine API
     group: Apps
-    url: https://api-wedding-manuele-robine.d3strukt0r.dev/ping
+    url: https://api.manuele-robine.wedding/ping
     interval: 5m
     conditions:
       - "[STATUS] == 200"

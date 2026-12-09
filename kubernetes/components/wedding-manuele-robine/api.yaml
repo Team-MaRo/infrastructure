@@ -52,12 +52,12 @@ spec:
                 name: api
           env:
             - name: APP_URL
-              value: https://wedding-manuele-robine.d3strukt0r.dev
+              value: https://manuele-robine.wedding
             # Traefik reaches the pod from the pod network or a node's address.
             - name: TRUSTED_PROXIES
               value: 127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
             - name: CORS_ALLOW_ORIGIN
-              value: ^https?://(wedding-manuele-robine\.d3strukt0r\.dev|(?:www\.)?manuele-robine\.wedding|localhost|127\.0\.0\.1)(:[0-9]+)?$
+              value: ^https?://((?:www\.)?manuele-robine\.wedding|localhost|127\.0\.0\.1)(:[0-9]+)?$
             - name: CLEAR_SESSIONS_IN
               value: /var/cache/sessions/prod
             # Media in Hetzner Object Storage (tofu/objectstorage/wedding-manuele-robine.tf), at

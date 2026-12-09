@@ -86,7 +86,7 @@ are.
 | Part | Image | Reached at |
 |---|---|---|
 | `pwa` - the website (nginx) | `d3strukt0r/wedding-manuele-robine:pwa-latest` | `manuele-robine.wedding`, `www.manuele-robine.wedding`, `wedding-manuele-robine.d3strukt0r.dev` |
-| `api` - Symfony (nginx, php-fpm, a Messenger worker, cron) | `d3strukt0r/wedding-manuele-robine:api-latest` | `api.manuele-robine.wedding`, `api-wedding-manuele-robine.d3strukt0r.dev` (until the website has switched), and `http://api` from the PWA |
+| `api` - Symfony (nginx, php-fpm, a Messenger worker, cron) | `d3strukt0r/wedding-manuele-robine:api-latest` | `api.manuele-robine.wedding`, `api-wedding-manuele-robine.d3strukt0r.dev` (unused since 2026-12-09, to be removed), and `http://api` from the PWA |
 | Database `wedding_manuele_robine` | the shared MariaDB | `mariadb-primary.mariadb.svc` (`database.yaml`) |
 | Media (uploads) | Hetzner Object Storage | bucket `d3strukt0r-prod-wedding-manuele-robine`, private, served by the API |
 
