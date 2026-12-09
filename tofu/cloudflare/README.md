@@ -135,7 +135,7 @@ a comment) are the map's attributes. Everything else is written out per zone in
 | `records_mailomat.tf` | `mailomat_personal`, `mailomat_arepazo` | SPF, DKIM (`mom1`) and MX on `mailomat.<domain>` | `arepazo.ch`, `d3strukt0r.dev`, `robines.space`, `wundexpertinplus.com` |
 | `records_addy.tf` | `addy` | addy's two MX, SPF, two DKIM CNAMEs and verification TXT | `d3st.dev`, `d3st.org`, `d3strukt0r.dev`, `robines.space`, `rubyn.li` |
 | `records_no_mail.tf` | `no_mail` | null MX, SPF `-all`, DMARC `p=reject` | `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
-| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to `prod.nodes.d3strukt0r.dev`, and `www` the same where something serves it | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
+| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to its application's alias (customers) or `prod.nodes.d3strukt0r.dev`, and where something serves `www` a proxied CNAME from it to the apex | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
 
 Instances are keyed `"<domain> <record>"` (`cloudflare_dns_record.addy["rubyn.li mx2"]`). A
 set split by account (CAA, mailomat) has one resource per provider and picks its domains by
@@ -204,24 +204,30 @@ Things that will bite:
 Every web name points at the prod cluster; the old DigitalOcean server (`prod-old`) and its
 records are gone (2026-10-04).
 
-- **A service gets its own record**, a CNAME to `prod.nodes.d3strukt0r.dev`. No zone has a wildcard
+- **A service gets its own record**, a CNAME to its application's alias if it is a customer's
+  (or to its zone's apex where that already points there), otherwise to
+  `prod.nodes.d3strukt0r.dev`. No zone has a wildcard
   (since 2026-12-08, "Design"), so a name without a record does not resolve.
 - **The apexes of `d3st.dev`, `d3st.org`, `d3strukt0r.me` and `manuele-vaccari.ch`** point at
   the cluster too. The first three redirect to `d3strukt0r.dev`
   (`kubernetes/components/domain-redirects`); `manuele-vaccari.ch` is served by nothing yet -
   Traefik answers 404, with its default certificate, until an Ingress claims it.
-- **A zone in the arepazo account points at its customer alias**, as a customer whose DNS is not
-  ours would: `arepazo.ch` is a proxied CNAME (flattened at the apex) to
-  `cuddly-boar.customers.d3strukt0r.dev`, which [`tofu/cluster-dns`](../cluster-dns/README.md)
-  points at the pool ([0092](../../docs/adr/0092-customer-domain-aliases.md)). Cloudflare refuses
-  a proxied CNAME to a proxied name in another account (error 1014), not to a DNS-only one (tested
-  2026-12-04 and 2026-12-09). Until 2026-12-09 it had one A and AAAA record per node, typed by hand.
+- **Every name of a customer application points at the application's alias**, in whichever
+  account its zone is - the apex directly, `www` and other names of the same application through
+  the apex, so each application moves to another cluster on its own: the alias's words
+  are written here, [`tofu/cluster-dns`](../cluster-dns/README.md) points them at the cluster
+  ([0092](../../docs/adr/0092-customer-domain-aliases.md); since 2026-12-09). `arepazo.ch`, in the
+  arepazo account, is a proxied CNAME (flattened at the apex) to
+  `cuddly-boar.customers.d3strukt0r.dev`, as a customer whose DNS is not ours would. Cloudflare
+  refuses a proxied CNAME to a proxied name in another account (error 1014), not to a DNS-only one
+  (tested 2026-12-04 and 2026-12-09). Until 2026-12-09 it had one A and AAAA record per node,
+  typed by hand.
 - **`prod.nodes.d3strukt0r.dev` is the cluster**: a DNS-only A and AAAA record per ingress node,
   generated from the servers by [`tofu/cluster-dns`](../cluster-dns/README.md)
   ([0091](../../docs/adr/0091-names-instead-of-addresses.md)); since 2026-12-09 every web name
-  here points at it. A proxied name is proxied by its own record, and Cloudflare still tries
-  another address when one does not answer (tested 2026-12-08: a pool whose first address
-  refused every connection answered every request). IPv6 reaches the cluster only through
+  here points at it, a customer application's through its alias. A proxied name is proxied by
+  its own record, and Cloudflare still tries another address when one does not answer (tested
+  2026-12-08: a pool whose first address refused every connection answered every request). IPv6 reaches the cluster only through
   Traefik on the nodes' host network ([ADR 0036](../../docs/adr/0036-ipv4-only-cluster.md)).
   The former typed pools `prod.d3strukt0r.dev` and `direct.prod.d3strukt0r.dev` and their map
   of node addresses went the same day: no address is typed in this module any more.
@@ -240,7 +246,8 @@ reaches the origin. It is to be off everywhere once Traefik redirects HTTP to HT
 "Decisions"](../../kubernetes/components/traefik/README.md#decisions)).
 
 **On the cluster** (each a CNAME to `prod.nodes.d3strukt0r.dev`, proxied unless marked DNS-only;
-`arepazo.ch` through its alias):
+a customer application's names through its alias - arepazo, wedding-manuele-robine,
+robines-portfolio, wundexpertinplus):
 
 | Name | Serves | Login | HTTPS |
 |---|---|---|---|
@@ -250,8 +257,8 @@ reaches the origin. It is to be off everywhere once Traefik redirects HTTP to HT
 | `old.d3strukt0r.dev` | d3strukt0r-portfolio (the WordPress portfolio) | - | on |
 | `weleda-webcenter-text-export.d3strukt0r.dev` | weleda-webcenter-text-export (the Web Center text converter; a Cloudflare Worker until 2026-11-24) | - | on |
 | `webcenter-text-export.manuele-vaccari.ch` | weleda-webcenter-text-export: 302 to `https://weleda-webcenter-text-export.d3strukt0r.dev`, path kept (GitHub Pages until 2026-11-24) | - | **off** |
-| `manuele-robine.wedding`, `www.manuele-robine.wedding`, `wedding-manuele-robine.d3strukt0r.dev` | wedding-manuele-robine, the website (pwa) | - | on |
-| `api.manuele-robine.wedding` (through the wedding's alias), `api-wedding-manuele-robine.d3strukt0r.dev` (unused since 2026-12-09, to be removed) | wedding-manuele-robine, its API | - | on |
+| `manuele-robine.wedding`, `www.manuele-robine.wedding` | wedding-manuele-robine, the website (pwa) | - | on |
+| `api.manuele-robine.wedding` | wedding-manuele-robine, its API | - | on |
 | `status.d3strukt0r.dev` | Gatus status page | - | on |
 | `auth.d3strukt0r.dev` | Zitadel and its login page | - | on |
 | `argocd.d3strukt0r.dev` | Argo CD | Zitadel | on |
