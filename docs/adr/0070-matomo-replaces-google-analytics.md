@@ -60,7 +60,8 @@ and the chart's "Web analytics" section
 - Bad, because Matomo is PHP and MariaDB with nightly archiving - heavier than the lighter
   tools below.
 - Bad, because the Zitadel login rests on a third-party plugin (RebelOIDC) whose Matomo 6 support
-  was missing on 2026-11-24; Matomo 6 waits for it (decided that day).
+  was missing on 2026-11-24; Matomo 6 waited for it (decided that day) until RebelOIDC 6.0 came
+  on 2026-12-08, and every new major waits the same way.
 
 ## Pros and Cons of the Options
 
