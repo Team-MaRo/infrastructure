@@ -58,9 +58,11 @@ and `robines.space`'s DMARC records had `adkim=s`, under which mailomat's signat
 (`d=mailomat.<domain>`) does not count and its mail passes on SPF alone - which breaks whenever a
 mail is forwarded; both are relaxed now (2026-10-06, 2026-10-18), and `wundexpertinplus.com`, which
 had no DMARC record, got the same relaxed `p=quarantine` (2026-11-24). `d3st.dev`
-and `d3st.org` keep `adkim=s`; only addy sends for them, signing as exactly those domains. No
-DMARC record asks for reports (`rua`) yet (2026-12-01); where they will go is
-[ADR 0081](../../docs/adr/0081-mail-reports-to-alertmanager.md).
+and `d3st.org` keep `adkim=s`; only addy sends for them, signing as exactly those domains. Only
+`arepazo.ch` asks for reports (`rua`), temporarily: since 2026-12-09 to an alias at
+`d3strukt0r.dev`, allowed by `arepazo.ch._report._dmarc.d3strukt0r.dev`, until they show that
+Microsoft 365's mail for the domain passes (its README "Decisions"); then both go. Where reports
+will go for good is [ADR 0081](../../docs/adr/0081-mail-reports-to-alertmanager.md).
 
 mailomat has no OpenTofu provider and its API manages no domains, so the account side is set by
 hand. Per domain, in mailomat's "Domains": the subdomain as domain, a public description of what
