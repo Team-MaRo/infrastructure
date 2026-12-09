@@ -112,7 +112,8 @@ values written into each Application. A staged rollout needs the chart in a regi
   WordPress update. Purging Cloudflare or Varnish does not help: the copy is in the browser.
 - **XML-RPC only for WordPress.com** (`nginx.xmlrpcAllow`, Jetpack's published addresses,
   https://jetpack.com/ips-v4.txt): Jetpack's connection reaches the site through `xmlrpc.php`,
-  which for everyone else is a door for guessing passwords. Its connection test failed with 403
+  which for everyone else is a door for guessing passwords. A call without `?for=jetpack`, which
+  every Jetpack call carries, is refused even from those addresses (`files/default.conf`). Its connection test failed with 403
   while it was blocked for all (Site Health, 2026-10-22). A site behind basic auth needs the path
   exempted there too. The list may change: compare it with Jetpack's
   when its connection test (Site Health) fails again. The address nginx checks is Cloudflare's
@@ -594,6 +595,12 @@ connector is paid, and none of them reads the WP Consent API (2026-10-23).
   token in `MATOMO_TOKEN` (`secrets`): a local Matomo user with **write** on this site only - with
   it Matomo takes the visitor's address from the request instead of the shop's
   ([`components/matomo` README, "Adding a site"](../../components/matomo/README.md#adding-a-site)).
+- **AI assistants** that fetch a page while answering someone (ChatGPT-User, Claude-User,
+  Perplexity-User and the others Matomo's PHP tracker names) run no JavaScript. The mu-plugin
+  reports such a request to Matomo from the server once the page has gone out (bot tracking,
+  `recMode=1`, with the status and PHP's time), and Matomo shows them under its AI assistants
+  report, without address or visitor ID. Pages the cache answers (Varnish, `varnish.enabled`) never
+  reach PHP and are not counted; training crawlers (GPTBot and the like) are not counted either.
 - **Reports in wp-admin** come from Connect Matomo (`wp-piwik`), set up in its settings (kept in
   the database): mode HTTP API, `https://matomo.d3strukt0r.dev`, the site's number, the token of a
   Matomo user with **view** on that site only (one per site, named `<site>-reports`), and its
