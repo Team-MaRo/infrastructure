@@ -71,11 +71,13 @@ fetch() {
 }
 
 # Traefik's 429s from its access log in Loki: "epoch host visitor path" per line, fetched in 6 h
-# steps (Loki refuses longer ranges here), each halved while it hits the 5000-line limit.
+# steps (Loki refuses longer ranges here), each halved while it hits the 5000-line limit. The
+# WordPress sites' login limit refuses on its own routers (web-login); those 429s are not this one's.
 fetch429() {
   local from=$1 to=$2 got q='{namespace="kube-system", container="traefik"} |= "\"DownstreamStatus\":429"'
   got=$(k get --raw "${loki}_range?query=$(uri "$q")&start=${from}000000000&end=${to}000000000&limit=5000" \
     | jq -r '.data.result[].values[] | (.[0][:10]) as $t | .[1] | fromjson?
+        | select((.RouterName // "") | contains("web-login") | not)
         | "\($t) \(.RequestHost) \(.["request_Cf-Connecting-Ip"] // "-") \(.RequestPath)"')
   if [ "$(printf '%s' "$got" | grep -c .)" -ge 5000 ] && [ $(( to - from )) -gt 60 ]; then
     local mid=$(( (from + to) / 2 ))

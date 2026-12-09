@@ -223,6 +223,7 @@ One pod (`templates/deployment.yaml`) and two CronJobs (`templates/cronjob.yaml`
 
 Beside them: the Service and Ingress `web` (cert-manager creates the Certificate `web-tls` from
 its annotation; the Service also carries nginx's metrics port 9253 for `plugin-updates`), the
+IngressRoute `web-login` and Middleware `login-rate-limit` ("Login attempts"), the
 ExternalSecrets `web` and `uploads-proxy`, the PodMonitor `php-fpm`, the ServiceAccount, Role and
 RoleBinding `plugin-updates` (restarting the Deployment `web`, nothing else), and in the namespace `mariadb` the site's
 `Database`, `User`, `Grant` and the ExternalSecret `<site>-db` (`templates/database.yaml`). The
@@ -323,6 +324,28 @@ The chart itself relies on these names:
 The MariaDB and Valkey users take their password from whichever block names that variable, so
 both sides always read the same value. A block without `key` or `env`, or a missing required
 variable, stops the rendering with a message naming it.
+
+### Login attempts
+
+**A login attempt is a POST to `wp-login.php`, and each visitor gets 10 at once, then one every
+12 seconds** (`loginRateLimit` in [`values.yaml`](values.yaml), `templates/login-rate-limit.yaml`).
+Every other request only meets the general limit of `cloudflare-only` (20 a second, bursts of
+100), which is sized for page views and would let one address guess some 70,000 passwords an hour;
+this one leaves 300. A Traefik IngressRoute `web-login` takes these POSTs ahead of the Ingress -
+an Ingress cannot match the method -, with the Ingress's middlewares and then the Middleware
+`login-rate-limit`, grouped by `CF-Connecting-IP` like the general limit. Showing the form, the
+Single Sign-On buttons and logging out are GETs and stay on the Ingress. Past the limit Traefik
+answers 429 "Too Many Requests" itself, before WordPress runs.
+
+- **`extraPaths`** adds the paths of other login forms: WooCommerce's account page posts its
+  login to the page itself (arepazo: `/mein-konto/`). A logged-in customer's other forms there
+  (address, password) post far less often than the limit.
+- **Only port 443**: every site's zone is on Cloudflare SSL "full" or "strict", so Cloudflare never
+  reaches a site over port 80.
+- **Jetpack's Protect module** (brute-force protection) did this through WordPress.com until now;
+  it is switched off in each site's Jetpack settings once this limit has run for a week without
+  refusing genuine logins (the `rate-limits` skill shows the general limit; this one's refusals are
+  Traefik's 429s on a `web-login` router in its access log).
 
 ### Login through Zitadel
 
