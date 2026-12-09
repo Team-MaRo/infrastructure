@@ -111,11 +111,15 @@ when the signatures are old ("Signatures behind" below). Some scrapes fail altho
 fine: the exporter (`scrapeSocket` in its `exporter/exporter.go`) reads clamd's answer in a
 goroutine that can take the connection's lock before all commands are sent, and then holds it
 until the read deadline runs out, so the remaining commands never go out. That scrape reports
-only `clamav_up 0`, without the signatures' version and build time - about 3.5 % of scrapes,
-82-113 a day since 2026-11-30, evenly spread over the day, while clamd's own probes failed
-0.008 %; raising the timeout from 5 s to 8 s on 2026-11-29 did not reduce them. The exporter
-therefore tries twice (`--clamav.retries=1`, `--clamav.timeout=4s` in
-[`deployment.yaml`](deployment.yaml)): a lost race costs one 4 s attempt, so both fit inside
+only `clamav_up 0`, without the signatures' version and build time. It is a scheduling race,
+not load: every failure lasts exactly the timeout. It has happened since the first data
+(2026-11-17), on 1.6-3.3 % of scrapes per node, most on the 8-vCPU prod-01 - 82-113 a day once
+the pod moved there - evenly spread over the day, while clamd's own probes failed 0.008 %;
+raising the timeout from 5 s to 8 s on 2026-11-29 did not reduce them. Reported upstream as
+[sergeymakinen/clamav_exporter#50](https://github.com/sergeymakinen/clamav_exporter/issues/50),
+with a fix in [#51](https://github.com/sergeymakinen/clamav_exporter/pull/51); the two flags
+below go once a release has it. Until then the exporter tries twice (`--clamav.retries=1`,
+`--clamav.timeout=4s` in [`deployment.yaml`](deployment.yaml)): a lost race costs one 4 s attempt, so both fit inside
 Prometheus' 10 s scrape timeout. The deadline is per step, not per attempt - connecting, each
 command and each read get 4 s of their own - so a clamd that hangs mid-answer could push a
 scrape past 10 s; Prometheus then records it as failed, as before. `ClamavSignaturesBehind`
