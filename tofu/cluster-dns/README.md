@@ -10,11 +10,11 @@ The names of the `prod` cluster's nodes, generated from the servers themselves
 | `<node>.nodes.d3strukt0r.dev` | the node's IPv4 and IPv6 address | SSH, Ansible, the node's reverse DNS ([`tofu/hcloud`](../hcloud/README.md)) |
 | `api.prod.d3strukt0r.dev` | the addresses of every k3s server (label `role=server`) | the kubeconfig, the API certificate's names |
 | `prod.nodes.d3strukt0r.dev` | the addresses of every ingress node (label `ingress=true`) | the pool every web name points at |
-| `<two random words>.customers.d3strukt0r.dev` | a CNAME to the pool, one per customer in `local.customers` ([`customers.tf`](customers.tf)) | what a customer whose DNS stays elsewhere points at ([0092](../../docs/adr/0092-customer-domain-aliases.md)) |
+| `<two random words>.customers.d3strukt0r.dev` | a CNAME to a cluster's pool, one per customer application in `local.customers` ([`customers.tf`](customers.tf)) | what every hostname of that application points at ([0092](../../docs/adr/0092-customer-domain-aliases.md)) |
 
 All DNS-only: SSH and the Kubernetes API cannot pass Cloudflare's proxy, and the pool and the
 aliases are CNAME targets - a proxied name is proxied by its own record, not by its target. Every
-record carries a comment in Cloudflare naming this module; an alias's also names its customer,
+record carries a comment in Cloudflare naming this module; an alias's also names its application,
 which only the account sees.
 
 ## Design
@@ -33,21 +33,26 @@ which only the account sees.
   apply there, apply here, wait one TTL, then stop its Traefik. Adding one: Traefik first, then the
   label and both applies.
 - **An empty pool is refused**: the plan fails if no server carries `ingress=true`.
-- **Not here**: the web names themselves stay in [`tofu/cloudflare`](../cloudflare/README.md); since
-  2026-12-09 each is a CNAME to `prod.nodes.d3strukt0r.dev`, proxied by its own record. Cloudflare
-  still tries another address through such a DNS-only target when one does not answer (tested
-  2026-12-08, [0091](../../docs/adr/0091-names-instead-of-addresses.md), "More Information").
-- **Customer aliases** ([`customers.tf`](customers.tf)): each entry in `local.customers` - its key
-  the customer, `alias` its two words, its hostnames for the record's comment - gets a DNS-only
-  CNAME to the pool. **The words are drawn once and written into the entry**, never kept only in
-  the state (the admin, 2026-12-09): a customer's DNS points at them and only the customer could
-  follow a new name, so a lost state or a renamed key must not change them. The record has
-  `prevent_destroy`, and a check refuses two customers with the same words. (arepazo's words were
-  drawn by `random_pet` on 2026-12-09, then written in.) Only for customers whose DNS stays
-  outside our account; one
-  that must stay private gets the same shape in the private repository. A customer on their own
-  Cloudflare account points a proxied record at the alias - a proxied CNAME to a DNS-only name in
-  another account works, where one to a proxied name gets error 1014 (tested 2026-12-04).
+- **Not here**: the web names themselves stay in [`tofu/cloudflare`](../cloudflare/README.md),
+  each proxied by its own record: a customer application's names CNAME to its alias, the admin's
+  own names straight to `prod.nodes.d3strukt0r.dev`. Cloudflare still tries another address
+  through such a DNS-only target when one does not answer (tested 2026-12-08,
+  [0091](../../docs/adr/0091-names-instead-of-addresses.md), "More Information").
+- **An alias per customer application** ([`customers.tf`](customers.tf), the admin, 2026-12-09):
+  each entry in `local.customers` - its key the application's full name, `alias` its two words,
+  `cluster` the cluster it runs on, `hostnames` the names that point at it - gets a DNS-only CNAME
+  to `<cluster>.nodes.d3strukt0r.dev`. So **each application moves to another cluster on its
+  own**, by its `cluster`, without touching any zone ("Moving an application to another cluster").
+  It holds wherever the hostnames' zone is: ours, the customer's own Cloudflare account, or their
+  provider. The admin's own applications have none and move with the cluster. **The words are
+  drawn once and written into the entry**, never kept only in the state (the admin, 2026-12-09): a
+  customer's DNS may point at them and only the customer could follow a new name, so a lost state
+  or a renamed key must not change them. The record has `prevent_destroy`, and a check refuses two
+  entries with the same words. An application that must stay private gets the same shape in the
+  private repository. A customer on their own Cloudflare account points a proxied record at the
+  alias - a proxied CNAME to a DNS-only name in another account works, where one to a proxied name
+  gets error 1014 (tested 2026-12-04). The record's comment names the application only: a comment
+  holds at most 100 characters on the free plan.
 
 ## Credentials
 
@@ -92,13 +97,24 @@ tofu output customer_aliases
    cd "$(mktemp -d)" && printf 'resource "random_pet" "x" {\n  length = 2\n}\noutput "words" {\n  value = random_pet.x.id\n}\n' > main.tf && tofu init >/dev/null && tofu apply -auto-approve >/dev/null && tofu output -raw words; echo
    ```
 
-2. An entry in `local.customers` (`customers.tf`): the customer's full app name as key, the words
-   as `alias`, its hostnames. Neither key nor `alias` is ever renamed afterwards.
+2. An entry in `local.customers` (`customers.tf`): the application's full name as key, the words
+   as `alias`, `cluster`, its hostnames. Neither key nor `alias` is ever renamed afterwards.
 3. `tofu apply` here: the plan adds one record. `tofu output customer_aliases` names the alias.
-4. The customer points their names at it: `www` a CNAME, the apex an ALIAS/flattened CNAME (or
-   `www` only, with a redirect at their provider). A customer on Cloudflare proxies it.
-5. Their site's Ingress and certificate on the cluster as for any name - the certificate first,
-   then their record ([`tofu/cloudflare/README.md`, "Design"](../cloudflare/README.md#design)).
+4. The application's Ingress and certificate on the cluster as for any name - the certificate
+   first, then the records ([`tofu/cloudflare/README.md`, "Design"](../cloudflare/README.md#design)).
+5. Its names point at the alias. In our account: a proxied CNAME each in `tofu/cloudflare`. In the
+   customer's: `www` a CNAME, the apex an ALIAS/flattened CNAME (or `www` only, with a redirect at
+   their provider); a customer on Cloudflare proxies it.
+
+### Moving an application to another cluster
+
+1. Deploy the application on the target cluster and wait until its certificate is Ready -
+   cert-manager issues over DNS-01, which does not depend on where the names point. Its data moves
+   as its own README says.
+2. Set its `cluster` in `customers.tf` to the target and apply here: the plan changes one record.
+3. Within one TTL (5 minutes) Cloudflare reaches the target; check with
+   `tofu/cloudflare/scripts/origin-certs.sh` and the site itself, then remove it from the old
+   cluster.
 
 ### What a customer is told
 
