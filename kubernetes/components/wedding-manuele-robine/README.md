@@ -48,9 +48,8 @@ are.
   touching the image: two files from the ConfigMap `api-config` go into the image's own include
   folders. `config/php-fpm-metrics.conf` becomes `/etc/php/8.3/fpm/pool.d/zz-metrics.conf` - a
   status pool of its own (`pm.status_listen`), which answers while every worker is busy, a
-  slow log (requests over 2 s write their PHP backtrace into the container log) and a memory
-  limit per request (the image's `php.ini` sets none, so one runaway request could fill
-  the container's limit and kill every other request with it);
+  slow log (requests over 2 s write their PHP backtrace into the container log) and the
+  PHP2Shell settings (under "Risks");
   `pm.status_path` is already in the image's `www.conf`. `config/nginx-metrics.conf` is copied
   by the init container `nginx-config` into `/etc/nginx/conf.d/php-fpm-metrics.conf` (an
   emptyDir; the image's conf.d is otherwise empty) - not mounted, because the image's start
@@ -67,11 +66,15 @@ are.
   its `csp-header.conf` - copied, not mounted, for the same reason as the API's nginx config: the
   start script rewrites every file under `/etc/nginx`. Our file is the image's with the hosts no
   deployment uses dropped (`.test`, `-dev`, `eleunam-enibor`, and the former
-  `api-wedding-manuele-robine.d3strukt0r.dev`, gone since 2026-12-09).
+  `api-wedding-manuele-robine.d3strukt0r.dev`, gone since 2026-12-09). The same step writes a
+  copy of the image's `nginx.conf` with `worker_processes 2` (an emptyDir file mounted over the
+  original): with `auto` nginx starts one worker per CPU of the node, each reserving ~30 MiB for
+  its 65535 connections, and on an 8-CPU node that came to ~256 MiB of the 320Mi limit
+  (2026-12-09).
 - **Memory** by the cluster's rule
   ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), each value and its
-  measurement in [`api.yaml`](api.yaml) and [`pwa.yaml`](pwa.yaml); the API's limit also leaves
-  room for one request at PHP's `memory_limit`.
+  measurement in [`api.yaml`](api.yaml) and [`pwa.yaml`](pwa.yaml); the API's limit is also what
+  stops a runaway request, since PHP has no per-request memory limit (PHP2Shell, under "Risks").
 - **A higher per-visitor rate limit** (in [`kustomization.yaml`](kustomization.yaml), above the
   default in [`middleware.yaml`](../../charts/cloudflare-only/files/middleware.yaml)): the gallery requests every thumbnail at once, one API call each behind the
   guests' login, so Cloudflare caches none - a load is ~675 requests over ~20 s (php-fpm's five
@@ -119,6 +122,19 @@ available. Rejected, and not proposed again:
 - **The database without TLS**: Doctrine's PDO would need TLS options in the app's `doctrine.yaml`,
   which a frozen image does not get. The connection is plain inside the cluster; between nodes
   WireGuard encrypts it.
+- **PHP2Shell** (CVE-2026-109618, CVE-2026-109619, and CVE-2026-129481 in PHP-FPM;
+  unauthenticated code execution, exploited): the API's PHP 8.3.15 has them, the fix is 8.3.37.
+  Until the successor replaces the component, the interim settings of the PHP project and the
+  advisories are set in the pool (`config/php-fpm-metrics.conf`, `php_admin_*` so the app cannot
+  undo them): no per-request `memory_limit` (the container's limit stops a runaway request
+  instead), `session.upload_progress.enabled` off, `post_max_size` 32M and `upload_max_filesize`
+  12M (the app accepts files up to 10 MB), `pm.max_requests = 1` (a fresh worker per request),
+  and nginx refuses bodies over 32M (`NGINX_CLIENT_MAX_BODY_SIZE` in `api.yaml`). They narrow
+  the hole; they do not close it. Multipart requests cannot be blocked: the gallery uploads use
+  them.
+- **NGINX2Shell** (CVE-2026-123007, CVE-2026-123633) is in nginx's HTTP/2 code; neither image
+  enables HTTP/2 (nginx 1.26.2 in the API, 1.22.1 in the website, both `listen 80` only, and
+  Traefik speaks HTTP/1.1 to them), so neither is exposed. Checked 2026-12-09 with `nginx -T`.
 
 ## Runbooks
 
