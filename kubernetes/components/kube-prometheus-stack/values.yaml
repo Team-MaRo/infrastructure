@@ -275,6 +275,10 @@ grafana:
       external_enabled: false
     plugins:
       disable_plugins: grafana-pyroscope-app
+    # Failed local logins also lock out the visitor's address, which Grafana sees since
+    # 2026-12-08 (README "Grafana logs in through Zitadel").
+    security:
+      disable_ip_address_login_protection: false
     # Traces of every request to the Alloy on the node, plain gRPC, continuing Traefik's trace
     # (README).
     tracing.opentelemetry.otlp:
