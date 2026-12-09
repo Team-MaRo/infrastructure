@@ -102,19 +102,54 @@ tofu output customer_aliases
 3. `tofu apply` here: the plan adds one record. `tofu output customer_aliases` names the alias.
 4. The application's Ingress and certificate on the cluster as for any name - the certificate
    first, then the records ([`tofu/cloudflare/README.md`, "Design"](../cloudflare/README.md#design)).
-5. Its names point at the alias. In our account: a proxied CNAME each in `tofu/cloudflare`. In the
+5. Its names point at the alias. In our account (`tofu/cloudflare`): the apex a proxied CNAME to
+   the alias, `www` and the application's other names a proxied CNAME to the apex. In the
    customer's: `www` a CNAME, the apex an ALIAS/flattened CNAME (or `www` only, with a redirect at
    their provider); a customer on Cloudflare proxies it.
 
 ### Moving an application to another cluster
 
-1. Deploy the application on the target cluster and wait until its certificate is Ready -
-   cert-manager issues over DNS-01, which does not depend on where the names point. Its data moves
-   as its own README says.
-2. Set its `cluster` in `customers.tf` to the target and apply here: the plan changes one record.
-3. Within one TTL (5 minutes) Cloudflare reaches the target; check with
-   `tofu/cloudflare/scripts/origin-certs.sh` and the site itself, then remove it from the old
-   cluster.
+Its names follow its alias; what it keeps on the cluster moves by hand. A customer application
+keeps nothing on a volume (no PersistentVolumeClaim in arepazo, wedding-manuele-robine,
+robines-portfolio, wundexpertinplus or haxotron, checked 2026-12-09): it has its database in the
+shared MariaDB, its secrets in OpenBao, and its files in its own bucket in Hetzner Object Storage,
+which belongs to no cluster and stays where it is. Visitors see the application down from step 4
+to step 6, a few minutes. `<app>` is the application, `<target>` the target cluster's kubectl
+context; haxotron's files are in the private repository.
+
+1. **Its secrets into the target's OpenBao.** The paths it reads are the keys of its
+   ExternalSecrets:
+
+   ```sh
+   kubectl --context d3strukt0r-prod-admin -n <app> get externalsecret -o json | jq -r '.items[].spec.data[].remoteRef.key' | sort -u
+   ```
+
+   Copy each path value for value, with a token for each OpenBao
+   ([`tofu/openbao/README.md`, "Putting secret values in"](../openbao/README.md#putting-secret-values-in)):
+
+   ```sh
+   BAO_ADDR=<old> bao kv get -format=json secret/<path> | jq '.data.data' | BAO_ADDR=<target> bao kv put secret/<path> -
+   ```
+
+   `mariadb-apps/<app>` is the database password: the target's MariaDB creates the app's user with
+   it, so the app logs in there unchanged.
+2. **Deploy it on the target**: its Application file in `kubernetes/clusters/<target>/` (a copy of
+   the one in `clusters/prod/`), push. Its database starts empty; nobody reaches it yet. Wait until
+   its certificates are Ready (`kubectl --context <target> -n <app> get certificate`) -
+   cert-manager issues over DNS-01, which does not depend on where the names point.
+3. **A fresh dump now**, while it still runs on `prod`, to know the dump and import work
+   ([`kubernetes/components/mariadb/README.md`, "Dumping and importing one
+   database"](../../kubernetes/components/mariadb/README.md#dumping-and-importing-one-database));
+   import it on the target the same way, with `--context <target>`.
+4. **Stop it on `prod`**: delete `kubernetes/clusters/prod/<app>.yaml`, push. Its pods and
+   namespace go; its database and user in prod's MariaDB stay (`cleanupPolicy: Skip`, the file's
+   comment says so). From here its names answer 404.
+5. **The final dump and import**, as in step 3: nothing writes to the database any more.
+6. **Switch**: its `cluster` in `customers.tf` to the target, apply here - the plan changes one
+   record. Within one TTL (5 minutes) Cloudflare reaches the target.
+7. **Check**: `tofu/cloudflare/scripts/origin-certs.sh`, the site itself, its Gatus check. Until
+   then the way back is step 6 in reverse and the file restored in `clusters/prod/`. Its database
+   and user in prod's MariaDB stay as the fallback until they are dropped by hand (phpMyAdmin).
 
 ### What a customer is told
 
