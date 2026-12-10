@@ -9,7 +9,7 @@ metadata:
 spec:
   # Pinned; bumping the tag is the upgrade (one replica at a time, the primary last). The
   # official image - the operator supports no other.
-  image: docker.io/library/mariadb:12.3.3
+  image: docker.io/library/mariadb:12.3.4
   rootPasswordSecretKeyRef:
     name: mariadb
     key: root-password
