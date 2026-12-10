@@ -27,6 +27,16 @@ add_filter(
 	}
 );
 
+// A login may take 10 minutes to come back instead of the plugin's 3: registering or a first
+// login runs through a verification mail, a new password and perhaps a second factor, and a
+// state that expired meanwhile ends in "Invalid state". The plugin has no constant for it.
+add_filter(
+	'option_openid_connect_generic_settings',
+	function ( $settings ) {
+		return array_merge( (array) $settings, array( 'state_time_limit' => 600 ) );
+	}
+);
+
 // The roles are Zitadel's alone: every role of this site's project, `<site>:<wordpress-role>`,
 // whose WordPress role exists here - whatever WordPress or a plugin brings, no list to keep.
 // Keys WordPress does not know are skipped.
