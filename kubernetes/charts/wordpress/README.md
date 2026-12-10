@@ -660,8 +660,11 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
   and WordPress does not fall back from de_CH to de_DE, so a de_CH shop's invoices came out in
   English. The plugin picks its translation file through `plugin_locale`, also when it reloads it
   for an emailed invoice; the mu-plugin answers de_DE there for de_CH and writes ss for ß in what
-  that file returns. Other languages (es_ES) are untouched. It goes once a de_CH pack ships
-  (90 % translated), which a converted .po submitted as suggestions is meant to bring.
+  that file returns - at priority 20, since for a customer's mail WooCommerce adds its own
+  `plugin_locale` filter (`wc_switch_to_site_locale`, back to de_CH) after it, and the mailed
+  invoice came out in English until 2026-12-10. Other languages (es_ES) are untouched. It goes
+  once a de_CH pack ships (90 % translated), which a converted .po submitted as suggestions is
+  meant to bring.
 - **Invoice PDFs are attached from the pod** (`files/pdf-invoices-attachments.php`, since
   2026-12-10): the plugin wrote the PDF for a mail under the uploads, so to `s3://` in the
   bucket, and WordPress's mailer refuses attachment paths with a scheme
