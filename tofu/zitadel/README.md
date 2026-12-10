@@ -127,7 +127,11 @@ WordPress chart's OIDC support ([`../../kubernetes/charts/wordpress/README.md`,
     applies to the whole organisation, so staff are not forced either and should set one up
     themselves. The site's "Create an account" button sends the shopper there ([`charts/wordpress`
     README, "Registration in
-    Zitadel"](../../kubernetes/charts/wordpress/README.md#registration-in-zitadel)).
+    Zitadel"](../../kubernetes/charts/wordpress/README.md#registration-in-zitadel)). An address
+    on a domain our own organisation has verified (`domains.tf`: d3strukt0r.dev, d3st.dev) cannot
+    register there: login names carry no organisation suffix, so Zitadel keeps those domains for
+    our organisation and the page says only "Benutzer konnte nicht erstellt werden"
+    (`COMMAND-SFd21` "Domain is already reserved" in Zitadel's log).
   - **Their first role**: the organisation's metadata `registration-roles`
     (`{"project": ..., "roles": ["arepazo:customer"]}`) tells the registration webhook what every
     new member gets; `registration.tf` has Zitadel call it when a user is created. Its machine

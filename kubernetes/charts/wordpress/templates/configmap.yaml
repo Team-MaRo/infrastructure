@@ -79,6 +79,8 @@ data:
     {{- .Files.Get "files/woocommerce-geolocation.php" | nindent 4 }}
   pdf-invoices-de-ch.php: |
     {{- .Files.Get "files/pdf-invoices-de-ch.php" | nindent 4 }}
+  pdf-invoices-attachments.php: |
+    {{- .Files.Get "files/pdf-invoices-attachments.php" | nindent 4 }}
   {{- end }}
   {{- if .Values.oidc.clientId }}
   oidc.php: |
