@@ -17,10 +17,13 @@ resource "zitadel_project" "matomo" {
 # `matomo:superuser` gives Matomo's superuser flag: the plugin sets or removes it at every login
 # from the `groups` claim; the webhook makes no site right of it (README "Matomo").
 resource "zitadel_project_role" "matomo" {
-  # A site's roles join when it is added to Matomo (README "Matomo"), e.g.
-  # "matomo:3:admin" = "arepazo.ch admin".
+  # A site's roles join when it is added to Matomo (README "Matomo"); its ID is the site's
+  # `matomo.siteId` (arepazo: 1).
   for_each = {
     "matomo:superuser" = "Superuser"
+    "matomo:1:view"    = "arepazo.ch view"
+    "matomo:1:write"   = "arepazo.ch write"
+    "matomo:1:admin"   = "arepazo.ch admin"
   }
 
   org_id       = local.org_id
@@ -34,6 +37,23 @@ resource "zitadel_user_grant" "d3strukt0r_matomo" {
   project_id = zitadel_project.matomo.id
   user_id    = one(data.zitadel_human_users.d3strukt0r.user_ids)
   role_keys  = [zitadel_project_role.matomo["matomo:superuser"].role_key]
+}
+
+# Arepazo may give its people arepazo.ch's rights and nothing else - no other site, no
+# superuser; its owner does that in the console (project_arepazo.tf).
+resource "zitadel_project_grant" "matomo_arepazo" {
+  org_id         = local.org_id
+  project_id     = zitadel_project.matomo.id
+  granted_org_id = zitadel_organization.arepazo.id
+  role_keys      = [for key in ["matomo:1:view", "matomo:1:write", "matomo:1:admin"] : zitadel_project_role.matomo[key].role_key]
+}
+
+resource "zitadel_user_grant" "matomo_arepazo_owner" {
+  org_id           = zitadel_organization.arepazo.id
+  project_id       = zitadel_project.matomo.id
+  project_grant_id = zitadel_project_grant.matomo_arepazo.id
+  user_id          = one(data.zitadel_human_users.wordpress_admin["arepazo:${local.arepazo_owner}"].user_ids)
+  role_keys        = [zitadel_project_role.matomo["matomo:1:admin"].role_key]
 }
 
 # Matomo's login (RebelOIDC, kubernetes/components/matomo). The plugin sends a PKCE challenge and

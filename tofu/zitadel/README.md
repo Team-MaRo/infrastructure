@@ -148,6 +148,10 @@ rights follow these roles at every login, and Zitadel refuses anyone without a r
   right gone at the next login, and rights given inside Matomo vanish at the next login too. Role
   check on: without any Matomo role Zitadel refuses the login, so the plugin's own role gate
   stays off. A site's roles are added here when the site is added to Matomo.
+- **A site with its own people gets its own rights only**: arepazo's (site 1) are granted to the
+  organisation `Arepazo` (`zitadel_project_grant.matomo_arepazo`), whose owner holds
+  `matomo:1:admin` from here (since 2026-12-10) and hands `view` or `write` to his staff in the
+  console. Without that grant the project's `has_project_check` refuses everyone from Arepazo.
 - **The admin of all of Matomo** holds `matomo:superuser`. The webhook makes no site right of
   it; RebelOIDC finds it in the `groups` claim and sets Matomo's superuser flag at every login,
   which covers every site, future ones too. Taking the role away blocks the login, and the flag
