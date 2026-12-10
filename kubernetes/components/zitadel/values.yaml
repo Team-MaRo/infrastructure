@@ -46,10 +46,10 @@ zitadel:
 # (README "Design").
 
 # Above the chart's appVersion (v4.19.2 up to chart 10.5.0) for the security fixes of 4.20.3 and
-# 4.20.8 and the login fixes since, the same for the login page below; when to remove: README
+# 4.20.8 and the fixes since, the same for the login page below; when to remove: README
 # "Design".
 image:
-  tag: v4.20.8
+  tag: v4.22.0
 
 configMap:
   annotations: &noHelmHook
@@ -164,7 +164,7 @@ ingress:
 
 login:
   image:
-    tag: v4.20.8
+    tag: v4.22.0
   # Our own key pair (certificates.yaml): the chart's would be regenerated on every render.
   loginServiceKeySecretName: zitadel-login-service-key
   # Signs the login page's session cookie and e-mail verification proofs (external-secrets.yaml);

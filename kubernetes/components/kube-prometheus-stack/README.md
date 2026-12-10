@@ -109,9 +109,10 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   `NodeSystemdServiceFailed` and `NodeSystemdServiceCrashlooping` could never fire, so a failed
   `unattended-upgrades`, timer or crash-looping `k3s` went unnoticed (switched on 2026-11-23).
   Only services and timers - sockets, targets and paths would add series without a failure
-  worth a page; about 150 units a node, some 4,000 series. Setting
-  `extraArgs` replaces the chart's list, so its two filesystem excludes are repeated in
-  `values.yaml`; check them against the new default at a chart minor or major.
+  worth a page; about 150 units a node, some 4,000 series. Our
+  `extraArgs` come after the chart's own `defaultArgs` (its two filesystem excludes; split
+  out in prometheus-node-exporter 6.0, kube-prometheus-stack 94, 2026-12-10), so a chart
+  upgrade keeps them without a copy here.
 - **node-exporter skips the pods' veth interfaces** (`--collector.netclass.ignored-devices`,
   `--collector.netdev.device-exclude` in [`values.yaml`](values.yaml)): every short-lived veth
   the netclass collector read left kernel cache charged to node-exporter, so its memory grew

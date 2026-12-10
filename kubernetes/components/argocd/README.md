@@ -327,7 +327,7 @@ time** - Argo CD does not support skipping minors, and each one's upgrade notes 
 a step. Patch releases within a minor need nothing special.
 
 **Redis's tag is overridden** (`images:` in the kustomization): upstream's `install.yaml` pins
-Redis and lags behind its security releases (3.6.1 ships 8.10.1; 8.10.3 since 2026-11-17).
+Redis and lags behind its security releases (3.6.6 ships 8.10.1; 8.10.3 since 2026-11-17, 8.10.5 since 2026-12-10).
 Since 3.6, `ServerSideApply=true` also means server-side diff for every Application; one that
 diffs wrongly that way opts out with `argocd.argoproj.io/compare-options: ServerSideDiff=false`.
 On each upgrade compare the two (`grep redis:` in the new `install.yaml`) and remove the override

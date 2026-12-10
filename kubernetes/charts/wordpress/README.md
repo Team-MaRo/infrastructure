@@ -799,7 +799,7 @@ range in the values allows - any release, not only security fixes (decided 2026-
   restart and `watch` for `rollout status` - enough with kubectl 1.37, which streams the current
   state through the watch (tested on a local k3s v1.37.2); `list`, also restricted to `web`, for
   when the watch cannot do that and kubectl falls back to listing. Another Deployment is refused.
-  The image is pinned (`docker.io/alpine/kubectl:1.37.2`, no minor tag to float on); kubectl stays
+  The image is pinned (`docker.io/alpine/kubectl:1.37.3`, no minor tag to float on); kubectl stays
   within one minor of the cluster, so it moves with k3s like `components/mariadb`'s jobs.
 - **How to see it, how to stop it**: "Seeing and stopping the nightly restarts" under "Runbooks".
 
@@ -932,7 +932,7 @@ running pods stay. A renamed or removed value changes in the same commit as ever
   Every start installs the latest release otherwise, and `plugin-updates` starts the site anew the
   night after a release ("Nightly updates").
 - **A new WordPress major or PHP version** comes with the image tags (`7-php8.5-fpm` twice and
-  `cli-2-php8.5` in `templates/deployment.yaml`) - a chart change, for every site at once. The
+  `cli-3-php8.5` in `templates/deployment.yaml`) - a chart change, for every site at once. The
   init container `plugins` runs the database update. Dump the sites' databases first - the
   nightly dumps are up to a day old, so a fresh one by hand (from the replica, [`components/mariadb`
   README, "Dumping and importing one
