@@ -29,7 +29,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: flush
-              image: docker.io/library/mariadb:12.3.3
+              image: docker.io/library/mariadb:12.3.4
               # root, as the operator itself connects: a user of its own would need another
               # password to keep, for a job whose only power is closing a file.
               env:
