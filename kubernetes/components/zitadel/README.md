@@ -54,7 +54,9 @@ registration webhooks stay on the namespace's defaults
   `D3strukt0r`, the human admin `auth-admin@d3strukt0r.dev` (an e-mail as the name, since Zitadel
   appends a domain to one without `@`; its password from `secret/zitadel` stays the login, kept in
   1Password - no forced change, since whoever can read the copies in the cluster is cluster admin
-  anyway; the address counts as verified, Zitadel's default - there is no mail server yet) and
+  anyway; the address counts as verified, Zitadel's default - there is no mail server yet;
+  since 2026-12-10 it is the break-glass login only, for when the personal user `D3strukt0r`,
+  instance admin from `tofu/zitadel`, is locked out) and
   the machine admin `iam-admin`, whose key its kubectl sidecar writes to Secret `iam-admin` (no
   personal access token, `Pat: null`).
 - **The login page's key pair is ours** (`certificates.yaml`, a self-signed cert-manager
