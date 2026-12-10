@@ -137,6 +137,8 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
     test every feature, support ticket #1972, 2026-10) but not on LITE - only from PRO. If they
     are ever refused, switch the invoice plugin (WooCommerce → PDF Invoices) from attaching to a
     download link. Which emails carry it is the plugin's setting in wp-admin ("Attach to").
+    Until 2026-12-10 it was silently dropped, since the PDF was written to the bucket (chart
+    README, "Invoice PDFs are attached from the pod").
 - **Not migrated**: the `arepazo.d3strukt0r.dev` name (a redirect) and prod-old's public
   phpMyAdmin - the shared one is behind Zitadel.
 

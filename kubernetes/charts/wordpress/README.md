@@ -395,7 +395,10 @@ with a role for the site.
   (client secret, `OIDC_CLIENT_SECRET`).
 - **The login's state lives in a WordPress transient** - in Valkey when the object cache is on.
   While Valkey cannot be reached, a login through Zitadel fails with "Invalid state"; the
-  normal form keeps working.
+  normal form keeps working. It lasts 10 minutes, not the plugin's 3 (`files/oidc.php`, since
+  2026-12-10): registering or a first login runs through a verification mail, a new password
+  and perhaps a second factor, and came back too late. Even then a second click on the button
+  logs the user in, since the Zitadel session is still open.
 - **A break-glass administrator** per site: a local account whose address belongs to nobody in
   Zitadel, its password only in 1Password, for when Zitadel is down. It logs in with the form.
 - **A linked account logs in through Zitadel only** (`files/oidc.php`): the password form refuses
@@ -653,6 +656,12 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
   for an emailed invoice; the mu-plugin answers de_DE there for de_CH and writes ss for ß in what
   that file returns. Other languages (es_ES) are untouched. It goes once a de_CH pack ships
   (90 % translated), which a converted .po submitted as suggestions is meant to bring.
+- **Invoice PDFs are attached from the pod** (`files/pdf-invoices-attachments.php`, since
+  2026-12-10): the plugin wrote the PDF for a mail under the uploads, so to `s3://` in the
+  bucket, and WordPress's mailer refuses attachment paths with a scheme
+  (`PHPMailer::isPermittedPath`) without an error - order mails went out without their invoice.
+  Only the attachments folder moves to `/tmp/wpo_wcpdf/attachments/`; the plugin's other
+  temporary files stay where they are.
 - **Geolocation without the bucket and without outside services**
   (`files/woocommerce-geolocation.php`): WooCommerce looks for a visitor's country (for taxes and shipping before an address is known)
   in a proxy's country header, then in its MaxMind integration - whose database it keeps under the
