@@ -660,8 +660,9 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
   2026-12-10): the plugin wrote the PDF for a mail under the uploads, so to `s3://` in the
   bucket, and WordPress's mailer refuses attachment paths with a scheme
   (`PHPMailer::isPermittedPath`) without an error - order mails went out without their invoice.
-  Only the attachments folder moves to `/tmp/wpo_wcpdf/attachments/`; the plugin's other
-  temporary files stay where they are.
+  Only the attachments folder moves, to `/tmp/wpo_wcpdf-attachments/` - one level under `/tmp`,
+  since the plugin creates it with a plain `mkdir`; the plugin's other temporary files stay
+  where they are.
 - **Geolocation without the bucket and without outside services**
   (`files/woocommerce-geolocation.php`): WooCommerce looks for a visitor's country (for taxes and shipping before an address is known)
   in a proxy's country header, then in its MaxMind integration - whose database it keeps under the
