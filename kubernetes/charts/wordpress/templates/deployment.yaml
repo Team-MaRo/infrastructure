@@ -85,7 +85,7 @@ spec:
         # WordPress cannot fetch itself (DISALLOW_FILE_MODS). A failed language pack only leaves
         # English text, so it does not stop the start.
         - name: plugins
-          image: library/wordpress:cli-2-php8.5
+          image: library/wordpress:cli-3-php8.5
           imagePullPolicy: Always
           command:
             - sh
