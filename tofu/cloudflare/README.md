@@ -135,7 +135,7 @@ a comment) are the map's attributes. Everything else is written out per zone in
 |---|---|---|---|
 | `records_caa.tf` | `caa_personal`, `caa_arepazo` | CAA `issue` and `issuewild` for Let's Encrypt | every zone (`local.zones`) |
 | `records_mailomat.tf` | `mailomat_personal`, `mailomat_arepazo` | SPF, DKIM (`mom1`) and MX on `mailomat.<domain>` | `arepazo.ch`, `d3strukt0r.dev`, `robines.space`, `wundexpertinplus.com` |
-| `records_addy.tf` | `addy` | addy's two MX, SPF, two DKIM CNAMEs and verification TXT | `d3st.dev`, `d3st.org`, `d3strukt0r.dev`, `robines.space`, `rubyn.li` |
+| `records_addy.tf` | `addy` | addy's two MX, SPF, two DKIM CNAMEs and verification TXT | `d3st.dev`, `d3st.org`, `d3strukt0r.dev`, `manuele-robine.wedding`, `robines.space`, `rubyn.li`, `sponte.me` |
 | `records_no_mail.tf` | `no_mail` | null MX, SPF `-all`, DMARC `p=reject` | `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
 | `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to its application's alias (customers) or `prod.nodes.d3strukt0r.dev`, and where something serves `www` a proxied CNAME from it to the apex | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
 
@@ -145,8 +145,7 @@ set split by account (CAA, mailomat) has one resource per provider and picks its
 `precondition` fails the plan if a domain of the arepazo account is added to them.
 
 What stays per zone, and why: each DMARC record (the policy differs per domain - `adkim=s` where
-only addy signs, relaxed where mailomat does), `sponte.me`'s no-mail records (no null MX, DMARC
-`p=reject;`), and the records of one zone only. The addy set keeps one old difference as an
+only addy signs, relaxed where mailomat does), and the records of one zone only. The addy set keeps one old difference as an
 attribute rather than rewriting the records: `comments` (`rubyn.li`'s records carry no comment).
 
 **Every TXT record's `content` is wrapped in double quotes** (`"\"v=spf1 -all\""`), which the
