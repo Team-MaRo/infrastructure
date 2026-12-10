@@ -1,9 +1,6 @@
 # No mail, in either direction, for domains that once carried mail (the old wundexpertinplus site's):
 # a null MX (RFC 7505) so nobody tries to deliver to them, and SPF and DMARC that tell receivers
 # to refuse anything sent in their name. A domain that gives up mail is one entry here.
-#
-# sponte.me refuses mail too, but stays in its own file: it has no null MX, and its DMARC record
-# ends in `p=reject;`.
 locals {
   no_mail_domains = toset(["wundexpertinplus.ch", "wundexpertin-bl.ch"])
 
