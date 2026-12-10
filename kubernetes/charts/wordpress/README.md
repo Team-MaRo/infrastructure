@@ -196,7 +196,13 @@ values written into each Application. A staged rollout needs the chart in a regi
   ([`../../components/valkey-cache/README.md`, "After a
   cache outage"](../../components/valkey-cache/README.md#after-a-cache-outage)). The init container
   activates the plugin at every start (its status page under Settings → Redis); deactivating it in
-  wp-admin deletes the drop-in, and the next start puts both back.
+  wp-admin deletes the drop-in, and the next start puts both back. **The group
+  `translation_files` stays in the pod** (`WP_REDIS_IGNORED_GROUPS`, since 2026-12-10): WordPress
+  caches there which translation files `wp-content/languages` holds, and every pod starts with an
+  empty one. Kept in Valkey, the list still named the last pod's files, so
+  `wp_get_installed_translations()` reported them installed and `wp language plugin install
+  --all` skipped them as "already installed" - arepazo started without its de_DE and es_ES plugin
+  translations (English invoices, English shop strings in Spanish).
 - **The chart creates its namespace** (`templates/namespace.yaml`), against Helm's convention of
   `--create-namespace`: the sites' Applications carry the finalizer, and Argo CD never deletes a
   namespace it created through `CreateNamespace=true` - only one among the Application's own

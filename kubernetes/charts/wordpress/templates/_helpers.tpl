@@ -116,6 +116,10 @@ variable at runtime, so each one carries the same set.
     define( 'WP_REDIS_DATABASE', {{ . }} );
     define( 'WP_REDIS_GRACEFUL', true );
     define( 'WP_REDIS_DISABLE_DROPIN_AUTOUPDATE', true );
+    // WordPress lists the translation files it finds in this group; every pod starts with an
+    // empty wp-content/languages, so a list kept in Valkey names files a new pod does not have,
+    // and the language install skips them as "already installed" (README "Object cache").
+    define( 'WP_REDIS_IGNORED_GROUPS', [ 'translation_files' ] );
     {{- end }}
     {{- if .Values.pageCache.enabled }}
     // The page cache (values pageCache, README "Page cache"): Proxy Cache Purge sends its PURGE
