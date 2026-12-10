@@ -8,6 +8,8 @@
 // de_CH to de_DE, so a de_CH shop's invoices came out in English. The plugin picks its translation
 // file through plugin_locale (also when it reloads it for an emailed invoice), so de_CH takes the
 // de_DE file, and Switzerland writes ss for ß. Goes once translate.wordpress.org ships a de_CH pack.
+// Priority 20: for a customer's mail WooCommerce adds its own plugin_locale filter (get_locale, at
+// 10, wc_switch_to_site_locale) after this one, which would hand back de_CH and an English invoice.
 const PDF_INVOICES_DOMAIN = 'woocommerce-pdf-invoices-packing-slips';
 
 $pdf_invoices_swiss = false;
@@ -21,7 +23,7 @@ add_filter(
 		$pdf_invoices_swiss = 'de_CH' === $locale;
 		return $pdf_invoices_swiss ? 'de_DE' : $locale;
 	},
-	10,
+	20,
 	2
 );
 
