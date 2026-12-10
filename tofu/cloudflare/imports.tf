@@ -354,11 +354,6 @@ import {
 }
 
 import {
-  to = cloudflare_dns_record.sponte_me_txt_apex
-  id = "d9e566857db35c2c68b4b4afd406c2dc/b0109be3907d6f2ba712fc1fdb179a61"
-}
-
-import {
   to = cloudflare_dns_record.wundexpertinplus_com_aaaa_apex
   id = "2889e840f9c25c8c2f0283940d549746/89979b634cfe63eba94055ba96f47df3"
 }
