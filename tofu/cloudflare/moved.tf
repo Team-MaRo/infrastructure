@@ -321,3 +321,10 @@ moved {
   from = cloudflare_dns_record.cluster_apex["manuele-robine.wedding wildcard"]
   to   = cloudflare_dns_record.cluster_apex["manuele-robine.wedding www"]
 }
+
+# sponte.me's SPF record ("v=spf1 -all") became addy's when the domain started receiving mail
+# through addy on 2026-12-10: one SPF record per name, changed in place rather than replaced.
+moved {
+  from = cloudflare_dns_record.sponte_me_txt_apex
+  to   = cloudflare_dns_record.addy["sponte.me spf"]
+}

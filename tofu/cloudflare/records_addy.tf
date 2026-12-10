@@ -7,11 +7,13 @@
 # no comment (except the verification token's).
 locals {
   addy_domains = {
-    "d3st.dev"       = { verify = "87b4e4ca1e1631bbd7c005871f9af76c91ac4c17", comments = true }
-    "d3st.org"       = { verify = "2ccd78c27a71efbd432a4a83f2e9ec31a0b3d526", comments = true }
-    "d3strukt0r.dev" = { verify = "2e2cf60f7d0fc0c21beaacf519fc39b74ff4c258", comments = true }
-    "robines.space"  = { verify = "16ba508bade4a3c12adb31c79ec44837f2cd07d5", comments = true }
-    "rubyn.li"       = { verify = "02d53c25c95f7b99f771693efe1d88cf738cedb7", comments = false }
+    "d3st.dev"               = { verify = "87b4e4ca1e1631bbd7c005871f9af76c91ac4c17", comments = true }
+    "d3st.org"               = { verify = "2ccd78c27a71efbd432a4a83f2e9ec31a0b3d526", comments = true }
+    "d3strukt0r.dev"         = { verify = "2e2cf60f7d0fc0c21beaacf519fc39b74ff4c258", comments = true }
+    "manuele-robine.wedding" = { verify = "0231cc0beeed4e3ce4b88b14945c15a5df7e898e", comments = true }
+    "robines.space"          = { verify = "16ba508bade4a3c12adb31c79ec44837f2cd07d5", comments = true }
+    "rubyn.li"               = { verify = "02d53c25c95f7b99f771693efe1d88cf738cedb7", comments = false }
+    "sponte.me"              = { verify = "87b0533dc7da1880877b0ec88b64da869b71dbda", comments = true }
   }
 
   addy_records = merge([
