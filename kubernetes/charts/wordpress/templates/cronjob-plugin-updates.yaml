@@ -69,7 +69,7 @@ spec:
               # An exact tag: the image has no minor tag to float on, and kubectl stays within one
               # minor of the cluster (as components/mariadb's kubectl jobs); kubectl's own image
               # has no shell.
-              image: docker.io/alpine/kubectl:1.37.2
+              image: docker.io/alpine/kubectl:1.37.3
               env:
                 # kubectl keeps its discovery cache under $HOME.
                 - name: HOME
