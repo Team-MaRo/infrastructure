@@ -33,3 +33,10 @@ resource "zitadel_user_grant" "d3strukt0r_infrastructure" {
   user_id    = one(data.zitadel_human_users.d3strukt0r.user_ids)
   role_keys  = [zitadel_project_role.infra_admin.role_key]
 }
+
+# The personal user administers Zitadel itself - the instance and every organisation - so
+# auth-admin is only the break-glass login (README "Design").
+resource "zitadel_instance_member" "d3strukt0r" {
+  user_id = one(data.zitadel_human_users.d3strukt0r.user_ids)
+  roles   = ["IAM_OWNER"]
+}

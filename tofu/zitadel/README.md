@@ -32,9 +32,12 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   refuse users without a role. A project and its roles carry display names for the console and
   the login page ("Robines Portfolio", "Administrator"); only the role keys are technical, since
   apps and the `groups` claim read those. Role assignments are here too - the personal user is
-  looked up by username. It logs in as the machine user `iam-admin` with the
-  key its setup job wrote (`zitadel_jwt_profile` in the gitignored tfvars; the key expires
-  2029-01-01). Human users stay in the console - their passwords and second factors are theirs.
+  looked up by username. The personal user `D3strukt0r` also administers Zitadel itself
+  (`IAM_OWNER` on the instance, since 2026-12-10): the instance's settings and every
+  organisation, so nobody logs in as `auth-admin` for daily work. It has a second factor; an
+  owner with a password alone would be the weakest login of the cluster. The module logs in as
+  the machine user `iam-admin` with the key its setup job wrote (`zitadel_jwt_profile` in the
+  gitignored tfvars; the key expires 2029-01-01). Human users stay in the console - their passwords and second factors are theirs.
   Kubernetes runs one `components/zitadel` however many organisations or instances exist; they
   are data in Zitadel, so per-tenant files belong in `tofu/zitadel`.
 - **Every project with an app sets `project_role_check = true`.** Since Arepazo lets strangers
@@ -113,6 +116,12 @@ WordPress chart's OIDC support ([`../../kubernetes/charts/wordpress/README.md`,
   are in the organisation `Arepazo`, which its owner Eduardo runs. The project stays in ours and
   is granted to Arepazo with all its roles (`zitadel_project_grant`), so Arepazo's owner gives
   his people roles in the console (Granted projects) and none of them needs anything here.
+  Only the owner himself is here (`local.arepazo_owner`, since 2026-12-10): `ORG_OWNER` of
+  Arepazo and administrator of the shop, his user created in the console. The registration
+  webhook had already given him `arepazo:customer` when his user was added, and Zitadel keeps
+  one grant per user and project, so creating a second one fails with "User grant already
+  exists": his grant is adopted with an `import` block (`imports.tf`) and turned into
+  administrator. Anyone of Arepazo granted here goes the same way.
   - **Customers register themselves**: Arepazo's own login policy allows it - and requires no
     second factor and never prompts for one, so a shopper needs no authenticator app. A policy
     applies to the whole organisation, so staff are not forced either and should set one up

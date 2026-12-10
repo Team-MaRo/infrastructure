@@ -19,6 +19,9 @@ locals {
       # My account, where WooCommerce's own logout ends. Zitadel takes only exact addresses, so a
       # translation of it (Polylang) is one more entry.
       extra_post_logout_paths = ["/mein-konto/"]
+      # The shop's owner (project_arepazo.tf); his first login through Zitadel creates his
+      # WordPress account as administrator (charts/wordpress, README "Login through Zitadel").
+      admins = [local.arepazo_owner]
     }
 
     robines-portfolio = {

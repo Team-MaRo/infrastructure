@@ -23,3 +23,11 @@ import {
   to = zitadel_default_oidc_settings.this
   id = "default"
 }
+
+# Eduardo's grant on the shop, which the registration webhook created with `arepazo:customer`
+# when his user was added; Zitadel keeps one grant per user and project, so this is the one
+# that makes him administrator (project_wordpress_sites.tf).
+import {
+  to = zitadel_user_grant.wordpress_admin["arepazo:${local.arepazo_owner}"]
+  id = "403350367233901482:${one(data.zitadel_human_users.wordpress_admin["arepazo:${local.arepazo_owner}"].user_ids)}:${zitadel_organization.arepazo.id}"
+}

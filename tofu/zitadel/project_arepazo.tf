@@ -80,6 +80,18 @@ resource "zitadel_org_member" "registration_arepazo" {
   roles   = ["ORG_USER_MANAGER"]
 }
 
+# Eduardo's user, created in the console in Arepazo. He owns the organisation - its people,
+# their roles and its settings - and is the shop's administrator (project_wordpress_sites.tf).
+locals {
+  arepazo_owner = "elvalle83"
+}
+
+resource "zitadel_org_member" "arepazo_owner" {
+  org_id  = zitadel_organization.arepazo.id
+  user_id = one(data.zitadel_human_users.wordpress_admin["arepazo:${local.arepazo_owner}"].user_ids)
+  roles   = ["ORG_OWNER"]
+}
+
 moved {
   from = zitadel_org_member.arepazo_registration
   to   = zitadel_org_member.registration_arepazo
