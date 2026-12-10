@@ -16,7 +16,7 @@ spec:
     # versions"); raising the range is the upgrade.
     - repoURL: https://prometheus-community.github.io/helm-charts
       chart: kube-prometheus-stack
-      targetRevision: "~93.11.0"
+      targetRevision: "~94.7.1"
       helm:
         valueFiles:
           - $repo/kubernetes/components/kube-prometheus-stack/values.yaml

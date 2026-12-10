@@ -13,7 +13,7 @@ Valkey is); this one holds what must not.
 Everything valkey-cache's README says about **a database per app enforced by ACL**, **the default
 user off**, **each app bringing its own user**, **users applied while it runs, and never able to
 stop it** (`acl-sync`; a refused line raises `ValkeyStateUsersBroken`), **Reloader restarting it
-only for the Secret `users`**, **labelled namespaces only**, **probes on the port only**, **the 9.1
+only for the Secret `users`**, **labelled namespaces only**, **probes on the port only**, **the 9.2
 line, kept current by Keel** and **restricted Pod Security** holds here as well, with `valkey-state`
 for `valkey-cache` and the namespace label `valkey.d3strukt0r.dev/state: "true"`. What differs:
 
