@@ -48,7 +48,7 @@ endpoints:
     alerts:
       - type: ntfy
 
-  - name: Wedding Manuele & Robine
+  - name: Wedding
     group: Apps
     url: https://manuele-robine.wedding/
     interval: 5m
@@ -57,7 +57,7 @@ endpoints:
     alerts:
       - type: ntfy
 
-  - name: Wedding Manuele & Robine API
+  - name: Wedding API
     group: Apps
     url: https://api.manuele-robine.wedding/ping
     interval: 5m

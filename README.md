@@ -30,7 +30,7 @@ This project uses [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## Authors
 
-- **Manuele** - [D3strukt0r](https://github.com/D3strukt0r)
+- [D3strukt0r](https://github.com/D3strukt0r)
 
 See also the full list of [contributors][gh-contributors] who participated in this project.
 

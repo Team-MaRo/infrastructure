@@ -24,7 +24,7 @@ import {
   id = "default"
 }
 
-# Eduardo's grant on the shop, which the registration webhook created with `arepazo:customer`
+# The shop owner's grant on the shop, which the registration webhook created with `arepazo:customer`
 # when his user was added; Zitadel keeps one grant per user and project, so this is the one
 # that makes him administrator (project_wordpress_sites.tf).
 import {

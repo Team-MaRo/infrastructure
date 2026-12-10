@@ -68,7 +68,7 @@ pageCache:
 oidc:
   clientId: "395937536142279242"
 
-# Content through Claude (chart README): the user's wife edits the site by chatting with Claude;
+# Content through Claude (chart README): the site's owner edits the site by chatting with Claude;
 # the client ID of the app robines-portfolio-claude in tofu/zitadel.
 mcp:
   clientId: "396201383902118276"

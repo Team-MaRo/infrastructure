@@ -40,8 +40,8 @@ The database is `robines_portfolio` in the shared MariaDB, the uploads are in th
   valkey-cache").
 - **Login through Zitadel** (since 2026-10-20; the chart's "Login through Zitadel"): the project
   `robines-portfolio` in `tofu/zitadel`, its roles `robines-portfolio:administrator` (the user and
-  his wife) and `robines-portfolio:editor`. The wife's account `ruby` is linked to her Zitadel
-  user by hand. **Break-glass: the local `admin`** (`info@robines.space`, an address no Zitadel
+  the site's owner) and `robines-portfolio:editor`. The owner's account `ruby` is linked to her
+  Zitadel user by hand. **Break-glass: the local `admin`** (`info@robines.space`, an address no Zitadel
   user has), its password in 1Password
   [`Robines Portfolio CMS | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=amt2kkr67jxqe5uajaz5ine34i&h=my.1password.com).
 - **Content through Claude** (since 2026-10-22; the chart's "Content through Claude"): the app

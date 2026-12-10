@@ -1,8 +1,7 @@
-# The WooCommerce shop arepazo (kubernetes/components/arepazo), owned and run by the user's brother
-# Eduardo. Its project, roles and apps are those of every WordPress site
-# (project_wordpress_sites.tf); here is what only it has. Its people - staff and customers - live
-# in their own organisation `Arepazo`, which Eduardo owns; the project stays in ours and is
-# granted to it. Customers register themselves (login policy below), and the registration webhook
+# The WooCommerce shop arepazo (kubernetes/components/arepazo), run by its own owner. Its project,
+# roles and apps are those of every WordPress site (project_wordpress_sites.tf); here is what only
+# it has. Its people - staff and customers - live in their own organisation `Arepazo`, which the
+# shop's owner holds; the project stays in ours and is granted to it. Customers register themselves (login policy below), and the registration webhook
 # gives every new member of Arepazo the role `arepazo:customer` (registration_roles below,
 # kubernetes/components/zitadel README "Registration").
 resource "zitadel_organization" "arepazo" {
@@ -26,7 +25,8 @@ locals {
 
 # The instance's login policy (policies.tf) with registration on and no second factor required:
 # a shopper should not need an authenticator app to buy something. Anyone may still add one in
-# their account, and Eduardo and his staff should - this policy cannot require it for them only.
+# their account, and the shop's owner and staff should - this policy cannot require it for them
+# only.
 resource "zitadel_login_policy" "arepazo" {
   org_id = zitadel_organization.arepazo.id
 
@@ -80,7 +80,7 @@ resource "zitadel_org_member" "registration_arepazo" {
   roles   = ["ORG_USER_MANAGER"]
 }
 
-# Eduardo's user, created in the console in Arepazo. He owns the organisation - its people,
+# The shop owner's user, created in the console in Arepazo. He owns the organisation - its people,
 # their roles and its settings - and is the shop's administrator (project_wordpress_sites.tf).
 locals {
   arepazo_owner = "elvalle83"

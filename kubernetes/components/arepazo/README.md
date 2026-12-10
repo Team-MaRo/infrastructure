@@ -94,7 +94,7 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   [`Matomo | Prod | arepazo-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6swvhnxx6ohlzfsrnvi7nfbbz4&h=my.1password.com)).
 - **Login through Zitadel** (since 2026-10-21; the chart's "Login through Zitadel" and
   "Registration in Zitadel"): the project "Arepazo" in `tofu/zitadel`, granted to the
-  organisation `Arepazo`, where the shop's people are - Eduardo, who owns the shop and that
+  organisation `Arepazo`, where the shop's people are - its owner, who owns the shop and that
   organisation and gives his staff their roles there (`arepazo:administrator`,
   `arepazo:shop_manager`), and the customers. **Customers register in Zitadel** ("Create an
   account" on the login page and on My account; WooCommerce's own registration is off) and get

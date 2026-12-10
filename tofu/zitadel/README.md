@@ -113,7 +113,7 @@ WordPress chart's OIDC support ([`../../kubernetes/charts/wordpress/README.md`,
   arepazo's people in `Arepazo`, granted through the project grant (`local.wordpress_site_own_orgs`
   in `project_arepazo.tf`). A name the organisation does not have stops the plan.
 - **A site with its own people** (`project_arepazo.tf`): the shop arepazo's staff and customers
-  are in the organisation `Arepazo`, which its owner Eduardo runs. The project stays in ours and
+  are in the organisation `Arepazo`, which the shop's owner runs. The project stays in ours and
   is granted to Arepazo with all its roles (`zitadel_project_grant`), so Arepazo's owner gives
   his people roles in the console (Granted projects) and none of them needs anything here.
   Only the owner himself is here (`local.arepazo_owner`, since 2026-12-10): `ORG_OWNER` of

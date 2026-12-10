@@ -28,7 +28,7 @@ locals {
       name  = "Robines Portfolio"
       host  = "old.robines.space"
       roles = { administrator = "Administrator", editor = "Editor" }
-      # The user's wife, administrator like him: she designs the site too, and editors cannot
+      # The site's owner, administrator like the user: she designs the site too, and editors cannot
       # touch the theme (edit_theme_options). Her WordPress account `ruby` is linked to this user
       # by hand (charts/wordpress, README "Linking an existing account").
       admins = ["Ruby"]
