@@ -249,11 +249,6 @@ import {
 }
 
 import {
-  to = cloudflare_dns_record.cluster_apex["manuele-vaccari.ch apex"]
-  id = "cbeaf02654d2fa5b4978572f4d4595d0/13c3b0833eb3bb0edad9a25341c102ff"
-}
-
-import {
   to = cloudflare_dns_record.manuele_vaccari_ch_cname_webcenter_text_export
   id = "cbeaf02654d2fa5b4978572f4d4595d0/b6a1f9facf0632f0acc4e6f3dbb6205b"
 }

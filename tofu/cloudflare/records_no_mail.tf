@@ -1,8 +1,9 @@
-# No mail, in either direction, for domains that once carried mail (the old wundexpertinplus site's):
-# a null MX (RFC 7505) so nobody tries to deliver to them, and SPF and DMARC that tell receivers
-# to refuse anything sent in their name. A domain that gives up mail is one entry here.
+# No mail, in either direction, for domains that once carried mail (the old wundexpertinplus site's)
+# or never will (manuele-vaccari.ch, cancelled at Infomaniak, usable until 2027-02-12, README "Design"): a null MX
+# (RFC 7505) so nobody tries to deliver to them, and SPF and DMARC that tell receivers to refuse
+# anything sent in their name. A domain that gives up mail is one entry here.
 locals {
-  no_mail_domains = toset(["wundexpertinplus.ch", "wundexpertin-bl.ch"])
+  no_mail_domains = toset(["wundexpertinplus.ch", "wundexpertin-bl.ch", "manuele-vaccari.ch"])
 
   no_mail_records = merge([
     for domain in local.no_mail_domains : {

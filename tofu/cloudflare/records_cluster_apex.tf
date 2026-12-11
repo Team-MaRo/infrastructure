@@ -10,9 +10,6 @@ locals {
     "d3st.dev"      = { www = false }
     "d3st.org"      = { www = false }
     "d3strukt0r.me" = { www = false }
-    # Until something serves manuele-vaccari.ch on the cluster, Traefik answers 404 (with its
-    # default certificate, kubernetes/components/traefik).
-    "manuele-vaccari.ch" = { www = false }
     # The wedding website (kubernetes/components/wedding-manuele-robine).
     "manuele-robine.wedding" = { www = true, alias = "curious-baboon" }
     # Former names of the old wundexpertinplus site: apex and www redirect to
