@@ -136,8 +136,8 @@ a comment) are the map's attributes. Everything else is written out per zone in
 | `records_caa.tf` | `caa_personal`, `caa_arepazo` | CAA `issue` and `issuewild` for Let's Encrypt | every zone (`local.zones`) |
 | `records_mailomat.tf` | `mailomat_personal`, `mailomat_arepazo` | SPF, DKIM (`mom1`) and MX on `mailomat.<domain>` | `arepazo.ch`, `d3strukt0r.dev`, `robines.space`, `wundexpertinplus.com` |
 | `records_addy.tf` | `addy` | addy's two MX, SPF, two DKIM CNAMEs and verification TXT | `d3st.dev`, `d3st.org`, `d3strukt0r.dev`, `manuele-robine.wedding`, `robines.space`, `rubyn.li`, `sponte.me` |
-| `records_no_mail.tf` | `no_mail` | null MX, SPF `-all`, DMARC `p=reject` | `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
-| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to its application's alias (customers) or `prod.nodes.d3strukt0r.dev`, and where something serves `www` a proxied CNAME from it to the apex | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-vaccari.ch`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
+| `records_no_mail.tf` | `no_mail` | null MX, SPF `-all`, DMARC `p=reject` | `wundexpertinplus.ch`, `wundexpertin-bl.ch`, `manuele-vaccari.ch` |
+| `records_cluster_apex.tf` | `cluster_apex` | the apex as a proxied CNAME to its application's alias (customers) or `prod.nodes.d3strukt0r.dev`, and where something serves `www` a proxied CNAME from it to the apex | `d3st.dev`, `d3st.org`, `d3strukt0r.me`, `manuele-robine.wedding`, `wundexpertinplus.ch`, `wundexpertin-bl.ch` |
 
 Instances are keyed `"<domain> <record>"` (`cloudflare_dns_record.addy["rubyn.li mx2"]`). A
 set split by account (CAA, mailomat) has one resource per provider and picks its domains by
@@ -209,10 +209,13 @@ records are gone (2026-10-04).
   (or to its zone's apex where that already points there), otherwise to
   `prod.nodes.d3strukt0r.dev`. No zone has a wildcard
   (since 2026-12-08, "Design"), so a name without a record does not resolve.
-- **The apexes of `d3st.dev`, `d3st.org`, `d3strukt0r.me` and `manuele-vaccari.ch`** point at
-  the cluster too. The first three redirect to `d3strukt0r.dev`
-  (`kubernetes/components/domain-redirects`); `manuele-vaccari.ch` is served by nothing yet -
-  Traefik answers 404, with its default certificate, until an Ingress claims it.
+- **The apexes of `d3st.dev`, `d3st.org` and `d3strukt0r.me`** point at the cluster too and
+  redirect to `d3strukt0r.dev` (`kubernetes/components/domain-redirects`).
+- **`manuele-vaccari.ch` runs out** (the admin, 2026-12-10: their full name should not be an
+  obvious domain; cancelled at Infomaniak on 2026-12-11, usable until 2027-02-12): no apex, no
+  mail (`records_no_mail.tf`), only the old name `webcenter-text-export.manuele-vaccari.ch`
+  redirects until then. Afterwards the zone goes from here and from `tofu/infomaniak`, with the
+  redirect.
 - **Every name of a customer application points at the application's alias**, in whichever
   account its zone is - the apex directly, `www` and other names of the same application through
   the apex, so each application moves to another cluster on its own: the alias's words
@@ -279,7 +282,6 @@ robines-portfolio, wundexpertinplus):
 | `d3st.dev`, `d3st.org` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | on |
 | `d3strukt0r.me` | domain-redirects: 302 to `https://d3strukt0r.dev`, path kept | - | **off** |
 | `wundexpertinplus.ch`, `www.wundexpertinplus.ch`, `wundexpertin-bl.ch`, `www.wundexpertin-bl.ch` | domain-redirects: 302 to `https://www.wundexpertinplus.com`, path kept | - | on |
-| `manuele-vaccari.ch` | nothing yet, Traefik answers 404 with its default certificate | - | **off** |
 
 **Not on the cluster** (proxied, never reach Traefik):
 
