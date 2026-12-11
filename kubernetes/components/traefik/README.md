@@ -114,7 +114,9 @@ Traefik runs on the host network
 - **Default certificate**: a name that no router's TLS matches gets `traefik-default-tls`
   ([`certificate-default.yaml`](certificate-default.yaml), `tlsStore` in the HelmChartConfig)
   instead of Traefik's self-signed certificate. It covers the proxied names nothing serves yet -
-  on 2026-12-09 only `manuele-vaccari.ch` (Traefik answers it 404) - because Cloudflare's
+  on 2026-12-09 only `manuele-vaccari.ch`, whose apex is gone since 2026-12-11 and whose zone
+  runs out on 2027-02-12, when the certificate and the `tlsStore` default go too - because
+  Cloudflare's
   automatic SSL/TLS likely moves a zone to strict only when every proxied name there shows a valid
   origin certificate (suspected since 2026-12-08, when d3strukt0r.dev and manuele-vaccari.ch were
   found stuck on `full` with such names; the reasoning in
