@@ -190,11 +190,11 @@ values written into each Application. A staged rollout needs the chart in a regi
   init container `plugins` - the plugin's admin button is hidden under `DISALLOW_FILE_MODS`, and
   the drop-in works without the plugin activated), the `WP_REDIS_*` constants, the password in
   `web`, the namespace label valkey-cache's NetworkPolicy asks for, and the site's Valkey user as
-  the ExternalSecret `db-<n>` in `valkey-cache` (`templates/valkey-user.yaml`). Graceful
-  (`WP_REDIS_GRACEFUL`): while Valkey cannot be reached the site runs from its database, slower,
-  instead of showing an error page; what changes in that time misses the cache
-  ([`../../components/valkey-cache/README.md`, "After a
-  cache outage"](../../components/valkey-cache/README.md#after-a-cache-outage)). The init container
+  the ExternalSecret `db-<n>` in `valkey-cache` (`templates/valkey-user.yaml`). **Valkey is
+  required**: since Redis Object Cache 3.1.0 a site shows the plugin's error page (HTTP 500) while
+  it cannot reach Valkey; `WP_REDIS_GRACEFUL` is gone (until 2026-12-13 the chart still set it,
+  with no effect) ([`../../components/valkey-cache/README.md`,
+  "Design"](../../components/valkey-cache/README.md#design)). The init container
   activates the plugin at every start (its status page under Settings → Redis); deactivating it in
   wp-admin deletes the drop-in, and the next start puts both back. **The group
   `translation_files` stays in the pod** (`WP_REDIS_IGNORED_GROUPS`, since 2026-12-10): WordPress
@@ -975,7 +975,8 @@ running pods stay. A renamed or removed value changes in the same commit as ever
 - **Switching the object cache on**: its password (`components/valkey-cache`, "Adding an app"),
   a free number in its database table, `objectCache.database` in the site's values. The site's
   user reaches valkey-cache within one to two minutes, without a restart (`acl-sync`,
-  `components/valkey-cache`); until then the site runs without the cache.
+  `components/valkey-cache`); until then the site shows the plugin's error page, so switch it on
+  when an error page for two minutes does no harm.
 - **The pod hangs in an init container**: its log says which download failed
   (`kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c plugins`).
 
