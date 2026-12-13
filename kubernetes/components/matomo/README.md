@@ -219,13 +219,17 @@ day appear within the hour. A failed run raises `KubeJobFailed`; the next run ca
 
 ### Archiving without parallel processes
 
-The official image has no `ps`, so Matomo cannot run archiving as parallel processes of its own
-(system check "Cron einrichten - Prozesse via CLI steuern: nicht unterstützt", optional) and
-sends the work as HTTP requests to `--url` instead ("Async process archiving not supported, using
-curl requests" in the job's log) - out through Cloudflare and back. Accepted (2026-10-26): a run
+The official image has no `ps` - its Dockerfile installs `procps` and removes it again in the same
+step, with the other build-only packages (`apt-mark auto` and `apt-get purge --auto-remove`;
+upstream [matomo-org/docker#422](https://github.com/matomo-org/docker/issues/422), our fix
+[#423](https://github.com/matomo-org/docker/pull/423)) - so Matomo cannot run archiving as
+parallel processes of its own (system check "Cron einrichten - Prozesse via CLI steuern: nicht
+unterstützt", optional) and sends the work as HTTP requests to `--url` instead ("Async process
+archiving not supported, using curl requests" in the job's log) - out through Cloudflare and back. Accepted (2026-10-26): a run
 takes about half a minute for three sites, and if the public address is down the next run catches
-up. Copying `ps` into the pod from another image would be fragile; if archiving ever needs the
-parallel processes (many sites, long runs), the way is an image of our own with `procps` added.
+up. Copying `ps` into the pod from another image would be fragile; the way out is an image of our
+own with `procps` kept (decided 2026-12-03, together with the Marketplace plugins baked in; it
+waits for the repository for our own images).
 
 ## Runbooks
 
