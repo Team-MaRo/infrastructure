@@ -34,6 +34,8 @@ for `valkey-cache` and the namespace label `valkey.d3strukt0r.dev/state: "true"`
   could lose locks again; a single instance whose writes are on its volume is the safe form. A lost
   node costs about 6 minutes until the volume is detached and attached elsewhere ("A node is lost"
   under "Runbooks"). `stateful-core` priority: evicted last (`components/priority-classes`).
+  A rollout (Keel, a new 9.2 build) stops the pod before the new one starts and pulls its images,
+  about 2.5 minutes without valkey-state on 2026-12-13 (zot, its only app then).
 - **A StatefulSet** for the volume (`volumeClaimTemplates`, PVC `data-valkey-state-0`), with
   `fsGroup: 999` so the image's user can write to it. Its Application has **no finalizer** (why: its
   comment in `kubernetes/clusters/prod/valkey-state.yaml`).

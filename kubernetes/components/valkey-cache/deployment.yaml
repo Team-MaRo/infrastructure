@@ -14,7 +14,8 @@ metadata:
     secret.reloader.stakater.com/reload: users
 spec:
   replicas: 1
-  # Two instances would be two separate caches; the old one stops before the new one starts.
+  # Two instances would be two separate caches, and one could serve what the other already
+  # changed; the old one stops before the new one starts, so the new one starts empty.
   strategy:
     type: Recreate
   selector:

@@ -1,6 +1,6 @@
 ---
-# Alerts for valkey-cache. While it is down the WordPress sites keep running without it, only
-# slower (WP_REDIS_GRACEFUL, charts/wordpress). No alert on a full memory: a cache that evicts
+# Alerts for valkey-cache. While it is down every WordPress site shows an error page (README,
+# "Design"), so ValkeyCacheDown is critical. No alert on a full memory: a cache that evicts
 # its least used keys sits at maxmemory by design; the container's own memory is
 # kube-prometheus-stack's ContainerMemoryNearLimit.
 apiVersion: monitoring.coreos.com/v1
@@ -16,12 +16,12 @@ spec:
           expr: redis_up{job="valkey-cache/valkey-cache"} == 0 or absent(up{job="valkey-cache/valkey-cache"} == 1)
           for: 5m
           labels:
-            severity: warning
+            severity: critical
             namespace: valkey-cache
           annotations:
             summary: "valkey-cache does not answer."
             description: >-
-              The WordPress sites run without their object cache, slower. Check the pod
+              Every WordPress site shows an error page while it is down. Check the pod
               (kubectl -n valkey-cache get pods) and its log (README, "Checking it"). If it
               comes back without having restarted, restart it to empty it (README, "After a
               cache outage").
