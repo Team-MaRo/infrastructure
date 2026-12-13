@@ -17,9 +17,21 @@ Linux Foundation's fork of Redis (BSD); every Redis client speaks to it.
   must survive (sessions, locks) belongs in valkey-state
   ([`../valkey-state/README.md`](../valkey-state/README.md)), with the same database number.
 - **One pod, no operator, no replicas.** A second replica would be a second, separate cache, and
-  failover would buy nothing a restart does not. While the pod is away the WordPress sites run
-  without the cache, only slower (`WP_REDIS_GRACEFUL`, `charts/wordpress`). No priority class:
-  under memory pressure a cache may go first.
+  failover would buy nothing a restart does not. No priority class: under memory pressure a cache
+  may go first.
+- **The sites need it: while it can't be reached they show an error page.** Redis Object Cache
+  3.1.0 (2026-12-08) removed `WP_REDIS_GRACEFUL`; every connection error now ends the request
+  with its error screen (HTTP 500), and readiness fails with it. On 2026-12-13 a Keel rollout at
+  01:39 took the old pod away first (`Recreate`) and the new one needed about 2.5 minutes for its
+  four image pulls, so all WordPress sites were down from 01:40 to 01:46. Plugin 3.2.0 brings an
+  opt-in way to carry on without the cache (todo, when released).
+- **The old pod stops before the new one starts** (`Recreate`,
+  [`deployment.yaml`](deployment.yaml)), so the new one always starts empty. Two pods serving at
+  once, even for the seconds of a rolling update, could each answer with their own contents, and
+  a value already changed through one could be read from the other and written back to the
+  database. The cost is the gap while the
+  new pod pulls its images (about 2.5 minutes on 2026-12-13), every site down - on a rollout, a
+  drain for a reboot (kured) and a move by the descheduler alike.
 - **A database per app, enforced by ACL.** Valkey 9.1 can restrict a user to databases
   (`resetdbs db=<n>`): selecting another one, or working before selecting its own, is refused
   with `NOPERM`. So the apps need no key prefixes, and FLUSHDB - WordPress's "Flush cache" -
@@ -143,10 +155,10 @@ Valkey has 16 databases by default (`databases` in `valkey.conf` raises it; the 
 
 ### After a cache outage
 
-The WordPress sites fall back to their database while they cannot reach Valkey
-(`WP_REDIS_GRACEFUL`), and what changes in that time - a price, stock after an order, a setting -
-never reaches the cache. If Valkey itself kept running (a network problem, an overloaded pod,
-the sites' 1 s timeout), it still holds the old values afterwards and serves them. A restart
+While the WordPress sites cannot reach Valkey they show an error page (Redis Object Cache 3.1,
+"Design"), so nothing changes behind the cache's back in that time. A request that fails between
+a database write and the cache write that follows it can still leave an old value behind, and so
+can a Valkey that froze or was cut off from some pods while it kept its contents. A restart
 empties it for every app at once:
 
 ```shell
