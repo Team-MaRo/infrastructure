@@ -70,6 +70,9 @@ line kept current by Keel, namespace `phpmyadmin`). How the cluster's manifests 
   (`/fpm-ping`, `ping.path` in [`php-fpm.conf`](php-fpm.conf), answered by php-fpm without
   running any PHP). Until 2026-12-08 readiness asked the login page, which started a session
   per probe and left a session file behind each time, about 3 MiB a day of kernel cache.
+- **php-fpm's access log** adds the path without its query, the time in PHP, the peak memory and
+  the CPU share to its default line (`access.format` in [`php-fpm.conf`](php-fpm.conf)), as in the
+  [WordPress chart](../../charts/wordpress/README.md).
 - **One replica, `Recreate`**: sessions are files in the pod. Memory (`resources` in
   [`deployment.yaml`](deployment.yaml), the derivation beside it): the limit leaves room for
   PHP's per-request limit (`MEMORY_LIMIT`), which one large import or export can use. Imports up

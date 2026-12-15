@@ -151,6 +151,11 @@ values written into each Application. A staged rollout needs the chart in a regi
 - **32k for the headers of a PHP response** (`fastcgi_buffer_size`; default 4k): logging out
   through Zitadel redirects with the whole ID token in the URL and deletes a cookie per plugin,
   which on arepazo ended in a 502 (`upstream sent too big header`).
+- **php-fpm's access log names the page and what it cost** (`access.format` in
+  `files/php-fpm.conf`): behind php-fpm's default line come the path, the time in PHP, the peak
+  memory and the CPU share of that time (`... "GET /index.php" 200 /shop/ 412.345ms 14336KB
+  38.80%`). The default alone names `/index.php` for every page. The path comes from nginx
+  (`REQUEST_PATH`) without its query, which can carry tokens.
 - **A slow log.** A request running longer than `request_slowlog_timeout` (`files/php-fpm.conf`)
   writes its PHP backtrace into php-fpm's log, so a slow spell shows what WordPress waits
   on: `{namespace="<site>", container="php-fpm"} |= "slow"` in Grafana's Explore.

@@ -28,6 +28,9 @@ since every site's visitors call them. It replaces Google Analytics on the WordP
   workers; nginx on the namespace's defaults.
 - **The job** `matomo/php-fpm` (`pod-monitor.yaml`) brings the php-fpm alerts and dashboard of
   kube-prometheus-stack; Gatus checks `/matomo.php`.
+- **php-fpm's access log** adds the path without its query, the time in PHP, the peak memory and
+  the CPU share to its default line (`access.format` in [`php-fpm.conf`](php-fpm.conf)), as in the
+  [WordPress chart](../../charts/wordpress/README.md).
 
 ### Settings beside Matomo's defaults (`common.config.ini.php`)
 
