@@ -231,7 +231,8 @@ kubernetes/
     │   ├── namespace.yaml
     │   ├── rbac.yaml              # may only create, read and replace its state ConfigMap
     │   ├── external-secrets.yaml  # the read-only Hetzner token, ntfy
-    │   └── cronjob.yaml           # its schedule
+    │   ├── cronjob.yaml           # its schedule
+    │   └── rules.yaml             # HetznerWatchStale
     ├── mailomat-watch/
     │   ├── kustomization.yaml     # watch.py becomes the ConfigMap mailomat-watch
     │   ├── watch.py               # new events into the log, counted for alerts

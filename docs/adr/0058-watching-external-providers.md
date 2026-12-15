@@ -57,8 +57,8 @@ Alertmanager would repeat a firing alert every few hours instead.
 - Good, because a resize waiting on a server type, an abuse block or a lost mail is known within
   minutes.
 - Good, because a quiet provider produces no messages.
-- Bad, because each watcher is code of our own to keep working; a failed run raises
-  `KubeJobFailed` (hetzner-watch) or `MailomatWatchStale` (mailomat-watch).
+- Bad, because each watcher is code of our own to keep working; one that
+  stands still raises `HetznerWatchStale` or `MailomatWatchStale`.
 - Bad, because what the APIs do not offer stays unwatched: Hetzner's maintenance notices and
   limits, mailomat's usage figure.
 

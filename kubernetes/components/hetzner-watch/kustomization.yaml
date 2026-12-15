@@ -10,6 +10,7 @@ resources:
   - rbac.yaml
   - external-secrets.yaml
   - cronjob.yaml
+  - rules.yaml
 
 # The script, mounted into the job; a change gets a new name, so the next run uses it.
 configMapGenerator:
@@ -17,6 +18,8 @@ configMapGenerator:
     files:
       - watch.py
 
-# refreshInterval and the openbao store for every ExternalSecret here (shared/).
+# Shared settings (shared/): the openbao store and refresh for every ExternalSecret, the sync
+# option for every monitor and rule.
 components:
   - ../../shared/external-secret-defaults
+  - ../../shared/monitoring-sync-options
