@@ -40,8 +40,16 @@ the server type (`GET /v1/server_types?name=…` → `locations[].available`).
 - **Only changes are sent** ([0058](../../../docs/adr/0058-watching-external-providers.md)). An
   unchanged run prints "No changes" in the job's log and nothing else.
 - **The message goes out before the state is saved**, so a failed notification is sent again at the
-  next run rather than being lost. Any error (API, ntfy, Kubernetes) fails the job, which
-  raises kube-prometheus-stack's `KubeJobFailed`, and nothing is saved.
+  next run rather than being lost. Any error (API, ntfy, Kubernetes) fails the job, and nothing
+  is saved.
+- **Only a standstill alerts, not a failed run** (since 2026-12-15): `HetznerWatchStale`
+  ([`rules.yaml`](rules.yaml)) fires when no run has succeeded for an hour. Finished runs are
+  deleted before kube-prometheus-stack's `KubeJobFailed` would fire for them
+  (`ttlSecondsAfterFinished` in [`cronjob.yaml`](cronjob.yaml)), so a run's log is in Loki only
+  after that. On 2026-12-15 Hetzner's API answered 503 and 504 for ten minutes; the failed runs
+  were then kept for a day, so `KubeJobFailed` went on for hours after the job had recovered and
+  became critical. A lasting outage, on the other hand, might never have alerted: only the
+  newest failed runs are kept, so each was deleted about when its alert was due.
 - **Every few minutes, off the full hour** (`schedule` in [`cronjob.yaml`](cronjob.yaml)): server
   types sell out within minutes - CX43 in nbg1 was gone 20 minutes after it became orderable
   (2026-11-05: in time for prod-01, gone for prod-02), and on 2026-11-19 the 15-minute look left
@@ -75,6 +83,20 @@ under "Runbooks").
   nothing: small own watchers reporting changes only
 
 ## Runbooks
+
+### When HetznerWatchStale fires
+
+Read why the runs fail, in Grafana (Explore, Loki):
+
+```logql
+{namespace="hetzner-watch"} |= "Error"
+```
+
+- `HTTP Error 5xx`, a timeout: the service that was called is down. The lines above in the same
+  log name the call; for Hetzner's API see <https://status.hetzner.com>. It recovers on its own.
+- `HTTP Error 401` from Hetzner's API: the token was revoked - "Creating the token" below.
+- No log lines at all: no run starts. `kubectl --context d3strukt0r-prod-admin -n hetzner-watch
+  describe cronjob hetzner-watch` and the events there say why.
 
 ### Creating the token
 
