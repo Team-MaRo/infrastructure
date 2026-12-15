@@ -151,6 +151,10 @@ values written into each Application. A staged rollout needs the chart in a regi
 - **32k for the headers of a PHP response** (`fastcgi_buffer_size`; default 4k): logging out
   through Zitadel redirects with the whole ID token in the URL and deletes a cookie per plugin,
   which on arepazo ended in a 502 (`upstream sent too big header`).
+- **php-fpm listens on `127.0.0.1` only** (`listen` in `files/php-fpm.conf`). The image's
+  `listen = 9000` takes connections from every pod, and whoever connects can have php-fpm run
+  code of their own, past nginx's rules: one hacked site could take over the others (found
+  2026-12-15). nginx is in the same pod, so it needs no more.
 - **php-fpm's access log names the page and what it cost** (`access.format` in
   `files/php-fpm.conf`): behind php-fpm's default line come the path, the time in PHP, the peak
   memory and the CPU share of that time (`... "GET /index.php" 200 /shop/ 412.345ms 14336KB
@@ -162,12 +166,13 @@ values written into each Application. A staged rollout needs the chart in a regi
 - **php-fpm's pool figures in Prometheus** (job `<site>/php-fpm`, `templates/pod-monitor.yaml`):
   busy and idle workers, queued requests, slow requests, how often all workers were taken.
   php-fpm writes them itself in Prometheus' format (`?openmetrics`, PHP 8.1+), so no exporter
-  runs; nginx serves them on port 9253 (`/metrics`), which neither the Service nor the Ingress
-  knows. They come from a status pool of their own (`pm.status_listen`), which answers while all
-  workers are busy (tested: 5 busy, 2 queued, answer in 2 ms); a hung php-fpm gives a 504 within
-  2 s. nginx fixes the query, so the per-request detail with request URLs (`?full`) never leaves
-  the pod. Not hipages/php-fpm_exporter: last release 2022, and it hangs when php-fpm does not
-  answer (its issue #253). Alerts and the dashboard "php-fpm" are kube-prometheus-stack's.
+  runs; nginx serves them on port 9253 (`/metrics`), which the Service carries for `plugin-updates`
+  but the Ingress does not know. They come from a status pool of their own (`pm.status_listen`),
+  which answers while all workers are busy (tested: 5 busy, 2 queued, answer in 2 ms); a hung
+  php-fpm gives a 504 within 2 s. nginx fixes the query, so the per-request detail with request
+  URLs (`?full`) never leaves the pod. Not hipages/php-fpm_exporter: last release 2022, and it
+  hangs when php-fpm does not answer (its issue #253). Alerts and the dashboard "php-fpm" are
+  kube-prometheus-stack's.
 - **Restricted Pod Security**: the pod runs as 33 (`www-data`), the two nginx images as their own
   user 101, the curl job as 100.
 - **Mail through mailomat**: WP Mail SMTP's `WPMS_*` constants in `WORDPRESS_CONFIG_EXTRA` send
