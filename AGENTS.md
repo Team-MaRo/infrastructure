@@ -47,9 +47,9 @@ git config core.hooksPath .githooks
 ```
 
 The other workflows in `.github/workflows/` look after pull requests and issues, not the code:
-`label.yml` labels a pull request by the files it changes (`.github/labeler.yml`),
-`greetings.yml` thanks a first-time contributor, `stale.yml` closes what waits for its author's
-answer (only with the label `awaiting-feedback` or `awaiting-answers`), and
+`label.yml` labels a pull request by the files it changes (`.github/labeler.yml`), `stale.yml`
+closes what waits for its author's answer (only with the label `awaiting-feedback` or
+`awaiting-answers`), and
 `dependabot-validate.yml` checks `.github/dependabot.yml`, by which Dependabot proposes new
 majors of the GitHub Actions once a week ("Conventions" below).
 
