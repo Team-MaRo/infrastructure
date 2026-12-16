@@ -96,7 +96,7 @@ not `403` - the propagation delay again.
   then showed every auth method, all 14 secret paths and all policies to the original root token.
 - `OpenBaoSnapshotMissing` (`components/openbao/rules.yaml`) fires when no run has succeeded for
   longer than its threshold - a Job started by hand from the CronJob counts too, since the CronJob
-  owns it; a failed Job alerts earlier through the chart's `KubeJobFailed`.
+  owns it; a failed run alerts earlier, as `CronJobNotSucceeding`.
 
 ## Decisions
 

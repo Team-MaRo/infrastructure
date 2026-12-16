@@ -726,8 +726,8 @@ kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- 
   failed Job. While the pod is missing (a node drained for a reboot, the new pod still
   assembling WordPress) curl retries instead of failing (`--retry`, its timing beside it). An
   outage that keeps php-fpm busy for longer still fails the run (Object Storage, 2026-10-26) -
-  the alert is right then, and a longer retry would only hide the outage. KubeJobFailed fires
-  once and clears itself (`ttlSecondsAfterFinished`); the run's output stays in Loki:
+  a longer retry would only hide the outage. `CronJobNotSucceeding` fires when the runs keep
+  failing, not for a single one; a run's output stays in Loki:
   `{namespace="<site>", container="wp-cron"}`.
 - **Patient probes.** Startup and readiness go through WordPress (`/robots.txt`), but with a
   long timeout and rarely (`templates/deployment.yaml`, the derivation beside them): under load
@@ -821,7 +821,7 @@ range in the values allows - any release, not only security fixes (decided 2026-
   rights in the API - and when it lists an update runs `kubectl rollout restart deployment/web` and
   `kubectl rollout status --timeout=12m`. A rolling update with a surge of one: the old pod serves
   until the new one is ready, so the site stays up. A new pod that does not get ready (a download
-  failing, a release that breaks the start) fails the Job after up to 12 minutes, `KubeJobFailed`
+  failing, a release that breaks the start) fails the Job after up to 12 minutes, `CronJobNotSucceeding`
   fires, and the old pod keeps serving. A result older than a day restarts nothing - the check has
   stopped (`WordPressVulnerabilityCheckStale`).
 - **Its rights**: a Role on the Deployment `web` alone (by name) with `get` and `patch` for the

@@ -67,8 +67,8 @@ no running workload.
 
 ### Confirmation
 
-`OpenBaoSnapshotMissing` fires when successful snapshots stop; a failed snapshot Job raises
-`KubeJobFailed` ([`kubernetes/components/openbao/README.md`,
+`OpenBaoSnapshotMissing` fires when successful snapshots stop; a failed snapshot run raises
+`CronJobNotSucceeding` earlier ([`kubernetes/components/openbao/README.md`,
 "Backups"](../../kubernetes/components/openbao/README.md#backups)).
 
 ## Pros and Cons of the Options

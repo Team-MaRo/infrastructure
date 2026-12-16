@@ -98,7 +98,7 @@ in [`kubernetes/README.md`](../../README.md).
     the whole server. Not the operator's logical `Backup`
     ([0018](../../../docs/adr/0018-backups-versioned-crosswise.md)). A new app's database is dumped
     from its first night on. `DatabaseDumpsMissing` fires when no run has succeeded lately (a
-    failed one is also `KubeJobFailed`).
+    failed one raises `CronJobNotSucceeding` earlier).
   - `PointInTimeRecovery` `pitr-2026-11-03` (the one `mariadb.yaml` names; a new dated one after
     every replica recovery, see below): the agent next to the primary archives **closed**
     binary logs every ten minutes (hardcoded, counted from the agent's start, not the clock). The operator
@@ -109,8 +109,8 @@ in [`kubernetes/README.md`](../../README.md).
     each), for short DNS failures. On 2026-11-09, with one retry then, both tries of one run
     failed with "Unknown server host": the cluster's only CoreDNS pod was being moved and DNS
     was down for minutes - it runs twice since
-    ([`coredns`](../coredns/README.md)). A failed Job deletes itself a day later
-    (`ttlSecondsAfterFinished`), so `KubeJobFailed` clears on its own. The bucket expires
+    ([`coredns`](../coredns/README.md)). A single failed run is no alert, only a
+    lasting failure (`CronJobNotSucceeding`). The bucket expires
     archived logs by its lifecycle rule
     ([`tofu/objectstorage/mariadb-backups.tf`](../../../tofu/objectstorage/mariadb-backups.tf));
     the server itself deletes its local copies by `binlog_expire_logs_seconds` in `mariadb.yaml`

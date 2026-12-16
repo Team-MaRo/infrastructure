@@ -189,6 +189,17 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   once hung for hours at a time ([`../mariadb-operator/README.md`, "The operator is
   stuck"](../mariadb-operator/README.md#the-operator-is-stuck)). Not covered, since they do not
   export it: Kyverno, cert-manager, the Prometheus operator, KubeElasti, Reloader and Keel.
+- **CronJobs alert on their last success, not on a failed Job** (`rules.yaml`, 2026-12-16):
+  `CronJobNotSucceeding` fires when the last scheduled run has not succeeded, or the next one is
+  overdue, for 90 minutes. The chart's `KubeJobFailed` is switched off and replaced by a copy for
+  Jobs that no CronJob owns. It asks whether a failed Job exists, which says little about a CronJob:
+  one failed run alerted for up to a day, or until someone deleted the Job, although the next runs
+  succeeded - and became critical after two hours. In a lasting outage, on the other hand, each
+  failed Job is soon replaced by the next, so its alert ended before it could escalate. Measured
+  over the 30 days before: four single failures or short outages (hetzner-watch, matomo's `archive`)
+  alerted for 3.5 to 23.7 hours, while four hours without a successful `archive` (2026-11-30) gave
+  three alerts of under an hour each. The new rule would have fired once, for those four hours. The
+  price is that a failed nightly run is reported after 90 minutes instead of 15.
 - **"Failed to send" leaves out the heartbeat** (`rules.yaml`, 2026-11-17): the chart's
   `AlertmanagerFailedToSendAlerts` and `AlertmanagerClusterFailedToSendAlerts` are switched off
   and replaced by copies with `receiver_name!="watchdog"` (the label comes from Alertmanager's
