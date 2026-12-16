@@ -20,7 +20,7 @@ replacements on the empty one.
 - **No priority class** instead of the chart's `system-cluster-critical` (the reason beside
   `priorityClassName` in [`values.yaml`](values.yaml)).
 - **No metrics, no alert of its own**: in CronJob mode it serves no metrics; a failed run raises
-  kube-prometheus-stack's default `KubeJobFailed`.
+  kube-prometheus-stack's `CronJobNotSucceeding`.
 
 ### What it never evicts
 

@@ -4,8 +4,7 @@
 # "WooCommerce"): DB-IP's free country database (CC BY 4.0), fetched once a month into the site's
 # bucket under geoip/ - outside uploads/, so the uploads proxy never serves it - from which every
 # start copies it into the pod.
-# DB-IP publishes a new one at the start of each month. A failed run raises KubeJobFailed; the pod
-# keeps the database it started with.
+# DB-IP publishes a new one at the start of each month. The pod keeps the database it started with.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -23,8 +22,10 @@ spec:
   jobTemplate:
     spec:
       ttlSecondsAfterFinished: 86400
-      backoffLimit: 2
-      activeDeadlineSeconds: 600
+      # The next run is a month away, so it retries for about four hours: Kubernetes waits a little
+      # longer each time, at most ten minutes.
+      backoffLimit: 30
+      activeDeadlineSeconds: 21600
       template:
         spec:
           restartPolicy: Never

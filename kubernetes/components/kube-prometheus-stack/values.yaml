@@ -8,6 +8,8 @@
 defaultRules:
   disabled:
     KubePersistentVolumeFillingUp: true
+    # Replaced in rules.yaml by CronJobNotSucceeding and a version for all other Jobs.
+    KubeJobFailed: true
     # Replaced in rules.yaml by versions that leave out the heartbeat to Gatus.
     AlertmanagerFailedToSendAlerts: true
     AlertmanagerClusterFailedToSendAlerts: true

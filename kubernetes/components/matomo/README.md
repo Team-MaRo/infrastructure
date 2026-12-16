@@ -167,8 +167,9 @@ for "IP Geolocation by DB-IP" wherever the data is shown publicly; Matomo's repo
 The CronJob `geoip` ([`cronjob-geoip.yaml`](cronjob-geoip.yaml)) fetches it once a month into
 the bucket
 (`geoip/DBIP-City-Lite.mmdb`); `prepare` copies it into `misc/` at every start, where Matomo
-looks for that file name. A failed run raises `KubeJobFailed`; Matomo keeps the previous
-database until then. If the bucket fails at a start, `prepare` fetches the current month's file
+looks for that file name. If it keeps failing,
+`CronJobNotSucceeding` fires until a run succeeds: start one by hand (below), since the next is a
+month away. Matomo keeps the previous database until then. If the bucket fails at a start, `prepare` fetches the current month's file
 straight from DB-IP instead (a warning in its log); only if that fails too does Matomo run
 without it, guessing the country from the browser's language. To fill the bucket now:
 `kubectl --context d3strukt0r-prod-admin -n matomo create job --from=cronjob/geoip geoip-manual`.
@@ -179,7 +180,8 @@ The CronJob `archive` runs `core:archive` every hour in a pod of its own (`prepa
 archive`: code and configuration only), with PHP's memory limit raised to what Matomo asks for
 when archiving (`schedule`, `PHP_MEMORY_LIMIT` and `resources` in
 [`cronjob-archive.yaml`](cronjob-archive.yaml), the reasons beside them). Reports of the current
-day appear within the hour. A failed run raises `KubeJobFailed`; the next run catches up.
+day appear within the hour. A single failed run is no alert, since the next
+catches up; a lasting failure is (`CronJobNotSucceeding`).
 
 ### Upgrades
 

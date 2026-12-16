@@ -84,7 +84,7 @@ A new scheduled job that touches nodes must fit between them.
 `NodeRebootPending` warns when a node has needed a reboot for too long, `NodeUpdatesPending` when
 an update has waited too long, `NodePackageListsStale` when the lists were not fetched; a failed
 upgrade Job leaves its node cordoned (`NodeCordonedTooLong`), and a failed descheduler run raises
-`KubeJobFailed`. Their thresholds are in
+`CronJobNotSucceeding`. Their thresholds are in
 [`rules.yaml`](../../kubernetes/components/kube-prometheus-stack/rules.yaml).
 
 ## Pros and Cons of the Options
