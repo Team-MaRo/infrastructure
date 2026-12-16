@@ -37,7 +37,7 @@ subjects:
 # At 05:55, after kured's reboots and the descheduler (AGENTS.md, "The night's maintenance
 # order"): a site they restarted has installed the update, so its metric is gone and it is not
 # restarted again. A rolling update with a surge of one: the old pod serves until the new one is
-# ready, so the site stays up. A new pod that does not get ready fails the Job (KubeJobFailed);
+# ready, so the site stays up. A new pod that does not get ready fails the Job (CronJobNotSucceeding);
 # the old one keeps serving.
 apiVersion: batch/v1
 kind: CronJob

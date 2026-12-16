@@ -148,8 +148,8 @@ spec:
               ({namespace="mariadb", container="mariadb"} |= "Query_time"). Runbook in
               kubernetes/components/mariadb/README.md ("Queries pile up").
         # The nightly .sql.gz dumps (database-dumps.yaml): no run has succeeded for 26 hours - the
-        # nightly one plus slack. A failed run is also KubeJobFailed; this catches one that never
-        # started (a suspended CronJob, a scheduling problem) too.
+        # nightly one plus slack. A failed run raises CronJobNotSucceeding earlier; this catches one
+        # that never started (a suspended CronJob, a scheduling problem) too.
         - alert: DatabaseDumpsMissing
           expr: >-
             time() - kube_cronjob_status_last_successful_time{namespace="mariadb", cronjob="database-dumps"} > 26 * 3600

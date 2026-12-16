@@ -330,6 +330,45 @@ spec:
               Every request it served at that moment failed. Check its memory in Grafana and its
               log before the kill, then raise the limit or lower what it may use - see the
               component's README.
+    # Replaces the chart's KubeJobFailed (defaultRules.disabled in values.yaml), whose question - is
+    # there a failed Job? - is the wrong one for a CronJob (README "CronJobs alert on their last
+    # success").
+    - name: jobs
+      rules:
+        # The last scheduled run has not succeeded (the second line: none ever has), or the next
+        # one is overdue. 90 minutes: one failed run of an hourly CronJob lasts an hour and is made
+        # up for by the next.
+        - alert: CronJobNotSucceeding
+          expr: |-
+            max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time) > max by (namespace, cronjob) (kube_cronjob_status_last_successful_time)
+            or (max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time) unless max by (namespace, cronjob) (kube_cronjob_status_last_successful_time))
+            or max by (namespace, cronjob) (kube_cronjob_next_schedule_time) < time()
+          for: 90m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} has not succeeded for over 90 minutes."
+            description: >-
+              Its runs fail, hang or do not start. Their logs are in Loki:
+              {namespace="{{ $labels.namespace }}", pod=~"{{ $labels.cronjob }}-.+"}; without any,
+              kubectl --context d3strukt0r-prod-admin -n {{ $labels.namespace }} describe cronjob
+              {{ $labels.cronjob }}. Clears with the next success, also of a run started by hand:
+              kubectl --context d3strukt0r-prod-admin -n {{ $labels.namespace }} create job
+              --from=cronjob/{{ $labels.cronjob }} {{ $labels.cronjob }}-manual.
+        # The chart's alert for every other Job: upgrades, the operators' backups, Helm hooks.
+        - alert: KubeJobFailed
+          expr: |-
+            kube_job_failed{job="kube-state-metrics"} > 0
+            unless on (namespace, job_name) kube_job_owner{owner_kind="CronJob"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Job failed to complete.
+            description: >-
+              Job {{ $labels.namespace }}/{{ $labels.job_name }} failed to complete. Removing the
+              failed Job after investigation clears this alert.
+            runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobfailed
     # The chart's two "failed to send" alerts (defaultRules.disabled in values.yaml), unchanged
     # except that the receiver watchdog is left out. Its webhook goes to Gatus, which stores in
     # PostgreSQL, so every Postgres switchover makes one delivery fail - 1 in ~8 over 15 minutes,

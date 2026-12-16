@@ -58,7 +58,7 @@ Alertmanager would repeat a firing alert every few hours instead.
   minutes.
 - Good, because a quiet provider produces no messages.
 - Bad, because each watcher is code of our own to keep working; one that
-  stands still raises `HetznerWatchStale` or `MailomatWatchStale`.
+  stands still raises `CronJobNotSucceeding` (hetzner-watch) or `MailomatWatchStale`.
 - Bad, because what the APIs do not offer stays unwatched: Hetzner's maintenance notices and
   limits, mailomat's usage figure.
 

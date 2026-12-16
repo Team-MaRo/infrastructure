@@ -78,8 +78,8 @@ dumps built on 2026-11-18.
 
 ### Confirmation
 
-`DatabaseDumpsMissing` fires when no dump run has succeeded for a day; a failed run is also
-`KubeJobFailed`.
+`DatabaseDumpsMissing` fires when no dump run has succeeded for a day; a failed run raises
+`CronJobNotSucceeding` earlier.
 
 ## Pros and Cons of the Options
 
