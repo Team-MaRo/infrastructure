@@ -47,9 +47,10 @@ git config core.hooksPath .githooks
 ```
 
 The other workflows in `.github/workflows/` look after pull requests and issues, not the code:
-`label.yml` labels a pull request by the files it changes (`.github/labeler.yml`), `stale.yml`
+`label.yml` labels a pull request by the files it changes (`.github/labeler.yml`; on
+`pull_request_target`, so forks too, which is why it never checks out their code), `stale.yml`
 closes what waits for its author's answer (only with the label `awaiting-feedback` or
-`awaiting-answers`), and
+`awaiting-answers`, set by hand and removed when the author comments), and
 `dependabot-validate.yml` checks `.github/dependabot.yml`, by which Dependabot proposes new
 majors of the GitHub Actions once a week ("Conventions" below).
 
@@ -161,8 +162,9 @@ an action's repository is compromised, so the next run uses the attacker's code 
 workflow's token. No workflow holds a secret; the ones that test the code run only GitHub's own
 actions with a token limited to `contents: read`; the ones that look after pull requests and
 issues ("Commands") hold a token that writes labels and comments there, never contents, and
-`dependabot-validate.yml` runs the only actions from outside GitHub
-(`marocchino/validate-dependabot`, `marocchino/sticky-pull-request-comment`). A new major is a
+`dependabot-validate.yml` runs the only action from outside GitHub
+(`marocchino/validate-dependabot`), with a token limited to `contents: read`. The steps of those
+three are in `Team-MaRo/.github`, called from its `master`. A new major is a
 pull request by Dependabot (`.github/dependabot.yml`, since 2026-12-02: all actions in one, on
 Mondays), merged by the admin - nothing merges itself. A SHA pin is immutable but means an
 update per release instead of per major (researched 2026-11-30); with Dependabot that would be

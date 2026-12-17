@@ -1,13 +1,18 @@
 ---
-# https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# https://docs.github.com/code-security/reference/supply-chain-security/dependabot-options-reference
+# Note: unique combination of 'package-ecosystem', 'directory', and 'target-branch'
 # One pull request a week with every GitHub Action that has a new major version; the workflows
 # reference majors (AGENTS.md, "Conventions"), so minor and patch releases need none.
+
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     labels:
       - 'dependabot :robot:'
+    commit-message:
+      prefix: ci
+      include: scope
     schedule:
       interval: weekly
       day: monday
