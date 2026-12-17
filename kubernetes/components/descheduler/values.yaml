@@ -23,7 +23,7 @@ priorityClassName: ""
 
 deschedulerPolicy:
   # An upper bound per run, should the thresholds ever misjudge the nodes.
-  maxNoOfPodsToEvictTotal: 15
+  maxNoOfPodsToEvictTotal: 25
   # Replaces the chart's profile: only LowNodeUtilization, none of its other six plugins.
   profiles:
     - name: default

@@ -56,7 +56,9 @@ replacements on the empty one.
   memory's sits above the cluster's average request level: at 50 % the reboot night of
   2026-12-08 left the nodes less even than before it (42-75 %), the reason beside the value.
 - **A cap on evictions per run** (`maxNoOfPodsToEvictTotal`), should the thresholds ever
-  misjudge the nodes - above what one rebooted node takes back (10 to 12 pods on 2026-12-08).
+  misjudge the nodes - above what one rebooted node takes back. It serves one full node after
+  the other, so a cap too low leaves the last one full: with 15, the reboot night of 2026-12-17
+  ended before prod-03, which stayed at 91 % while the empty prod-01 reached only 35 %.
 - **No dry run in the cluster.** In 0.37 a dry run's first cycle often sees no pods - its copy
   of the cluster is still filling (kubernetes-sigs/descheduler#1943) - and a CronJob runs only
   that cycle. A dry run runs on the admin's machine instead, in a loop, read from its second
