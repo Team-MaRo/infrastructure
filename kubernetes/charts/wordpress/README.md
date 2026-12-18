@@ -899,10 +899,6 @@ wordpress.org has released. WPackagist publishes no such date for any version (c
 2026-12-09), so a release could not be held back there. The chart keeps "assembled at start"
 until each site switches by one value.
 
-**A stricter Traefik rate limit on `POST /wp-login.php`** for every site (user decision,
-2026-11-23; not built on 2026-12-01): login protection then no longer rests on Jetpack's protect
-module, a WordPress.com service.
-
 ## Risks
 
 - **Prompt injection**: Claude reads what others wrote (posts, imported text) and acts with the
