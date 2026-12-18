@@ -151,8 +151,8 @@ Chosen option: "...", because ...
 - [0044](0044-domains-registrar-and-dns.md) Domains and DNS as code across a registrar without a readable API: registrar checked, zones in OpenTofu per account
 - [0046](0046-coraza-waf.md) Inspecting requests without depending on Cloudflare: Coraza with the Core Rule Set, report-only first (proposed)
 - [0090](0090-visitor-address-from-cloudflare.md) The visitor's address for apps behind Cloudflare: our own Traefik plugin in the `cloudflare-only` chain
-- [0091](0091-names-instead-of-addresses.md) Reaching the nodes and the cluster without typed addresses: names generated from the servers (proposed)
-- [0092](0092-customer-domain-aliases.md) Customer applications: one random alias each, pointing at a cluster's pool (proposed)
+- [0091](0091-names-instead-of-addresses.md) Reaching the nodes and the cluster without typed addresses: names generated from the servers
+- [0092](0092-customer-domain-aliases.md) Customer applications: one random alias each, pointing at a cluster's pool
 
 **Identity and secrets**
 
