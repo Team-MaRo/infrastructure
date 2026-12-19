@@ -22,7 +22,10 @@ not call clean. Since 2026-11-10 it scans every site Cloudflare proxies
   - `exporter` ([`sergeymakinen/clamav_exporter`](https://github.com/sergeymakinen/clamav_exporter))
     reports clamd's state and the signatures' build time to Prometheus - since 2026-11-17; the
     one before (`rekzi/clamav-prometheus-exporter`) had no release since 2026-01 and left
-    security fixes unmerged;
+    security fixes unmerged. While clamd reloads after a new daily signature file (about once a
+    day), it answers nothing for a few seconds; a scrape in that moment logs `Failed to read
+    response ... i/o timeout` and counts as clamd down once, which `ClamavDown` (5 minutes) never
+    sees;
   - `backup` keeps the last good signatures in the private bucket `d3strukt0r-prod-clamav`
     (below);
   - `published` (`busybox:1`) reads the newest signatures ClamAV has published, for
