@@ -58,10 +58,12 @@ func TestUploadsBeyondTheAddressLimitAreTooMany(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "https://site.example.org/stalled", body)
 		req.ContentLength = maxBytes
 		req.Header.Set("Content-Type", "application/zip")
-		go func() {
+		// Passed as an argument: Yaegi shares a loop's variables between its closures
+		// (traefik/yaegi#1713).
+		go func(req *http.Request) {
 			s.handler.ServeHTTP(httptest.NewRecorder(), req)
 			done <- struct{}{}
-		}()
+		}(req)
 	}
 	until(t, "two uploads from the address are being checked", func() bool { return inFlight("192.0.2.1") == 2 })
 

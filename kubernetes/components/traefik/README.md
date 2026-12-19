@@ -396,7 +396,10 @@ scan's memory is sized by the first one Traefik builds.
   built-in `min`/`max`, drops the first value of a double assignment with a call on the right,
   loops forever on `for i := 0; ; {`, and keeps a named result from the function's previous call
   when this call does not set it (2026-11-09: a body's copied first piece reappeared as an offset in
-  its later pieces) - the code avoids all four; `safeScan`'s named result is set on every path.
+  its later pieces), and shares a loop's variables between the closures it creates there, even
+  those declared in the body ([traefik/yaegi#1713](https://github.com/traefik/yaegi/issues/1713);
+  2026-12-19 two of a test's goroutines read the same body) - the code avoids all five; `safeScan`'s
+  named result is set on every path, and a goroutine started in a loop gets its values as arguments.
 - **Refusing** (`mode: block`, phase 3, 2026-11-10): only `clean` passes - everything else the
   scan looked at is refused and never reaches the app; a request with nothing to scan (no body, a
   type not scanned) passes as before. 422 for `infected` and `limits-exceeded` (their text names
