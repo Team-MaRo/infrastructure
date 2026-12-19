@@ -36,7 +36,9 @@ instead of re-explaining it.
 - **`decision-makers`** is always filled with git usernames, also when it is one person.
 - **Reasons are the decision-makers' own.** Alternatives found later, when a record was
   written, are marked as researched then - a reader must be able to tell a reason from
-  hindsight. A field nobody recorded says "not recorded".
+  hindsight. A field nobody recorded says "not recorded" - but only after researching it: an
+  obvious candidate (OpenTofu over Terraform: the licence) goes to the decision-makers as a
+  question, and only a confirmed answer is written.
 - **No value that can change.** A record says what was decided and why; a schedule, interval,
   threshold, size, retention, count or version lives in the file that applies it, and the record
   links that file ([0001](0001-one-fact-one-home.md)). What cannot change may stay: the date of a

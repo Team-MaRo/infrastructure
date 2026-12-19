@@ -110,12 +110,12 @@ tofu output customer_aliases
 ### Moving an application to another cluster
 
 Its names follow its alias; what it keeps on the cluster moves by hand. A customer application
-keeps nothing on a volume (no PersistentVolumeClaim in arepazo, wedding-manuele-robine,
-robines-portfolio or wundexpertinplus, checked 2026-12-09): it has its database in the
-shared MariaDB, its secrets in OpenBao, and its files in its own bucket in Hetzner Object Storage,
-which belongs to no cluster and stays where it is. Visitors see the application down from step 4
-to step 6, a few minutes. `<app>` is the application, `<target>` the target cluster's kubectl
-context; a private site's files are in the private repository.
+keeps nothing on a volume (no PersistentVolumeClaim in any customer application, checked
+2026-12-09): it has its database in the shared MariaDB, its secrets in OpenBao, and its files in
+its own bucket in Hetzner Object Storage, which belongs to no cluster and stays where it is.
+Visitors see the application down from step 4 to step 6, a few minutes. `<app>` is the
+application, `<target>` the target cluster's kubectl context; an application managed in the
+private repository has its files there.
 
 1. **Its secrets into the target's OpenBao.** The paths it reads are the keys of its
    ExternalSecrets:
