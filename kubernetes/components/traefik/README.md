@@ -20,16 +20,18 @@ default).
 
 ### The image
 
-k3s's image (`rancher/mirrored-library-traefik`) and k3s's tag: 3.7.19 with v1.37.3+k3s1. From
-2026-11-16 to 2026-12-08 [`helmchartconfig.yaml`](helmchartconfig.yaml) set a newer tag
-(3.7.18) for six high-severity fixes (ForwardAuth's NTLM identity leaks - our Zitadel gate is a
-ForwardAuth -, the `/..;x/` path bypass, the Compress middleware's memory exhaustion) that k3s
-did not ship yet; it went once k3s's own tag had caught up. Such an override would hold back
-every later k3s upgrade until removed ("Checking the image override" under "Runbooks"). Every
-Traefik version change also moves the Yaegi pin of the plugin tests to
-the version in that Traefik's `go.mod` (`.github/workflows/traefik-plugins.yml`, which
-`.githooks/test-traefik-plugins` reads it from) and the Traefik tag in
-`plugins/upload-scan/compare/run.sh` ("Testing the plugins" under "Runbooks").
+k3s's image (`rancher/mirrored-library-traefik`) with the tag the running k3s release ships
+(`kubectl --context d3strukt0r-prod-admin -n kube-system get ds traefik`), so a k3s upgrade
+brings the next Traefik. From 2026-11-16 to 2026-12-08
+[`helmchartconfig.yaml`](helmchartconfig.yaml) set a newer tag (3.7.18) for six high-severity
+fixes (ForwardAuth's NTLM identity leaks - our Zitadel gate is a ForwardAuth -, the `/..;x/`
+path bypass, the Compress middleware's memory exhaustion) that k3s did not ship yet; it went
+once k3s's own tag had caught up. Such an override would hold back every later k3s upgrade
+until removed ("Checking the image override" under "Runbooks"). Every Traefik version change
+also moves the Yaegi pin of the plugin tests to the version in that Traefik's `go.mod`
+(`.github/workflows/traefik-plugins.yml`, which `.githooks/test-traefik-plugins` reads it from)
+and the Traefik tag in `plugins/upload-scan/compare/run.sh` ("Testing the plugins" under
+"Runbooks").
 
 ### Why the host network
 
@@ -524,14 +526,6 @@ Rejected: **keeping Cloudflare's `always_use_https`** - it works without a chang
   the entry points' `middlewares` makes every route a 404, on every node
   ("Client address and forwarded headers"); both are in
   [`helmchartconfig.yaml`](helmchartconfig.yaml).
-- k3s-io/k3s#15097: since v1.37.3+k3s1 the upgrade of k3s's chart `gateway-api-crd` fails and is
-  retried every few seconds - k3s's Helm job passes `--force-conflicts` together with
-  `--server-side=false`, which Helm 4 refuses. Each try wrote a release Secret of about 670 KB,
-  so etcd's writes rose ninefold and its file from 132 to 350 MB within three hours (2026-12-04,
-  found through `etcdDatabaseHighFragmentationRatio`).
-  [`helmchartconfig-gateway-api-crd.yaml`](helmchartconfig-gateway-api-crd.yaml) switches the
-  option off for that chart. It stays until a k3s release has the fix (k3s-io/klipper-helm#151):
-  the job runs `helm upgrade` every time it runs, and removing the file makes it run.
 
 ## Runbooks
 
