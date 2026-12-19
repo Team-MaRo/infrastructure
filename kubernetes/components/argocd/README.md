@@ -25,6 +25,13 @@ separate release step, which makes branch protection on the repository a securit
 than a formality. The files must also be pushed *before* the first bootstrap, because `root`
 syncs from GitHub, not from the working copy.
 
+So a change is tested before the push, not after. A new kind of object, or a new object of a kind
+with policies, gets a server-side dry run before the commit - rendering with Helm or Kustomize
+runs neither Kyverno nor CRD validation:
+`kubectl --context d3strukt0r-prod-admin -n <namespace> apply --dry-run=server -f -` with the
+rendered manifest. A change of behaviour measures its "before" with the same test that will prove
+the "after", and runs it before the push.
+
 ### Pruning and the finalizer
 
 **Pruning cascades only where an Application carries the finalizer**
@@ -186,7 +193,9 @@ At once: **a push arrives through a GitHub webhook** - GitHub sends every push t
 names needs the label `app.kubernetes.io/part-of: argocd` (it comes from
 [`../argocd-integrations/`](../argocd-integrations/README.md)).
 Polling at Argo CD's default (120 s plus up to 60 s of jitter) remains the fallback for a lost
-delivery. The application controller and the repo server read the polling interval at start;
+delivery. A sync is done well within 2 minutes, so waiting on one after a push stops there and
+reports the state it is in. Multi-source Applications (a chart plus `$repo`) leave
+`.status.sync.revision` empty; their revisions are in `.status.sync.revisions[]`. The application controller and the repo server read the polling interval at start;
 Reloader restarts both when `argocd-cm` changes (`patches/reloader.yaml`,
 [`../reloader/README.md`](../reloader/README.md)). Reloader's own restarts set an annotation that
 is not in git; `resource.customizations.ignoreDifferences.all` in `patches/argocd-cm.yaml` keeps

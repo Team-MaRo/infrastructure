@@ -125,7 +125,11 @@ no default on purpose: an empty list makes an invalid rule, and a default would 
 silently opening the API. So a plan stops and asks for a value until `admin_ips` is set in
 `tofu/hcloud/terraform.tfvars`. It takes full CIDRs (`/32` for one IPv4, `/128` for one IPv6)
 and goes stale whenever the ISP reassigns the address - `kubectl` then hangs until it is
-updated and re-applied.
+updated and re-applied. It also hangs from any other network (a train, a phone's hotspot), and
+sometimes from an allowed address when that network filters the port. A rule added by hand in
+the Hetzner console for such a network is gone with the next apply. To see whether the cluster
+itself is up without the API port, ask a server from inside:
+`cd ansible && ansible prod-01 -b -m shell -a 'k3s kubectl get --raw /readyz'`.
 
 ### Network attachments
 

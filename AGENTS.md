@@ -16,7 +16,9 @@ directory being edited, in the READMEs that own them.
 Infrastructure for a small Kubernetes cluster, `prod`, on Hetzner Cloud
 (`Team-MaRo/infrastructure`), running the k3s distribution. Three servers and one worker in
 nbg1, private network, one public firewall. There is no application code here - everything is
-declarative infrastructure.
+declarative infrastructure. Only what this repo deploys or runs is its business: an app's own
+code, CI and dependency updates belong to that app's repository and its sessions (a
+frontend-only app like `rubynnn-portfolio` gets no notes, research or watch items here).
 
 - `tofu/` - the cloud resources, one root module and state key per directory
   ([`tofu/README.md`](tofu/README.md), [ADR 0065](docs/adr/0065-independent-tofu-modules.md))
@@ -70,7 +72,13 @@ cannot reach the state bucket), the state bucket and restoring an old state are
 live project with the `hcloud` CLI is in
 [`tofu/hcloud/README.md`, "Running it"](tofu/hcloud/README.md#running-it); running Ansible is "Usage" in [`ansible/README.md`](ansible/README.md#usage).
 
-Applies and playbook runs that change something are the admin's to run, not an agent's.
+Applies and playbook runs that change something are the admin's to run, not an agent's. Every
+lasting change to the live infrastructure goes through `tofu/`, `ansible/` or `kubernetes/` -
+never directly through an API (Cloudflare's, `hcloud`, `kubectl apply`/`patch` of a managed
+object), even where that would be atomic. Where a change would leave a gap (a CNAME replacing A
+records), propose a way through the configs and let the admin decide. Read-only API calls are
+fine; a temporary test record outside the configs needs the admin's go for that test and is
+deleted afterwards.
 
 ### Rules for OpenTofu, Ansible and cloud-init
 
@@ -94,7 +102,8 @@ Applies and playbook runs that change something are the admin's to run, not an a
   hosted services only as a bridge with a named replacement (ntfy.sh,
   [ADR 0056](docs/adr/0056-alert-delivery-ntfy.md); mailomat,
   [ADR 0080](docs/adr/0080-postal-for-app-mail.md)); the notification channels and the limit on
-  Cloudflare are in the record too.
+  Cloudflare are in the record too. A hosted service that already does the job is never a reason
+  against self-hosting it: name the blocker that still keeps it instead.
 - **Use the tool's own mechanism** before adding another program: a module's
   `terraform.tfvars`, the backend's AWS profile, a chart value. No sourced env files or extra
   tools just to hold credentials.

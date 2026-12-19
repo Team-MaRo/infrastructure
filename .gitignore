@@ -5,3 +5,6 @@ __pycache__/
 
 # Local Claude Code entry point - a one-line import of AGENTS.md (see AGENTS.md).
 CLAUDE.md
+
+# The admin's local todo notes and plans, kept beside the repo so they are backed up with it.
+notes/
