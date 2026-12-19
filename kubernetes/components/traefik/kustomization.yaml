@@ -4,7 +4,6 @@ kind: Kustomization
 
 resources:
   - helmchartconfig.yaml
-  - helmchartconfig-gateway-api-crd.yaml
   - certificate.yaml
   - certificate-default.yaml
   - middleware-oauth2-proxy.yaml
