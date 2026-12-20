@@ -29,7 +29,7 @@ locals {
     }
     "prod-02" = {
       id          = 166653370
-      server_type = "cx33"
+      server_type = "cx43"
       private_ip  = "10.0.0.102"
       role        = "server"
       ingress     = true

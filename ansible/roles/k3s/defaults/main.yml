@@ -81,7 +81,8 @@ k3s_config:
 # available). The disk thresholds are k3s's own, repeated because the map is replaced.
 #
 # kubeReserved and systemReserved: allocatable dropped from 7.6 GiB to 4998 MiB on a cx33
-# (prod-01, a cx43 since 2026-11-05: from 15.3 GiB to 12861 MiB); the pods' cap
+# (prod-01 and prod-02, cx43s since 2026-11-05 and 2026-12-20: from 15.3 GiB to 12861 MiB,
+# prod-02 measured 2026-12-20); the pods' cap
 # (kubepods.slice's memory.max, capacity minus both reservations) was 5198 MiB on a cx33
 # server, 13061 MiB on prod-01 and 6990 MiB on the worker (2026-11-19, with the reservations of
 # that day). Measured
