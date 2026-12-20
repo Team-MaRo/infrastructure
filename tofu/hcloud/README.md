@@ -35,8 +35,8 @@ reality rather than an ideal, which is why some values look arbitrary:
 
 - Each server's type is `server_type` in [`locals.tf`](locals.tf). `prod-01` became a `cx43` on
   2026-11-05 (the first step towards bigger servers, once the type was orderable again in nbg1;
-  its disk stayed at 40 GB);
-  resizing `prod-02` has failed so far - see "Resizing inside the placement group". A failed
+  its disk stayed at 40 GB); `prod-02` followed on 2026-12-20, after failed attempts since
+  2026-11-05 - see "Resizing inside the placement group". A failed
   resize has already powered the server off (power it on again:
   `hcloud --context d3strukt0r-infrastructure server poweron <node>`). `prod-03` was created as
   `cx23` and resized in the console (2026-10-02, CPU and RAM only, so its disk stayed at 40 GB
@@ -185,7 +185,8 @@ sells it. `prod-02`'s resizes to cx43 failed with `resource_unavailable` (2026-1
 2026-11-19 while the API listed cx43 as available, the console's rescale too); Hetzner's API
 documents the error only as "currently unavailable (e.g. not available for order)", and
 Hetzner's support named a general capacity shortage as the cause (2026-11-20), not the placement
-group.
+group. On 2026-12-20 the same resize, still inside the group, went through in 1m20s - a
+`resource_unavailable` is worth retrying later before taking a server out of the group.
 
 Taking a server out of the group for the resize is possible, but not in one apply (hcloud
 provider 1.69, `internal/server/resource.go`):
