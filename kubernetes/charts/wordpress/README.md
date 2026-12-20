@@ -361,10 +361,10 @@ answers 429 "Too Many Requests" itself, before WordPress runs.
   (address, password) post far less often than the limit.
 - **Only port 443**: every site's zone is on Cloudflare SSL "full" or "strict", so Cloudflare never
   reaches a site over port 80.
-- **Jetpack's Protect module** (brute-force protection) did this through WordPress.com until now;
-  it is switched off in each site's Jetpack settings once this limit has run for a week without
-  refusing genuine logins (the `rate-limits` skill shows the general limit; this one's refusals are
-  Traefik's 429s on a `web-login` router in its access log).
+- **Jetpack's brute-force protection stays on** next to this limit (admin decision 2026-12-20): a
+  per-address limit can't stop an attack spread over many addresses, which Jetpack's shared
+  blocklist does. This limit's refusals are Traefik's 429s on a `web-login` router in its access
+  log (the `rate-limits` skill shows the general limit).
 
 ### Login through Zitadel
 
