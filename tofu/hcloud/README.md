@@ -4,7 +4,7 @@
 
 OpenTofu config for the Hetzner Cloud project, named after the provider like the other
 modules. Today that is the `prod` cluster: three k3s servers and one worker, their network,
-placement group and firewall. Resources are named after the cluster, not after the
+placement groups and firewall. Resources are named after the cluster, not after the
 Kubernetes distribution running on it.
 
 ## Context
@@ -164,12 +164,20 @@ works (it is a resize with a reboot, not a replace).
 - [0066](../../docs/adr/0066-tofu-safety-rules.md) Keeping OpenTofu from destroying adopted
   resources: import blocks, no destroy, apply only the change made
 
-**Every server in one spread placement group** (in place since the servers were adopted on
-2026-09-21): one physical host failing must never take two etcd members, and the group is free
-with nothing to run. The price is the resize constraint below; decided 2026-11-20 not to use
-the three-apply procedure but to retry the normal resize now and then until it succeeds. A
-spread group holds at most ten servers, and a server can be in only one group (researched
-2026-11-30). The admin weighed no alternative; the one listed was researched 2026-11-30:
+**Two spread placement groups, chosen by the node's role** (`placement_group_id` in
+[`servers.tf`](servers.tf), decided 2026-12-21,
+[0094](../../docs/adr/0094-redundant-pairs-on-servers.md)): the servers in `prod`, so one
+physical host failing never takes two etcd members nor both copies of a redundant pair, which
+run only on servers; the workers (k3s agents) in `prod-workers`, spread among themselves only, since they carry
+nothing whose loss with a server's host matters. A new worker therefore needs no thought about
+placement, and workers do not narrow the hosts a server can be placed or resized on. Until
+2026-12-21 every node was in `prod`. A spread group holds at most ten servers, a server can be in
+only one group, a project holds up to 50 groups
+([Hetzner's docs, "Limits"](https://docs.hetzner.com/cloud/placement-groups/overview/)). The
+groups are free. The price is the resize constraint below; decided 2026-11-20 not to use the
+three-apply procedure but to retry the normal resize now and then until it succeeds. Weighed
+besides, in the record: all nodes in one group; workers in their own group without restricting
+the pairs to servers. Researched 2026-11-30:
 
 - **No placement group**: any host with room would do for a new server or a resize, but two etcd
   members could land on the same host without anyone noticing.
@@ -178,9 +186,10 @@ spread group holds at most ten servers, and a server can be in only one group (r
 
 ### Resizing inside the placement group
 
-Every server is in the spread placement group `prod`: each runs on a different physical host,
-so one host failing never takes two etcd members. A resize therefore needs a host that holds no
-other member and has room for the new type - the server type's `available` flag only says nbg1
+Every server is in the spread placement group `prod`, every worker in `prod-workers`: each runs
+on a different physical host from the rest of its group, so one host failing never takes two
+etcd members. A resize therefore needs a host that holds no other member of the node's group and
+has room for the new type - the server type's `available` flag only says nbg1
 sells it. `prod-02`'s resizes to cx43 failed with `resource_unavailable` (2026-11-05, twice on
 2026-11-19 while the API listed cx43 as available, the console's rescale too); Hetzner's API
 documents the error only as "currently unavailable (e.g. not available for order)", and
@@ -192,13 +201,17 @@ Taking a server out of the group for the resize is possible, but not in one appl
 provider 1.69, `internal/server/resource.go`):
 
 - `placement_group_id` changes in place, never by replacement - but the provider refuses to
-  remove a **running** server, and adding one needs it powered off too (Hetzner's API).
+  remove a **running** server, and adding one needs it powered off too (Hetzner's API). Moving a
+  stopped server from one group to another is one apply: `prod-04` went from `prod` to
+  `prod-workers` on 2026-12-21 (drain, `hcloud server shutdown`, apply in 9 s), and was running
+  again right after it without a `poweron`.
 - In one apply the provider changes `server_type` **before** `placement_group_id`, using the
   server's status from the start of the apply. Leave, resize and rejoin are three applies, with
   the server shut down before the first and the last.
 - `change_type` starts the server again by itself, outside the group until it rejoins.
 - **Not documented:** whether the spread rule is checked when a stopped server rejoins or at its
   next power-on - a server could rejoin and then fail to start. Ask Hetzner before relying on it.
+  The move of `prod-04` joined an empty group, so it settles nothing here.
 
 A server left outside the group for good could share a host with another etcd member - not an
 option for `prod-01..03`.

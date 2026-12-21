@@ -9,7 +9,8 @@ locals {
   # k3s runs on it - etcd peers find each other by these addresses.
   #
   # role is the k3s role, written to the server's labels: "server" runs the control plane and
-  # etcd, "agent" is a worker the Ansible inventory groups into prod_agents. Never change a
+  # etcd, "agent" is a worker the Ansible inventory groups into prod_agents. It also picks the
+  # placement group: servers in "prod", agents in "prod-workers" (docs/adr/0094). Never change a
   # running node's role - a server cannot become an agent or the other way round in place.
   #
   # ingress says whether the node takes web traffic: written to the server's labels, from which
