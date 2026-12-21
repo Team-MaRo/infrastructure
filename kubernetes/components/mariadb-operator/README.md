@@ -18,7 +18,9 @@ How the cluster's manifests fit together is in [`kubernetes/README.md`](../../RE
   own; an ACME issuer cannot certify `.svc` names), so the chart's cert-controller Deployment
   is not rendered. The chart has no Helm hook Jobs.
 - **The operator and its webhook each run twice, on different nodes** (`ha`, `webhook.ha`,
-  required anti-affinity, PDBs; [0053](../../../docs/adr/0053-operators-run-twice.md)). Every
+  required anti-affinity, PDBs; [0053](../../../docs/adr/0053-operators-run-twice.md)), only on
+  servers (node affinity), whose placement group keeps the two on different hosts
+  ([0094](../../../docs/adr/0094-redundant-pairs-on-servers.md)). Every
   change to a MariaDB passes the webhook with `failurePolicy: Fail`, the failover's own included
   (what that did in the first failover test is in the record).
 - **Restricted Pod Security needs explicit securityContexts** - the chart sets none. The

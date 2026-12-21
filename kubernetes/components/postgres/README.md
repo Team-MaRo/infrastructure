@@ -18,6 +18,9 @@ manifests fit together is in [`kubernetes/README.md`](../../README.md).
   - the image pinned to one dated build (`18.7-<build>-minimal-trixie`), since the plain tag moves
     with every rebuild and the two instances could end up on different images;
   - `podAntiAffinityType: required` (the default only prefers separate nodes);
+  - `affinity.nodeSelector` on the servers (`node-role.kubernetes.io/control-plane`): only their
+    placement group guarantees separate hosts, a worker may share one with a server
+    ([0094](../../../docs/adr/0094-redundant-pairs-on-servers.md));
   - `primaryUpdateMethod: switchover` (the default restarts the primary in place);
   - `priorityClassName: stateful-core`, so its pods are evicted last when a node runs short of
     memory ([`../priority-classes/README.md`](../priority-classes/README.md)). CloudNativePG

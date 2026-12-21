@@ -23,7 +23,9 @@ fit together is in [`kubernetes/README.md`](../../README.md).
   replica had them, and PostgreSQL carries them into the new timeline's first WAL file.
 - **The operator runs twice, on different nodes** (`replicaCount`, required anti-affinity,
   leader election built into the chart;
-  [0053](../../../docs/adr/0053-operators-run-twice.md)).
+  [0053](../../../docs/adr/0053-operators-run-twice.md)), **only on servers** (node affinity),
+  whose placement group keeps the two on different hosts
+  ([0094](../../../docs/adr/0094-redundant-pairs-on-servers.md)).
 - **The Barman Cloud plugin** ([0049](../../../docs/adr/0049-postgres-cloudnative-pg.md)) ships base
   backups and WAL to `d3strukt0r-prod-postgres-backups`. The plugin must run in the operator's
   namespace, where the operator finds it by the label on its Service; its TLS comes from its own
