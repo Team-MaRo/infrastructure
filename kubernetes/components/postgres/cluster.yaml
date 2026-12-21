@@ -18,9 +18,12 @@ spec:
   storage:
     size: 10Gi
 
-  # One instance per node, strictly (the default only prefers it).
+  # One instance per node, strictly (the default only prefers it), and only on servers: their
+  # spread placement group keeps the two instances on different hosts (docs/adr/0094).
   affinity:
     podAntiAffinityType: required
+    nodeSelector:
+      node-role.kubernetes.io/control-plane: "true"
   # A new image or setting reaches the replica first; the primary is then switched over
   # instead of restarted in place, so writes pause for seconds rather than for a restart.
   primaryUpdateMethod: switchover

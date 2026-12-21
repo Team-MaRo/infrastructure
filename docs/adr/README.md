@@ -132,6 +132,7 @@ Chosen option: "...", because ...
 - [0041](0041-priority-class-stateful-core.md) Protecting shared data services under memory pressure: a priority class without preemption
 - [0053](0053-operators-run-twice.md) Failover blocked by a dead operator pod: two replicas of failover operators and webhooks
 - [0059](0059-night-maintenance-order.md) Automation that restarts nodes: fixed night windows that never overlap
+- [0094](0094-redundant-pairs-on-servers.md) Adding workers without thinking about hosts: redundant pairs on the servers, workers in a placement group of their own
 
 **Delivery, images and repositories**
 

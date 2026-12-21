@@ -1,7 +1,7 @@
 ---
-# Only the replica count of the Deployment k3s creates from its own manifest, applied
-# server-side as a partial object (README.md). Prune=false,Delete=false: removing this file or the
-# Application must not delete CoreDNS itself.
+# Only the replica count and the node affinity of the Deployment k3s creates from its own
+# manifest, applied server-side as a partial object (README.md). Prune=false,Delete=false:
+# removing this file or the Application must not delete CoreDNS itself.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -11,3 +11,15 @@ metadata:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   replicas: 2
+  template:
+    spec:
+      # Only on servers: a worker may share a host with a server, and both pods must never fail
+      # with one host (docs/adr/0094). k3s's manifest sets no affinity, so k3s leaves it alone.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: In
+                    values: ["true"]

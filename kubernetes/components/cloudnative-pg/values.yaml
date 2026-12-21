@@ -7,7 +7,16 @@
 # would then wait for Kubernetes to move the operator, about five minutes. The operator's webhook
 # (failurePolicy Fail) is served by every replica.
 replicaCount: 2
+# Only on servers: a worker may share a host with a server, and both replicas must never fail
+# with one host (docs/adr/0094).
 affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: In
+              values: ["true"]
   podAntiAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
       - topologyKey: kubernetes.io/hostname

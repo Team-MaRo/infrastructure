@@ -5,8 +5,10 @@
 The app database (`kubernetes/clusters/prod/mariadb.yaml`, manifests in this directory, namespace
 `mariadb`): `MariaDB` `mariadb`, image pinned to the 12.3 long-term support line (supported until
 2029-06; the 13.x rolling releases are skipped, the next long-term line is a deliberate upgrade),
-a primary and a replica on a volume each, one per node (`replicas` and `storage` in
-[`mariadb.yaml`](mariadb.yaml)), run by the
+a primary and a replica on a volume each, one per node and only on the servers, whose placement
+group keeps them on separate hosts (`replicas`, `nodeSelector` and `storage` in
+[`mariadb.yaml`](mariadb.yaml), [0094](../../../docs/adr/0094-redundant-pairs-on-servers.md)),
+run by the
 mariadb-operator ([`../mariadb-operator/README.md`](../mariadb-operator/README.md)). Apps connect to
 the Service **`mariadb-primary`** (`mariadb-primary.mariadb.svc:3306`), which follows the primary
 through a failover (`mariadb-secondary` reads from the replica). It is backed up every night and its

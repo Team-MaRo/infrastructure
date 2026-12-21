@@ -20,6 +20,10 @@ spec:
   # One pod per node, and a drain may only ever take one of the two.
   affinity:
     antiAffinityEnabled: true
+  # Only on servers: their spread placement group keeps the two pods on different hosts
+  # (docs/adr/0094).
+  nodeSelector:
+    node-role.kubernetes.io/control-plane: "true"
   podDisruptionBudget:
     maxUnavailable: 1
   # Evicted last when a node runs short of memory (kubernetes/components/priority-classes).
