@@ -29,7 +29,7 @@ on servers. Where should workers go, so that adding one needs no thought about p
 ## Considered Options
 
 - All nodes in one spread group
-- Servers in `prod`, workers in a spread group `prod-agents`
+- Servers in `prod`, workers in a spread group `prod-workers`
 - Like the second, with every redundant pair allowed only on servers
 
 ## Decision Outcome
@@ -70,7 +70,7 @@ in [`tofu/hcloud/servers.tf`](../../tofu/hcloud/servers.tf). A new pair gets the
 - Good, because one host failure always takes exactly one node.
 - Bad, because ten nodes is the ceiling, and every placement needs a host free of all others.
 
-### Servers in `prod`, workers in `prod-agents`
+### Servers in `prod`, workers in `prod-workers`
 
 - Good, because each group has its own ten, and workers stay apart from each other.
 - Bad, because a pair split across a worker and a server sharing a host fails together.

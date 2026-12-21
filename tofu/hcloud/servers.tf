@@ -13,7 +13,7 @@ resource "hcloud_server" "this" {
   labels = merge(local.cluster_label, { role = each.value.role, ingress = tostring(each.value.ingress) })
 
   ssh_keys           = [hcloud_ssh_key.d3strukt0r.id]
-  placement_group_id = hcloud_placement_group.prod.id
+  placement_group_id = each.value.role == "server" ? hcloud_placement_group.prod.id : hcloud_placement_group.prod_workers.id
 
   delete_protection  = true
   rebuild_protection = true
