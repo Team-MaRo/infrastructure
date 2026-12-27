@@ -828,7 +828,7 @@ range in the values allows - any release, not only security fixes (decided 2026-
   restart and `watch` for `rollout status` - enough with kubectl 1.37, which streams the current
   state through the watch (tested on a local k3s v1.37.2); `list`, also restricted to `web`, for
   when the watch cannot do that and kubectl falls back to listing. Another Deployment is refused.
-  The image is pinned (`docker.io/alpine/kubectl:1.37.3`, no minor tag to float on); kubectl stays
+  The image is pinned (`docker.io/alpine/kubectl:1.37.4`, no minor tag to float on); kubectl stays
   within one minor of the cluster, so it moves with k3s like `components/mariadb`'s jobs.
 - **How to see it, how to stop it**: "Seeing and stopping the nightly restarts" under "Runbooks".
 

@@ -17,12 +17,12 @@ resources:
   #
   # A single-file URL rather than the github.com/...//manifests/cluster-install form, which
   # makes Kustomize shell out to git - not installed on the nodes.
-  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
   - ingress.yaml
   # Only Cloudflare reaches its proxied routes (charts/cloudflare-only).
   - ../../charts/cloudflare-only/files
 
-# install.yaml pins Redis and lags behind its patch releases (3.6.6 ships 8.10.1). Drop this once
+# install.yaml pins Redis and lags behind its patch releases (3.6.7 ships 8.10.1). Drop this once
 # upstream's own tag is as new (README "Upgrading Argo CD").
 images:
   - name: public.ecr.aws/docker/library/redis
