@@ -39,6 +39,13 @@ resource "zitadel_default_domain_policy" "this" {
   smtp_sender_address_matches_instance_domain = false
 }
 
+# Nobody registers an organisation of their own either: Zitadel's public form for it
+# (/ui/login/register/org) is separate from the login policy's allow_register, and an
+# organisation's owner can add apps to this instance.
+resource "zitadel_instance_restrictions" "this" {
+  disallow_public_org_registration = true
+}
+
 # Token lifetimes for every app. Kubernetes never asks Zitadel whether a token is still good,
 # so the ID token's lifetime is how long a removed role or a deactivated user keeps working in
 # kubectl: 1 hour instead of Zitadel's 12. Clients renew silently with their refresh token,

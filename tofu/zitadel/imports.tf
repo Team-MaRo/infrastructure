@@ -13,6 +13,11 @@ import {
 }
 
 import {
+  to = zitadel_instance_restrictions.this
+  id = "default"
+}
+
+import {
   for_each = toset(["d3strukt0r.dev", "d3st.dev"])
 
   to = zitadel_organization_domain.d3strukt0r[each.key]

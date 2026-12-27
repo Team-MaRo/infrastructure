@@ -40,6 +40,11 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   gitignored tfvars; the key expires 2029-01-01). Human users stay in the console - their passwords and second factors are theirs.
   Kubernetes runs one `components/zitadel` however many organisations or instances exist; they
   are data in Zitadel, so per-tenant files belong in `tofu/zitadel`.
+- **Nobody can register an organisation** (`zitadel_instance_restrictions` in `policies.tf`, since
+  2026-12-28): Zitadel's form for it at `/ui/login/register/org` was open to everyone, whatever
+  the login policies say about registering users. The owner of an organisation can add apps, which
+  is what the account takeover fixed in 4.23.2 (GHSA-96c5-qgp8-vc5r) needs. Zitadel 4.23.1 closes
+  the form on new instances only. Organisations are created here or in the console.
 - **Every project with an app sets `project_role_check = true`.** Since Arepazo lets strangers
   register, a Zitadel account no longer means someone known; the role check is what keeps them
   out of every app but the shop - Zitadel refuses the login before the app sees a token. An app
