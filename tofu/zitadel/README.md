@@ -137,6 +137,10 @@ WordPress chart's OIDC support ([`../../kubernetes/charts/wordpress/README.md`,
     register there: login names carry no organisation suffix, so Zitadel keeps those domains for
     our organisation and the page says only "Benutzer konnte nicht erstellt werden"
     (`COMMAND-SFd21` "Domain is already reserved" in Zitadel's log).
+  - **A mail link opened in another browser ends at the shop's account page**
+    (`default_redirect_uri`): since 4.23.2 Zitadel returns to the shop's login only in the browser
+    that asked for the mail, within an hour. A shopper who confirms the address on the phone would
+    otherwise end on Zitadel's own "signed in" page.
   - **Their first role**: the organisation's metadata `registration-roles`
     (`{"project": ..., "roles": ["arepazo:customer"]}`) tells the registration webhook what every
     new member gets; `registration.tf` has Zitadel call it when a user is created. Its machine

@@ -46,7 +46,7 @@ resource "zitadel_login_policy" "arepazo" {
   disable_login_with_phone      = false
   hide_password_reset           = false
   ignore_unknown_usernames      = false
-  default_redirect_uri          = ""
+  default_redirect_uri          = "https://www.arepazo.ch/mein-konto/"
   idps                          = []
   password_check_lifetime       = "240h0m0s"
   external_login_check_lifetime = "240h0m0s"
