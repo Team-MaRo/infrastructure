@@ -15,7 +15,7 @@ spec:
     # versions"); raising the range is the upgrade.
     - repoURL: https://charts.jetstack.io
       chart: cert-manager
-      targetRevision: "~v1.21.2"
+      targetRevision: "~v1.22.0"
       helm:
         valueFiles:
           - $repo/kubernetes/components/cert-manager/values.yaml

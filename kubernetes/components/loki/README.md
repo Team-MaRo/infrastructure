@@ -41,11 +41,13 @@ kube-prometheus-stack values).
   start; `singleBinary.annotations`, [`../reloader/README.md`](../reloader/README.md)).
 - **Memory** (`singleBinary.resources` in [`values.yaml`](values.yaml), the derivation beside it;
   [sizing rule](../kyverno/README.md#default-resources)). A broad query - 30 days of LogQL, or
-  thousands of split range queries - grows Loki's heap by ~250 MiB, and it stays held for days
-  (2026-12-03 and 12-08); which object holds it is not known yet. Keep ad-hoc queries to short
-  ranges. **Its own metrics** are scraped (`monitoring.serviceMonitor`, 30 s), only the Go
-  runtime, process, ingester memory, embedded cache and request-duration series, to follow that
-  heap; `/debug/pprof/heap` on the pod's port 3100 names the holder after such a scan.
+  thousands of split range queries - grows Loki's heap by ~250 MiB: the in-process chunk cache
+  (100 MB, kept for 1 h) and the garbage collector's headroom on top (reproduced locally on
+  2026-12-28). In production it stayed for days (2026-12-03 and 12-08), longer than the cache
+  explains; why is still open. Keep ad-hoc queries to short ranges. **Its own metrics** are scraped
+  (`monitoring.serviceMonitor`, 30 s), only the Go runtime, process, ingester memory, embedded
+  cache and request-duration series, to follow that heap; `/debug/pprof/heap` on the pod's port
+  3100 names the holder after such a scan.
 
 ## Decisions
 
