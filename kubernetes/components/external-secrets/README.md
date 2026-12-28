@@ -90,11 +90,20 @@ ExternalSecrets and changed values wait until OpenBao is back.
 
 ### Upgrading
 
-**Upgrading is raising the chart's range by hand**: External Secrets ships fixes in a new minor about
-every two weeks and rarely a patch, so the range alone left 2.11.0 running past three advisories
-(fixed in 2.13 and 2.15; upgraded 2026-11-16). Read each minor's release notes for template
-changes - templates are what a new version refuses (2.12 removed `fail`, 2.15 caps a rendered
-value at 1 MiB) - and a jump over several minors is fine while the stored CRD version stays `v1`.
+**Upgrading is raising the chart's range by hand**: External Secrets ships fixes in a new minor every
+few weeks and rarely a patch, and supports only the newest one, so the range alone left 2.11.0
+running past three advisories (fixed in 2.13 and 2.15; upgraded 2026-11-16). Read each minor's
+release notes for template changes - templates are what a new version refuses (2.12 removed `fail`,
+2.15 caps a rendered value at 1 MiB) - and a jump over several minors is fine while the stored CRD
+version stays `v1`. 3.0 (2026-12-28) removed `v1beta1`, which was no longer stored here, and took
+write access to stores and generators from the Kubernetes `edit` and `admin` roles, which nobody
+holds here.
+
+**A major can be rehearsed** in a local kind cluster, as 3.0 was: every live ExternalSecret, a dev
+OpenBao filled with made-up values, the store's own login, and the Secrets compared before and after
+the upgrade. The provider `fake` is not enough - it reads a dot in a property as nesting, and the
+mailomat tokens' properties are domain names.
+
 A refused template shows as `ExternalSecretNotSynced`; its status carries only a generic error
 since 2.14, the full one is in
 `kubectl --context d3strukt0r-prod-admin -n external-secrets logs deploy/external-secrets`.
