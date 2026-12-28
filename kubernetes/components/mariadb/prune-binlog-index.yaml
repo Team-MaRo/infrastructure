@@ -1,0 +1,118 @@
+---
+# Drops the binary logs the bucket's lifecycle rule has deleted from the archive's index.yaml, which
+# the operator only ever adds to: the agent loads the whole file every ten minutes, so its memory
+# would grow without end (README "Backups and restore").
+# 22:50 UTC, between the database dumps and the physical backup; it touches no node.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: prune-binlog-index
+spec:
+  schedule: "50 22 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: prune
+              image: rclone/rclone:1
+              imagePullPolicy: Always
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: RCLONE_CONFIG_S3_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_S3_PROVIDER
+                  value: Other
+                - name: RCLONE_CONFIG_S3_ENDPOINT
+                  value: https://nbg1.your-objectstorage.com
+                - name: RCLONE_CONFIG_S3_REGION
+                  value: nbg1
+                - name: RCLONE_CONFIG_S3_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: mariadb-backups-s3
+                      key: access-key-id
+                - name: RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: mariadb-backups-s3
+                      key: secret-access-key
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  bucket=s3:d3strukt0r-prod-mariadb-backups
+                  indexes=$(rclone lsf --config "" --files-only --recursive --max-depth 2 --include '/pitr*/index.yaml' "$bucket")
+                  [ -n "$indexes" ] || { echo "no index.yaml found" >&2; exit 1; }
+                  for index in $indexes; do
+                    # The index before the files: a log archived in between is then in the files.
+                    rclone copyto --config "" "$bucket/$index" /tmp/old.yaml
+                    rclone lsf --config "" --files-only --recursive "$bucket/${index%/index.yaml}" >/tmp/files
+                    # Drops each server's entries up to its first log still in the bucket. One
+                    # missing after that stays listed, so that a restore fails instead of skipping
+                    # it. Works on whole entries ("  - binlogFilename: ..." and its deeper lines)
+                    # and stops at anything it does not know, or at an entry without its last line.
+                    awk '
+                      function fail(why) { print why >"/dev/stderr"; failed = 1; exit 1 }
+                      function flush() {
+                        if (entry == "") return
+                        if (!complete) fail("incomplete entry before line " FNR)
+                        if (server "/" binlog in archived) reached = 1
+                        if (!reached) dropped++
+                        else { if (!named) print "  " server ":"; named = 1; printf "%s", entry; kept++ }
+                        entry = ""; complete = 0
+                      }
+                      FILENAME == "/tmp/files" { sub(/\.(gz|bz2|zst)$/, ""); archived[$0]; next }
+                      FNR == 1 && $0 == "apiVersion: v1" { print; next }
+                      FNR == 2 && $0 == "binlogs:" { print; next }
+                      FNR > 2 && /^  server-[0-9]+:$/ { flush(); server = substr($1, 1, length($1) - 1); named = reached = 0; next }
+                      FNR > 2 && /^  - binlogFilename: / && server != "" { flush(); binlog = $3; entry = $0 "\n"; next }
+                      FNR > 2 && /^    / && entry != "" { complete = /^    stopEvent: (true|false)$/; entry = entry $0 "\n"; next }
+                      { fail("unexpected line " FNR ": " $0) }
+                      END { if (failed) exit 1; if (server == "") fail("no server in it"); flush(); print kept + 0, dropped + 0 >"/tmp/counts" }
+                    ' /tmp/files /tmp/old.yaml >/tmp/new.yaml
+                    read -r kept dropped </tmp/counts
+                    echo "$index: $kept kept, $dropped no longer in the bucket"
+                    # An archive no longer in use ends with none left: untouched, so that the
+                    # lifecycle rule deletes it.
+                    if [ "$dropped" -gt 0 ] && [ "$kept" -gt 0 ]; then
+                      rclone copyto --config "" /tmp/old.yaml "$bucket/binlog-index-before-prune/${index%/index.yaml}.yaml"
+                      rclone copyto --config "" /tmp/new.yaml "$bucket/$index"
+                    fi
+                  done
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              # As the upload of database-dumps.yaml, the same image.
+              resources:
+                requests:
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi

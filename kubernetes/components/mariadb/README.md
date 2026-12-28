@@ -19,9 +19,9 @@ memory ([`../priority-classes/README.md`](../priority-classes/README.md)). The s
 agent's memory follow the cluster's rule
 ([`../kyverno/README.md`](../kyverno/README.md#default-resources)), the measurement next to each
 value in [`mariadb.yaml`](mariadb.yaml); the server's limit leaves room for the file cache of its
-writes. The agent's limit is one step above the rule (2026-12-02): its memory was still rising
-week by week, so it is re-measured in mid-December. How the cluster's manifests fit together is
-in [`kubernetes/README.md`](../../README.md).
+writes. The agent's memory follows the size of its binary log index, which a CronJob keeps short
+("Backups and restore"). How the cluster's manifests fit together is in
+[`kubernetes/README.md`](../../README.md).
 
 ## Design
 
@@ -117,6 +117,23 @@ in [`kubernetes/README.md`](../../README.md).
     ([`tofu/objectstorage/mariadb-backups.tf`](../../../tofu/objectstorage/mariadb-backups.tf));
     the server itself deletes its local copies by `binlog_expire_logs_seconds` in `mariadb.yaml`
     (default 0 = never, which would fill the volume).
+  - The CronJob `prune-binlog-index` ([`prune-binlog-index.yaml`](prune-binlog-index.yaml), since
+    2026-12-28) drops the entries of expired binary logs from the archive's `index.yaml` every
+    night. The operator only ever adds to that file
+    ([mariadb-operator#1689](https://github.com/mariadb-operator/mariadb-operator/issues/1689),
+    closed unfixed), and the agent loads all of it every ten minutes, so its memory grew by about
+    3 MiB a day across restarts
+    ([#1710](https://github.com/mariadb-operator/mariadb-operator/issues/1710), closed unfixed) and
+    would have reached any limit in the end; at the limit the kernel kills it before it has
+    recorded what it archived. It compares the index with the files in the bucket and drops each
+    server's entries up to the first log still there, so the bucket's lifecycle rule alone decides
+    how far back the archive goes. A log missing after that stays listed: a restore then fails
+    instead of skipping it. Tested with the operator's own code: the same restores before and
+    after. It stops without writing when the file looks
+    different than expected, and leaves the previous version in `binlog-index-before-prune/`
+    (runbook "Undoing a prune of the binary log index" below). An entry the agent adds while the
+    job writes is not lost: the agent adds every binary log the server still has. The job goes
+    once the operator prunes the index itself.
   - `syncBinlog: 1`: every commit's binary log event goes to disk before the commit returns.
     With the server's default 0, the failover test's hard power-off (2026-09-28) lost the end of
     the binary log, and crash recovery rolled back a commit the client had already been told
@@ -466,6 +483,21 @@ Writes are not affected, only point-in-time recovery.
    ```
 4. Within ten minutes the agent archives the remaining files; `kubectl get pitr` shows a
    `LAST RECOVERABLE TIME` again and the MariaDB turns Ready.
+
+### Undoing a prune of the binary log index
+
+The CronJob `prune-binlog-index` keeps the `index.yaml` from before its last change. To put it
+back, stop the job in git (`suspend: true` in `prune-binlog-index.yaml`, push), then copy the file
+with the admin key (the profile the OpenTofu state uses), here for the archive in use:
+
+```sh
+prefix=$(kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.spec.pointInTimeRecoveryRef.name}')
+bucket=s3://d3strukt0r-prod-mariadb-backups
+aws s3 cp --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com \
+  "$bucket/binlog-index-before-prune/$prefix.yaml" "$bucket/$prefix/index.yaml"
+```
+
+The agent adds the binary logs archived since then at its next run, within ten minutes.
 
 ### A replica recovery hangs
 

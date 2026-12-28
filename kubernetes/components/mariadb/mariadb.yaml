@@ -71,10 +71,10 @@ spec:
           drop:
             - ALL
       # Over 2026-11-18..12-02: real memory (working set minus active file cache) p95 134 MiB, the
-      # request; sampled working set peak 171 MiB ÷ 0.8 would be 224Mi (the kernel's peak sat at
-      # the old 192Mi limit). The limit is one step higher: the real p95 rose week by week (84,
-      # 110, 141 MiB), real memory crossed 80 % of the old limit on 11-30, 12-01 and 12-02, and
-      # 224Mi would already be 76 % used. To be re-measured in mid-December.
+      # request. The peak is the archiver loading its index.yaml every ten minutes, and grows with
+      # it: 226 MiB on 2026-12-27 with about 7,850 entries. prune-binlog-index.yaml holds the index
+      # at the logs still in the bucket, about 5,040 entries at 35 days: 170 MiB, measured with the
+      # operator's code.
       resources:
         requests:
           memory: 144Mi
