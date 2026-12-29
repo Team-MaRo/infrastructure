@@ -293,9 +293,11 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   `grafana-admin`; the chart would otherwise generate a new random password on every render.
   It is the break-glass login since Grafana moved to `https://grafana.d3strukt0r.dev`.
 - **Grafana logs in through Zitadel** (`auth.generic_oauth` in the values, the app in
-  `tofu/zitadel/apps_grafana.tf`): a public client, PKCE without a secret, with
-  `auth_style: InParams` so the client ID goes into the request body and no Basic header is
-  sent. `role_attribute_path` makes `infra-admin` from the `groups` claim `GrafanaAdmin`
+  `tofu/zitadel/apps_grafana.tf`): PKCE and a client secret, so a stolen code is useless and
+  nobody else can pose as Grafana. The secret is in OpenBao `secret/grafana-oidc` (1Password
+  [`Zitadel | Prod | Grafana`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=t6mfzm6knwuye5fndcppyh35xe&h=my.1password.com)) and reaches
+  Grafana as an environment variable (`envValueFrom`), since its configuration is a ConfigMap.
+  `role_attribute_path` makes `infra-admin` from the `groups` claim `GrafanaAdmin`
   (server admin, which includes Admin of its organisation; `allow_assign_grafana_admin`), and
   `role_attribute_strict` refuses everyone else. Sign-out ends the Zitadel session too
   (`signout_redirect_url`). Only settings that differ from Grafana's defaults are written;
@@ -408,6 +410,9 @@ and Grafana's admin password:
    JSON on stdin rather than `key=value`: a generated password may start with `@`, and a
    failed lookup would otherwise store an empty value (see "Putting secret values in" in
    [`tofu/openbao/README.md`](../../../tofu/openbao/README.md#putting-secret-values-in)).
+
+The client secret of Grafana's login goes into `secret/grafana-oidc`: ["An admin UI's client
+secret"](../../../tofu/zitadel/README.md#an-admin-uis-client-secret).
 
 After the first sync, the Watchdog on the status page turns green within two minutes, and
 Gatus sends a "resolved" message if it had reported it down. While Gatus is unreachable,

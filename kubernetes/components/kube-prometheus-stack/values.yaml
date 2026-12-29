@@ -252,9 +252,15 @@ alertmanager:
 grafana:
   admin:
     existingSecret: grafana-admin
+  # The client secret for auth.generic_oauth below (external-secrets.yaml).
+  envValueFrom:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+      secretKeyRef:
+        name: grafana-oidc
+        key: client-secret
   # Restarted by Reloader when the admin password changes (README "Grafana").
   annotations:
-    secret.reloader.stakater.com/reload: grafana-admin
+    secret.reloader.stakater.com/reload: grafana-admin,grafana-oidc
   # At grafana.d3strukt0r.dev (its own record in tofu/cloudflare), certificate from the
   # annotation below. No className: Traefik is the cluster's default IngressClass.
   ingress:
@@ -291,7 +297,7 @@ grafana:
     # (README).
     tracing.opentelemetry.otlp:
       address: alloy.kube-system.svc:4317
-    # Login through Zitadel, a public client (PKCE, no secret) from
+    # Login through Zitadel with PKCE and a client secret (envValueFrom above), the app from
     # tofu/zitadel/apps_grafana.tf. Only what differs from Grafana's defaults. The local admin
     # login stays as the break-glass way in.
     auth.generic_oauth:
@@ -300,9 +306,6 @@ grafana:
       name: Single Sign-On
       client_id: "393061051085685089"
       use_pkce: true
-      # A public client sends its ID in the request body and no secret; the automatic mode
-      # would try a Basic header first.
-      auth_style: InParams
       scopes: openid profile email
       auth_url: https://auth.d3strukt0r.dev/oauth/v2/authorize
       token_url: https://auth.d3strukt0r.dev/oauth/v2/token
