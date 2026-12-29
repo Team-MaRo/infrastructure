@@ -97,6 +97,25 @@ different gets a Kustomize overlay in its own directory, not a copy of the compo
   [`../../shared/monitoring-sync-options/`](../../shared/monitoring-sync-options/README.md) (under
   `components:`), in a Helm template itself.
 
+### Order within a sync
+
+- **A sync wave only where an object fails without an earlier one** - a webhook that must answer
+  first, a job that gives up. Pods that need a Secret or a database just wait for it, and each
+  wave holds everything after it back until it is healthy. In use: `trust-manager` (Bundles after
+  the chart's webhook) and `zitadel` (config, init job, setup job, app).
+- **No wave for the usual order**: within a wave Argo CD applies namespaces first and custom
+  resources last.
+- **A database migration is a `Sync` hook in a wave**, with
+  `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`, as in `zitadel`. A `PreSync` hook
+  runs before the app's own Secrets exist at the first sync; a plain Job cannot be changed, so
+  the next version's sync fails.
+- **Waves do not reach across Applications.** Argo CD could order them through `root` (a health
+  check for `Application` in `argocd-cm`), but one unhealthy app would then hold back every app
+  after it, on ordinary days too.
+- **A failed automatic sync is retried 5 times, about 2.5 minutes**, then only at the next commit
+  or by hand. An app that may have to wait longer for another one sets `syncPolicy.retry`
+  (`reloader`, `coredns`: 10 times, about 17 minutes).
+
 ### The installation
 
 - **`kubernetes/components/argocd/` is Kustomize over the pinned upstream `install.yaml`**, the

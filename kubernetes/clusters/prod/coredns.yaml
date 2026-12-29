@@ -26,8 +26,8 @@ spec:
       prune: true
       selfHeal: true
     # If k3s recreates the Deployment, a sync in the moment it is gone tries to create it from the
-    # partial manifest and fails; without a retry, automated sync never tries that commit again.
-    # Ten attempts at the default backoff span about 17 minutes.
+    # partial manifest and fails. Argo CD's default of five retries spans about 2.5 minutes, then it
+    # never tries that commit again; ten span about 17.
     retry:
       limit: 10
     syncOptions:

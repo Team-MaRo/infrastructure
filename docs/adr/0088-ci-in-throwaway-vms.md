@@ -52,7 +52,15 @@ Chosen option: "an orchestrator of our own, one throwaway VM per job, in two poo
 - **Mac**: Tart with Softnet. Tart's licence (FSL) was accepted as an exception to
   [0007](0007-self-sufficient-open-source.md)'s preference for open source (FSL is
   source-available) for internal CI only ("the licence is fine for
-  internal use"). At most two macOS VMs at a time (Apple's licence).
+  internal use"). At most two macOS VMs at a time (Apple's licence). Tested there on 2026-12-29
+  with Linux VMs (macOS 26.7.3, Tart 2.43.0, Softnet 0.26.0):
+  - **Softnet alone leaves the Mac open**: through the VM's gateway a VM reached its file sharing
+    (445) and any other listening port. Closed with `--net-softnet-block="out @host"
+    --net-softnet-allow="out proto udp @host port 53"`: internet and DNS work; the Mac, the house
+    network, a second VM and a forged IP or hardware address get nothing. If Softnet dies, the VM
+    stops too.
+  - **A VM can always be removed**: ten of ten rounds, and with an endless job, a VM refusing to
+    shut down and `tart run` killed. Ready 5 to 11 s after the clone, gone in under half a second.
 
 ### Consequences
 
@@ -95,7 +103,7 @@ Chosen option: "an orchestrator of our own, one throwaway VM per job, in two poo
 - Forgejo #13868 (fork pull requests choose `runs-on`):
   https://codeberg.org/forgejo/forgejo/issues/13868
 - Tart: https://tart.run/ (2.42.0 of 2026-11-17, FSL-1.1-ALv2, each version Apache-2.0 after two
-  years), Softnet: https://github.com/cirruslabs/softnet
+  years), Softnet: https://github.com/openai/softnet
 - Lume: https://github.com/trycua/cua
 - Proxmox VE linked clones: https://pve.proxmox.com/wiki/VM_Templates_and_Clones
 - GARM: https://github.com/cloudbase/garm
