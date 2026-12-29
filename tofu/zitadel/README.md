@@ -26,7 +26,7 @@ Shared rules, credentials and the state backend are in [`../README.md`](../READM
   defaults). The lifetimes are instance-wide, so the admin UIs' sessions also renew hourly,
   usually unnoticed through a silent re-login. The project `Infrastructure` holds the admin
   UIs' and kubectl's applications (Argo CD, Grafana, pgAdmin, OpenBao, RabbitMQ, oauth2-proxy, zot -
-  oauth2-proxy and zot need a client secret, regenerated in the console after creation and kept
+  pgAdmin, oauth2-proxy and zot need a client secret, regenerated in the console after creation and kept
   in 1Password and OpenBao only) and the role `infra-admin` (role keys carry their project's prefix, since the `groups` claim mixes all
   projects' roles); role assertion puts roles into tokens and role check makes Zitadel itself
   refuse users without a role. A project and its roles carry display names for the console and
@@ -219,6 +219,31 @@ Adopting something set by hand: an `import` block, then `tofu plan -generate-con
 writes its live values; move them into
 the module, delete `generated.tf`, and plan again until only the import remains. Human users are
 not managed here.
+
+### An admin UI's client secret
+
+For a new app with `OIDC_AUTH_METHOD_TYPE_BASIC`, for one switched to it, and to renew a secret.
+Logins to that app fail from the moment its secret changes in Zitadel until the app has the new
+one; sessions continue.
+
+1. Console → Projects → Infrastructure → `<app>` → Regenerate Secret (shown only for an app that
+   uses one). It is shown once; copy it and run step 2 straight away, which takes it from the
+   clipboard.
+2. Into 1Password, then OpenBao (logged in with `bao login -method=oidc -no-print` against
+   `BAO_ADDR=https://openbao.d3strukt0r.dev`). To renew: `op item edit '<title>'` with the same
+   options instead of `create`.
+
+   ```shell
+   op item create --account my.1password.com --vault Private --category password \
+     --title 'Zitadel | Prod | <app>' "password=$(pbpaste)" >/dev/null
+   jq -n --arg c "$(op item get 'Zitadel | Prod | <app>' --account my.1password.com --vault Private --fields password --reveal)" \
+     'if ($c|length)==0 then error("empty value - 1Password lookup failed") else {"client-secret":$c} end' \
+   | bao kv put secret/<app>-oidc -
+   ```
+3. The app reads it through its ExternalSecret (its README).
+
+If logins fail afterwards: `OIDC_AUTH_METHOD_TYPE_NONE` and apply. Zitadel then ignores the secret
+the app sends, and PKCE alone carries the login.
 
 ### Adding a WordPress site
 

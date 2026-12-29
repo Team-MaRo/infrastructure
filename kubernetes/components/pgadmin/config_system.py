@@ -4,7 +4,8 @@
 # Logging in only through Zitadel; pgAdmin creates the account on the first login.
 AUTHENTICATION_SOURCES = ['oauth2']
 
-# A public client (tofu/zitadel/apps_pgadmin.tf): no secret, authorization code with PKCE.
+# A confidential client (tofu/zitadel/apps_pgadmin.tf): authorization code with PKCE and a secret
+# (external-secrets.yaml).
 OAUTH2_CONFIG = [
     {
         'OAUTH2_NAME': 'zitadel',
@@ -12,6 +13,7 @@ OAUTH2_CONFIG = [
         # the source's key in pgAdmin.
         'OAUTH2_DISPLAY_NAME': 'Single Sign-On',
         'OAUTH2_CLIENT_ID': '393358386470584673',
+        'OAUTH2_CLIENT_SECRET': open('/etc/pgadmin-secret/oidc-client-secret').read(),
         'OAUTH2_SERVER_METADATA_URL': 'https://auth.d3strukt0r.dev/.well-known/openid-configuration',
         'OAUTH2_AUTHORIZATION_URL': 'https://auth.d3strukt0r.dev/oauth/v2/authorize',
         'OAUTH2_TOKEN_URL': 'https://auth.d3strukt0r.dev/oauth/v2/token',

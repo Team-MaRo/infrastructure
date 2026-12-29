@@ -17,9 +17,11 @@ line kept current by Keel, namespace `pgadmin`). How the cluster's manifests fit
   webhook's claim). Opening a server inside pgAdmin is a PostgreSQL login, with a role and its
   password - PostgreSQL knows nothing about Zitadel. For full access that is the role `admin`
   ("The role `admin`" in [`../postgres/README.md`](../postgres/README.md#the-role-admin)).
-- **A public Zitadel client** (`tofu/zitadel/apps_pgadmin.tf`): authorization code with PKCE and
-  no secret, like Grafana's; the client ID, not secret, is in `config_system.py`. Logging out of
-  pgAdmin ends the Zitadel session too (`OAUTH2_LOGOUT_URL`).
+- **A confidential Zitadel client** (`tofu/zitadel/apps_pgadmin.tf`): authorization code with PKCE
+  and a client secret, so a stolen code is useless and nobody else can pose as pgAdmin. The secret
+  is in OpenBao `secret/pgadmin-oidc` (1Password
+  [`Zitadel | Prod | pgAdmin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=gixvs37zthzdqflu45cggxbltm&h=my.1password.com)); the client ID, not secret, is in `config_system.py`. Logging
+  out of pgAdmin ends the Zitadel session too (`OAUTH2_LOGOUT_URL`).
 - **The configuration database is in the shared PostgreSQL**, `pgadmin` with the role `pgadmin`
   (`database.yaml`, the pattern every PostgreSQL app follows), reached with `verify-full` against
   CloudNativePG's CA (ConfigMap `postgres-ca` from trust-manager). The CA is mounted where libpq looks by default,
@@ -112,7 +114,8 @@ The configuration database's password has letters and digits only, since it sits
 1Password: [`PostgreSQL | Prod | admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=4apn53q53ypoi2ruryq6voicz4&h=my.1password.com), [`PostgreSQL | Prod | pgadmin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=57fj3tlsl6rvegv46lio457qnq&h=my.1password.com),
 [`pgAdmin | Prod | Default user`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=d3272yhi4gncweqqpt4jcqm5qi&h=my.1password.com).
 
-Then `tofu/zitadel` (the app) and `tofu/cloudflare` (the record `pgadmin.d3strukt0r.dev`).
+Then `tofu/zitadel` (the app; its secret into `secret/pgadmin-oidc`: ["An admin UI's client
+secret"](../../../tofu/zitadel/README.md#an-admin-uis-client-secret)) and `tofu/cloudflare` (the record `pgadmin.d3strukt0r.dev`).
 
 The first login: "Login with Single Sign-On", open "PostgreSQL" under "prod" and enter the password of
 `admin` from 1Password.
