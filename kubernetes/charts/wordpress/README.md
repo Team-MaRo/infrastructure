@@ -200,11 +200,8 @@ values written into each Application. A staged rollout needs the chart in a regi
   init container `plugins` - the plugin's admin button is hidden under `DISALLOW_FILE_MODS`, and
   the drop-in works without the plugin activated), the `WP_REDIS_*` constants, the password in
   `web`, the namespace label valkey-cache's NetworkPolicy asks for, and the site's Valkey user as
-  the ExternalSecret `db-<n>` in `valkey-cache` (`templates/valkey-user.yaml`). **Valkey is
-  required**: since Redis Object Cache 3.1.0 a site shows the plugin's error page (HTTP 500) while
-  it cannot reach Valkey; `WP_REDIS_GRACEFUL` is gone (until 2026-12-13 the chart still set it,
-  with no effect) ([`../../components/valkey-cache/README.md`,
-  "Design"](../../components/valkey-cache/README.md#design)). The init container
+  the ExternalSecret `db-<n>` in `valkey-cache` (`templates/valkey-user.yaml`). While
+  Valkey is down the site carries on without it ("When Valkey is down" below). The init container
   activates the plugin at every start (its status page under Settings → Redis); deactivating it in
   wp-admin deletes the drop-in, and the next start puts both back. **The group
   `translation_files` stays in the pod** (`WP_REDIS_IGNORED_GROUPS`, since 2026-12-10): WordPress
@@ -213,6 +210,22 @@ values written into each Application. A staged rollout needs the chart in a regi
   `wp_get_installed_translations()` reported them installed and `wp language plugin install
   --all` skipped them as "already installed" - arepazo started without its de_DE and es_ES plugin
   translations (English invoices, English shop strings in Spanish).
+- **When Valkey is down** ([`files/valkey-outage.php`](files/valkey-outage.php)) the site answers
+  from MariaDB, slower. On its own the plugin shows an error page (HTTP 500) since 3.1.0; its
+  [filter to carry on](https://github.com/rhubarbgroup/redis-cache/blob/develop/FAQ.md#how-do-i-handle-redis-server-outages)
+  (3.1.2) comes with a warning: what changed during the outage may still be old in Valkey, be read
+  afterwards and written back to the database. So the site's Valkey database is emptied before it
+  is used again, and only once no request from the outage is still running: each of them holds a
+  shared lock, the one that empties it needs the lock alone. Marker and lock are files in the pod,
+  which is enough because a site has one pod and wp-cron runs in it too. Transients go to the
+  database meanwhile. An error page still comes when Valkey refuses the site (a wrong password),
+  and wp-cli stops with an error. Tested on 2026-12-29 with Valkey stopped, frozen, and cut off
+  and back with its old contents.
+  `WordPressWithoutObjectCache` fires after 15 minutes
+  (`wordpress_object_cache_outage` on the metrics port). Accepted: a request that runs for minutes
+  (an import, a cron job) delays the return until it ends; locks kept in the cache do not hold, so
+  a job may run twice; and during a rollout of the site itself the old and the new pod each have
+  their own marker, so an old value could stay - flush the object cache then ("Runbooks").
 - **The chart creates its namespace** (`templates/namespace.yaml`), against Helm's convention of
   `--create-namespace`: the sites' Applications carry the finalizer, and Argo CD never deletes a
   namespace it created through `CreateNamespace=true` - only one among the Application's own
@@ -409,9 +422,9 @@ with a role for the site.
 - **PKCE**, which the plugin lacks, also in `files/oidc.php`: a verifier stored with the login's
   state, its hash as the challenge, the verifier with the code. The app is confidential too
   (client secret, `OIDC_CLIENT_SECRET`).
-- **The login's state lives in a WordPress transient** - in Valkey when the object cache is on.
-  While Valkey cannot be reached, a login through Zitadel fails with "Invalid state"; the
-  normal form keeps working. It lasts 10 minutes, not the plugin's 3 (`files/oidc.php`, since
+- **The login's state lives in a WordPress transient** - in Valkey when the object cache is on. A
+  login under way when Valkey goes down or comes back fails once with "Invalid state"; the next
+  try works. It lasts 10 minutes, not the plugin's 3 (`files/oidc.php`, since
   2026-12-10): registering or a first login runs through a verification mail, a new password
   and perhaps a second factor, and came back too late. Even then a second click on the button
   logs the user in, since the Zitadel session is still open.

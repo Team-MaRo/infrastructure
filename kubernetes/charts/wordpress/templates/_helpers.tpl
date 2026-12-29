@@ -106,9 +106,8 @@ variable at runtime, so each one carries the same set.
     define( 'WPMS_SMTP_PASS', getenv( 'SMTP_PASSWORD' ) );
     {{- with .Values.objectCache.database }}
     // The object cache in valkey-cache, the site's own database there (values objectCache),
-    // through Predis - the image has no phpredis. While Valkey cannot be reached the site shows
-    // the plugin's error page (components/valkey-cache, "Design"). The init container installs
-    // the drop-in, so the plugin must not replace it.
+    // through Predis - the image has no phpredis. The init container installs the drop-in, so
+    // the plugin must not replace it.
     define( 'WP_REDIS_CLIENT', 'predis' );
     define( 'WP_REDIS_HOST', 'valkey-cache.valkey-cache.svc' );
     define( 'WP_REDIS_PASSWORD', [ '{{ $.Release.Name }}', getenv( 'VALKEY_PASSWORD' ) ] );
@@ -118,6 +117,11 @@ variable at runtime, so each one carries the same set.
     // empty wp-content/languages, so a list kept in Valkey names files a new pod does not have,
     // and the language install skips them as "already installed" (README "Object cache").
     define( 'WP_REDIS_IGNORED_GROUPS', [ 'translation_files' ] );
+    // Carries on while Valkey is down (README "When Valkey is down"). wp-cli stops with an error
+    // instead: outside this container its changes would escape the lock.
+    if ( PHP_SAPI === 'fpm-fcgi' ) {
+        require '/etc/wordpress/valkey-outage.php';
+    }
     {{- end }}
     {{- if .Values.pageCache.enabled }}
     // The page cache (values pageCache, README "Page cache"): Proxy Cache Purge sends its PURGE

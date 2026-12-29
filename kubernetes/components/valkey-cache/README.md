@@ -19,18 +19,16 @@ Linux Foundation's fork of Redis (BSD); every Redis client speaks to it.
 - **One pod, no operator, no replicas.** A second replica would be a second, separate cache, and
   failover would buy nothing a restart does not. No priority class: under memory pressure a cache
   may go first.
-- **The sites need it: while it can't be reached they show an error page.** Redis Object Cache
-  3.1.0 (2026-12-08) removed `WP_REDIS_GRACEFUL`; every connection error now ends the request
-  with its error screen (HTTP 500), and readiness fails with it. On 2026-12-13 a Keel rollout at
-  01:39 took the old pod away first (`Recreate`) and the new one needed about 2.5 minutes for its
-  four image pulls, so all WordPress sites were down from 01:40 to 01:46. Plugin 3.2.0 brings an
-  opt-in way to carry on without the cache (todo, when released).
+- **The sites carry on without it**, slower, and empty their database here before they use it
+  again ([`../../charts/wordpress/README.md`](../../charts/wordpress/README.md), "When Valkey is
+  down"). Before that existed, a Keel rollout on 2026-12-13 took all WordPress sites down from
+  01:40 to 01:46.
 - **The old pod stops before the new one starts** (`Recreate`,
   [`deployment.yaml`](deployment.yaml)), so the new one always starts empty. Two pods serving at
   once, even for the seconds of a rolling update, could each answer with their own contents, and
   a value already changed through one could be read from the other and written back to the
   database. The cost is the gap while the
-  new pod pulls its images (about 2.5 minutes on 2026-12-13), every site down - on a rollout, a
+  new pod pulls its images (about 2.5 minutes on 2026-12-13), every site slower - on a rollout, a
   drain for a reboot (kured) and a move by the descheduler alike.
 - **A database per app, enforced by ACL.** Valkey 9.1 can restrict a user to databases
   (`resetdbs db=<n>`): selecting another one, or working before selecting its own, is refused
@@ -155,20 +153,20 @@ Valkey has 16 databases by default (`databases` in `valkey.conf` raises it; the 
 
 ### After a cache outage
 
-While the WordPress sites cannot reach Valkey they show an error page (Redis Object Cache 3.1,
-"Design"), so nothing changes behind the cache's back in that time. A request that fails between
-a database write and the cache write that follows it can still leave an old value behind, and so
-can a Valkey that froze or was cut off from some pods while it kept its contents. A restart
+Nothing to do: each WordPress site empties its own database here before it uses it again
+("Design"), and Valkey itself starts empty after a crash, a rollout or a reboot. Should a site
+show an old value all the same, flush its object cache
+([`../../charts/wordpress/README.md`](../../charts/wordpress/README.md), "Runbooks"). A restart
 empties it for every app at once:
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n valkey-cache rollout restart deploy/valkey-cache
 ```
 
-Not needed when Valkey itself restarted (a crash, a rollout, a reboot): it starts empty.
-`ValkeyCacheDown` only sees Valkey itself down - the exporter sits in the same pod; a site that
-cannot reach it logs the connection error in its own php-fpm log
-(`{namespace="<site>", container="php-fpm"}`).
+`ValkeyCacheDown` only sees Valkey itself down - the exporter sits in the same pod. A site that
+cannot reach it fires `WordPressWithoutObjectCache` (`components/kube-prometheus-stack`) and logs
+the start, the errors and the return in its php-fpm log
+(`{namespace="<site>", container="php-fpm"} |= "Valkey"`).
 
 ### Looking inside
 

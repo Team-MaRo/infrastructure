@@ -72,6 +72,10 @@ data:
     {{- .Files.Get "files/wpconsent-cache.php" | nindent 4 }}
   mail-hostname.php: |
     {{- .Files.Get "files/mail-hostname.php" | nindent 4 }}
+  {{- if .Values.objectCache.database }}
+  valkey-outage.php: |
+    {{- .Files.Get "files/valkey-outage.php" | nindent 4 }}
+  {{- end }}
   {{- if include "wordpress.woocommerce" . }}
   woocommerce-logs.php: |
     {{- .Files.Get "files/woocommerce-logs.php" | nindent 4 }}

@@ -258,6 +258,9 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   their finding last showed (`keep_firing_for`): one failed scrape resolved an alert and fired it
   again with a new start (arepazo, 2026-11-28), while a fixed item still clears shortly after the
   check.
+- **A WordPress site without its object cache** (`wordpress.yaml`, `WordPressWithoutObjectCache`,
+  after 15 minutes): it works but is slower
+  (`kubernetes/charts/wordpress/README.md` "When Valkey is down").
 
 ### Grafana
 

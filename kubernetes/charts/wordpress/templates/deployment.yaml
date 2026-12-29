@@ -288,6 +288,14 @@ spec:
               subPath: html
             - name: query-monitor
               mountPath: /run/query-monitor
+            {{- if .Values.objectCache.database }}
+            - name: valkey-outage
+              mountPath: /run/valkey-outage
+            - name: config
+              mountPath: /etc/wordpress/valkey-outage.php
+              subPath: valkey-outage.php
+              readOnly: true
+            {{- end }}
             {{- if include "wordpress.woocommerce" . }}
             - name: geoip
               mountPath: /var/lib/geoip
@@ -458,6 +466,13 @@ spec:
         - name: query-monitor
           emptyDir:
             sizeLimit: 1Mi
+        {{- if .Values.objectCache.database }}
+        # The marker and the lock of an outage (files/valkey-outage.php). A volume, so a restarted
+        # php-fpm container still knows it has to empty the cache.
+        - name: valkey-outage
+          emptyDir:
+            sizeLimit: 1Mi
+        {{- end }}
         {{- if include "wordpress.woocommerce" . }}
         # DB-IP's country database for WooCommerce's geolocation (files/woocommerce-geolocation.php),
         # outside the web root; the init container plugins fills it at every start.

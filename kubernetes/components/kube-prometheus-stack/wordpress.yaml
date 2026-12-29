@@ -1,6 +1,6 @@
 ---
-# Alerts from the WordPress sites' daily vulnerability check (the chart's
-# files/vulnerability-check.php, served on each pod's metrics port as /wordpress). Grouped by
+# Alerts from the WordPress sites' metrics port (/wordpress): the daily vulnerability check (the
+# chart's files/vulnerability-check.php) and the object cache. The check's are grouped by
 # what is affected, not by pod, so a restart does not open a new alert. A failed scrape leaves a
 # gap in the findings; keep_firing_for bridges a few, a fixed item clears about 10 minutes after
 # the check.
@@ -76,3 +76,17 @@ spec:
               WPVulnerability.net or api.wordpress.org did not answer, so the affected items keep
               older findings. Run it by hand and read the errors:
               kubernetes/charts/wordpress/README.md ("Vulnerability check").
+        # The site runs without Valkey (the chart's files/valkey-outage.php). ValkeyCacheDown sees
+        # Valkey itself down; this also sees a site cut off from it or refused by it.
+        - alert: WordPressWithoutObjectCache
+          expr: max by (namespace) (wordpress_object_cache_outage) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}: the site has run without its object cache for 15 minutes."
+            description: >-
+              It answers from MariaDB, slower. Is valkey-cache up (kubectl -n valkey-cache get
+              pods)? If so, the site's php-fpm log names the error, or a request that has run
+              since the outage keeps the site from returning:
+              kubernetes/charts/wordpress/README.md ("When Valkey is down").
