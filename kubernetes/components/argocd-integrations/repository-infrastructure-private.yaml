@@ -3,7 +3,7 @@
 # (kubernetes/clusters/prod/private.yaml) syncs: a fine-grained token of the bot account
 # MaRose-Bot, read-only on that repository alone, from OpenBao
 # secret/argocd-repo-infrastructure-private. The label makes Argo CD read the Secret as a
-# repository. The token expires every 31.12 and is renewed on 01.01 (README).
+# repository. The token expires every first Tuesday of December (README).
 # 1Password "GitHub | MaRose-Bot | ArgoCD Infrastructure Private"
 #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=xvqlbbv22gfv3grsa35sindt2e&h=my.1password.com
 apiVersion: external-secrets.io/v1
