@@ -32,10 +32,15 @@ recommender:
     # container at the floor.
     - --pod-recommendation-min-memory-mb=16
     - --pod-recommendation-min-cpu-millicores=10
-  # Over 2026-11-16..30: real memory (working set minus active file cache) p95 75 MiB, the
-  # request; peak 83 MiB ÷ 0.8, the limit (upstream requests 500Mi for large clusters).
+  # Go lets the heap grow to twice what is in use before it collects garbage: 43 MiB in use were
+  # 103 MiB of real memory on 2026-12-29, 80 % of the limit. Near this it collects earlier.
+  extraEnv:
+    - name: GOMEMLIMIT
+      value: 90MiB
+  # GOMEMLIMIT plus ~6 MiB outside Go's heap, the request; that is 75 % of the limit, below
+  # ContainerMemoryNearLimit. Change them together (upstream requests 500Mi for large clusters).
   resources:
     requests:
-      memory: 80Mi
+      memory: 96Mi
     limits:
       memory: 128Mi

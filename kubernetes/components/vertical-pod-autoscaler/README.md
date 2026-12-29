@@ -40,7 +40,8 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
   a day. `logLevel` is the string `"0"` in [`values.yaml`](values.yaml): the chart renders `--v`
   only for a truthy value, so a number 0 leaves the flag out.
 - **Memory from our own measurement** (`resources` in [`values.yaml`](values.yaml), the
-  derivation beside it): upstream's request is sized for large clusters.
+  derivation beside it): upstream's request is sized for large clusters. `GOMEMLIMIT` makes Go
+  collect its garbage before the container nears its limit.
 - **No finalizer**: the chart brings the CRDs `verticalpodautoscalers` and
   `verticalpodautoscalercheckpoints`, and deleting them would delete every VPA object. The chart
   also marks them `helm.sh/resource-policy: keep`.
