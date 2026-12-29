@@ -23,7 +23,11 @@ cert-manager runs.
 
 ### What it holds
 
-- `external-secrets.yaml` - the GitHub webhook secret, from OpenBao `secret/argocd-webhook`
+- `external-secrets.yaml` - the client secret of the UI's login through Zitadel, from OpenBao
+  `secret/argocd-oidc` (1Password
+  [`Zitadel | Prod | Argo CD`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=galnmojboqapzv2ta2ltayq6ra&h=my.1password.com), made and renewed as in ["An admin UI's client
+  secret"](../../../tofu/zitadel/README.md#an-admin-uis-client-secret)), and the GitHub webhook
+  secret, from OpenBao `secret/argocd-webhook`
   (1Password [`GitHub | infrastructure | Argo CD webhook`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=gknq7z4job2lgkcpzszvucaxay&h=my.1password.com)).
   How the webhook and this Secret work is "How quickly a push arrives" in
   [`../argocd/README.md`](../argocd/README.md#how-quickly-a-push-arrives).

@@ -147,9 +147,11 @@ different gets a Kustomize overlay in its own directory, not a copy of the compo
 ### The UI and the Zitadel login
 
 **The UI is at `https://argocd.d3strukt0r.dev`, logging in through Zitadel** (`oidc.config`
-in `argocd-cm`, no Dex): two public clients from `tofu/zitadel/apps_argocd.tf`, the UI's and
-the CLI's (`cliClientID`, redirect to `localhost:8085`), both PKCE without a client secret -
-there is no secret to keep. Rights come from the `groups` claim: `infra-admin` is
+in `argocd-cm`, no Dex): two clients from `tofu/zitadel/apps_argocd.tf`, both with PKCE. The UI's
+has a client secret too, so a stolen code is useless and nobody else can pose as Argo CD; its
+Secret `argocd-oidc` is in [`../argocd-integrations/`](../argocd-integrations/README.md). The
+CLI's (`cliClientID`, redirect to `localhost:8085`) is public: it runs on the admin's machine,
+which cannot keep one. Rights come from the `groups` claim: `infra-admin` is
 `role:admin` (`argocd-rbac-cm`), everyone else gets nothing, and Zitadel's role check keeps
 users without a role out anyway. TLS ends at Traefik; `server.insecure` makes argocd-server
 speak plain HTTP behind it (read at start; Reloader restarts argocd-server when

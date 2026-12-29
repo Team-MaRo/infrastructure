@@ -1,7 +1,10 @@
-# Argo CD logs in through Zitadel directly (no Dex). Both clients are public: authorization
-# code with PKCE and no client secret, which Argo CD supports for the UI and the CLI alike -
-# so there is no secret to store anywhere. The client IDs are not secret; they go into
+# Argo CD logs in through Zitadel directly (no Dex), with authorization code and PKCE. The UI's
+# client also has a secret, regenerated in the console and kept in 1Password and OpenBao
+# secret/argocd-oidc only; the CLI's is public, since a program on the admin's machine cannot keep
+# one. The client IDs are not secret; they go into
 # kubernetes/components/argocd/patches/argocd-cm.yaml.
+# 1Password "Zitadel | Prod | Argo CD"
+#   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=galnmojboqapzv2ta2ltayq6ra&h=my.1password.com
 
 resource "zitadel_application_oidc" "argocd" {
   org_id     = local.org_id
@@ -9,7 +12,7 @@ resource "zitadel_application_oidc" "argocd" {
   name       = "Argo CD"
 
   app_type         = "OIDC_APP_TYPE_WEB"
-  auth_method_type = "OIDC_AUTH_METHOD_TYPE_NONE"
+  auth_method_type = "OIDC_AUTH_METHOD_TYPE_BASIC"
   grant_types      = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
   response_types   = ["OIDC_RESPONSE_TYPE_CODE"]
 

@@ -8,14 +8,16 @@ metadata:
   name: argocd-cm
 data:
   url: https://argocd.d3strukt0r.dev
-  # Login through Zitadel directly, without Dex. Both clients are public (PKCE, no secret) and
-  # defined in tofu/zitadel/apps_argocd.tf, which also prints these client IDs.
+  # Login through Zitadel directly, without Dex. Both clients use PKCE and are defined in
+  # tofu/zitadel/apps_argocd.tf, which also prints these client IDs; the UI's has a secret too
+  # (components/argocd-integrations), the CLI's is public.
   # name is the login button's label ("Log in via Single Sign-On"); no visible text names Zitadel
   # (AGENTS.md).
   oidc.config: |
     name: Single Sign-On
     issuer: https://auth.d3strukt0r.dev
     clientID: "393057825934279009"
+    clientSecret: $argocd-oidc:client-secret
     cliClientID: "393057825934344545"
     enablePKCEAuthentication: true
     requestedScopes:
