@@ -58,9 +58,13 @@ Each monitor and rule gets `SkipDryRunOnMissingResource=true` from the shared Co
 
 ### Renewing the private repository's token
 
-Renewing: on GitHub as `MaRose-Bot`, Settings → Developer settings → Fine-grained tokens, the
-settings above ("What it holds"), expiry the first Tuesday of next December; an org owner approves it (Team-MaRo → Settings →
-Personal access tokens → Pending requests); into the 1Password item, then logged in to OpenBao:
+On GitHub as `MaRose-Bot`: Settings → Developer settings → Personal access tokens → Fine-grained
+tokens → `ArgoCD Infrastructure Private` → **Regenerate token**, expiration the first Tuesday of
+next December. It keeps its repository and permissions ("What it holds") and needed no approval by
+an org owner (2026-12-29). The old token stops working at once, so go straight on: what runs keeps
+running, Argo CD only cannot read the repository until the new one is in the cluster.
+
+Put the new token and its expiry date into the 1Password item, then, logged in to OpenBao:
 
 ```shell
 jq -n --arg t "$(op item get 'GitHub | MaRose-Bot | ArgoCD Infrastructure Private' --account my.1password.com --vault Private --fields token --reveal)" \
@@ -69,4 +73,13 @@ jq -n --arg t "$(op item get 'GitHub | MaRose-Bot | ArgoCD Infrastructure Privat
 kubectl --context d3strukt0r-prod-admin -n argocd annotate externalsecret repository-infrastructure-private force-sync=$(date +%s) --overwrite
 ```
 
-then revoke the old token.
+Then check the expiry GitHub reports, and that the Applications from that repository are `Synced`
+with a reconcile time after the change; update the dates in "What it holds":
+
+```shell
+bao kv get -format=json secret/argocd-repo-infrastructure-private \
+| jq -r '"header = \"Authorization: Bearer "+.data.data.token+"\""' \
+| curl -sS -K - -o /dev/null -D - https://api.github.com/user | grep -i token-expiration
+kubectl --context d3strukt0r-prod-admin -n argocd get application private \
+  -o jsonpath='{.status.sync.status} {.status.reconciledAt}{"\n"}'
+```
