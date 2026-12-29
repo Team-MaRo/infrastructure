@@ -219,8 +219,10 @@ values written into each Application. A staged rollout needs the chart in a regi
   shared lock, the one that empties it needs the lock alone. Marker and lock are files in the pod,
   which is enough because a site has one pod and wp-cron runs in it too. Transients go to the
   database meanwhile. An error page still comes when Valkey refuses the site (a wrong password),
-  and wp-cli stops with an error. Tested on 2026-12-29 with Valkey stopped, frozen, and cut off
-  and back with its old contents.
+  and wp-cli started by hand stops with an error. A pod that starts meanwhile is complete too:
+  its init container `plugins` runs wp-cli without the object cache and leaves the marker, so
+  php-fpm empties the cache before using it. Tested on 2026-12-29 with Valkey stopped, frozen, and
+  cut off and back with its old contents.
   `WordPressWithoutObjectCache` fires after 15 minutes
   (`wordpress_object_cache_outage` on the metrics port). Accepted: a request that runs for minutes
   (an import, a cron job) delays the return until it ends; locks kept in the cache do not hold, so
@@ -311,7 +313,7 @@ Only what differs between sites; `values.yaml` holds the defaults and says what 
 | `phpFpm.pool` | `{}` | `pm.*` settings, e.g. `max_children: 6`; empty: the image's five workers |
 | `phpIni` | `{}` | PHP settings of the site, after `files/php.ini` so they win (e.g. `opcache.interned_strings_buffer: 64`) |
 | `phpFpm.resources` | in [`values.yaml`](values.yaml), with its derivation | the php-fpm container's memory, sized for the image's five workers ("Sizing the pool") |
-| `wpCli.memoryLimit` | empty | PHP's `memory_limit` for wp-cli in the init container (`WP_CLI_PHP_ARGS`) |
+| `wpCli.memoryLimit` | empty | PHP's `memory_limit` for wp-cli in the init container, passed to `php` itself: the image's `wp` ignores `WP_CLI_PHP_ARGS` (2026-12-29); empty: `files/php.ini`'s |
 | `wpCli.resources` | a limit, in [`values.yaml`](values.yaml), with its derivation | the init container `plugins`' memory - a site sets only its measured request |
 | `nginx.contentSecurityPolicy` | empty | the CSP header; empty: none |
 | `nginx.xmlrpcAllow` | WordPress.com's ranges | who may reach `xmlrpc.php` (Jetpack); empty: nobody |

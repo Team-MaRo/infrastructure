@@ -201,7 +201,28 @@ spec:
               # Redis Object Cache's drop-in, which its admin button would install - hidden under
               # DISALLOW_FILE_MODS. It works without the plugin activated.
               cp plugins/redis-cache/includes/object-cache.php .
+              # With Valkey down wp-cli would stop with an error, and the site would start without
+              # what follows. So it runs without the object cache then, and the marker makes php-fpm
+              # empty the cache before using it (README "When Valkey is down"). A marker already
+              # there is an earlier attempt's: its changes are not in the cache either.
+              valkey_answers() {
+                printf 'PING\r\nQUIT\r\n' | nc -w 2 valkey-cache.valkey-cache.svc 6379 2>/dev/null | grep -q .
+              }
+              without_cache=
+              if [ -e /run/valkey-outage/active ] || ! valkey_answers; then
+                echo "Valkey does not answer - carrying on without the object cache"
+                touch /run/valkey-outage/active
+                without_cache=1
+              fi
               {{- end }}
+              # Through php for the memory limit: the image's wp ignores WP_CLI_PHP_ARGS.
+              wp() {
+                php{{ with .Values.wpCli.memoryLimit }} -d memory_limit={{ . }}{{ end }} /usr/local/bin/wp \
+                  {{- if .Values.objectCache.database }}
+                  ${without_cache:+"--exec=define( 'WP_REDIS_DISABLED', true );"} \
+                  {{- end }}
+                  "$@"
+              }
               if wp core is-installed; then
                 wp core update-db
                 # Activated whatever wp-admin says, at every start: the login through Zitadel must
@@ -233,13 +254,11 @@ spec:
                 done
                 {{- end }}
               fi
+              {{- if .Values.objectCache.database }}
+              # Lost on the way, a language pack is only a warning above: once more, without the cache.
+              [ -n "$without_cache" ] || valkey_answers || { echo "Valkey went away meanwhile"; exit 1; }
+              {{- end }}
           env:
-            {{- with .Values.wpCli.memoryLimit }}
-            # Only this short-lived container gets more memory for wp-cli (values
-            # wpCli.memoryLimit).
-            - name: WP_CLI_PHP_ARGS
-              value: -d memory_limit={{ . }}
-            {{- end }}
             {{- include "wordpress.env" . | nindent 12 }}
           envFrom: *wordpress-secrets
           securityContext: *restricted
@@ -251,6 +270,10 @@ spec:
             - name: html
               mountPath: /var/www/html
               subPath: html
+            {{- if .Values.objectCache.database }}
+            - name: valkey-outage
+              mountPath: /run/valkey-outage
+            {{- end }}
             - name: tls
               mountPath: /tls
               readOnly: true

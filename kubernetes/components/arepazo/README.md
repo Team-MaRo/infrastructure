@@ -31,7 +31,7 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   the one its pool is sized against (next bullet): under real traffic all workers
   (`pm.max_children`) run at once - 512Mi was OOM-killed twice with five right after the switch
   (2026-10-04). wp-cli in the init container loads WooCommerce's admin code and crashes at 128M,
-  so it runs with a far higher `memory_limit` (`WP_CLI_PHP_ARGS`) in a container that exits once
+  so it runs with a far higher `memory_limit` (`wpCli.memoryLimit`) in a container that exits once
   the site is assembled. It sets a request: without one the limit would count as one, and a pod
   keeps its largest init container's request booked on the node for its whole life. The values,
   their measurements and the request rule

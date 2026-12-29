@@ -118,7 +118,8 @@ variable at runtime, so each one carries the same set.
     // and the language install skips them as "already installed" (README "Object cache").
     define( 'WP_REDIS_IGNORED_GROUPS', [ 'translation_files' ] );
     // Carries on while Valkey is down (README "When Valkey is down"). wp-cli stops with an error
-    // instead: outside this container its changes would escape the lock.
+    // instead: outside this container its changes would escape the lock. The init container
+    // `plugins` runs it without the object cache then.
     if ( PHP_SAPI === 'fpm-fcgi' ) {
         require '/etc/wordpress/valkey-outage.php';
     }
