@@ -87,12 +87,29 @@ What the scanner has chosen is still visible, read-only, through the `ssl_modes`
 tofu output ssl_modes
 ```
 
-**Suspected (2026-12-08, not yet confirmed): the scanner moves a zone to strict only when every
-proxied name in it shows a valid origin certificate.** Cloudflare shows no scan result, neither
-in the dashboard nor the API, so the cause cannot be read; every zone stuck on `full` or
-`flexible` had at least one such name (Traefik's self-signed certificate, or a host that cannot
-hold a certificate for it), but `arepazo.ch` stays on `full` with only valid ones. The scans of
-late December and early January show whether fixing the names was enough. Either way, so:
+**What moves a zone to strict is only partly known** (measured 2026-12-08 to 2026-12-29).
+Cloudflare shows no scan result, neither in the dashboard nor the API; only the scanner's
+requests are visible in the zone's analytics (user agent `SSLDetector`, query a window of a few
+days: a month is sampled so coarsely that they vanish).
+
+- **Valid origin certificates are needed, but not enough.** On 2026-12-08 every proxied name got
+  one. At their next scan `wundexpertin-bl.ch` (2026-12-21) and `manuele-vaccari.ch`
+  (2026-12-23) moved to strict; `d3strukt0r.dev` (2026-12-27) and `robines.space` (2026-12-28)
+  stayed on `full`.
+- **How the scanner decides** ([Encryption modes](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/#automatic-ssltls-default),
+  rewritten by Cloudflare on 2026-12-15): it checks the proxied A, AAAA and CNAME names, takes the
+  lowest result among them for the whole zone, and an inconclusive result for one name can stop
+  the upgrade.
+- **Suspected: the Workers on the apex and `www`.** They are Custom Domains, whose records point
+  at `100::`, where nothing answers, so a check of their origin could only be inconclusive. Both
+  zones that stayed have them, neither zone that moved does. Not proven: Cloudflare does not say
+  how it treats Workers, and `arepazo.ch` stayed on `full` until 2026-12 without one.
+- **Ruled out:** different content over HTTP and HTTPS on the cluster's WordPress sites (the same
+  on both), Page Rules (none), requests to names that no longer exist (`manuele-vaccari.ch` had
+  thousands and moved), and the 504 answers in the analytics (`earlyHintsCache`, internal to
+  Cloudflare).
+
+`full` still encrypts the way to the origin; it only does not check the certificate. So:
 
 - every proxied name on the cluster is either served by an Ingress with its certificate, or
   covered by Traefik's default certificate (`kubernetes/components/traefik`, "Default
