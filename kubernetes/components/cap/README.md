@@ -28,7 +28,9 @@ check, nothing after the login does.
 - **Its data is in [valkey-state](../valkey-state/README.md)**, database 5: site keys, the hashes of
   their secrets, tokens, settings, the hourly totals. Its user may do what zot's may, plus the
   channel `cap:live`, over which the dashboard hears of new events. While Valkey is down Cap
-  answers 503 and recovers by itself; only its start needs Valkey.
+  answers 503 and recovers by itself; only its start needs Valkey, so an init container waits until
+  the login works. Without it Cap exits and logs its Valkey password in plain text (4.3.0,
+  seen on its first start, 2026-12-30).
 - **Settings in git** ([`settings.json`](settings.json), applied at every start; a change made to
   these in the dashboard goes back at the next one, and a line removed here keeps its last value):
   the visitor's address from `CF-Connecting-IP`, which behind `cloudflare-only` can only be

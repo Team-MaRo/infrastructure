@@ -31,6 +31,33 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # Waits until Valkey accepts Cap's login. Cap exits when it does not, and writes the
+        # password into its log then (4.3.0) - as on its first start, before valkey-state had
+        # loaded the new user, and after a changed password.
+        - name: wait-for-valkey
+          image: valkey/valkey:9.2
+          imagePullPolicy: Always
+          command:
+            - sh
+            - -c
+            - |
+              until [ "$(valkey-cli -u "$VALKEY_URL" acl whoami 2>/dev/null)" = cap ]; do
+                echo "valkey-state does not accept the login yet"
+                sleep 5
+              done
+          env:
+            - name: VALKEY_URL
+              valueFrom:
+                secretKeyRef:
+                  name: cap
+                  key: VALKEY_URL
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
       containers:
         - name: cap
           image: tiago2/cap:4
