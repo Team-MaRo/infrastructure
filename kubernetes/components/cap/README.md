@@ -19,24 +19,31 @@ check, nothing after the login does.
   gets a puzzle for the site key (`/<site key>/challenge`), sends the solution (`/redeem`) and
   receives a token; the form carries it to the app, whose server has it checked with the secret
   (`/siteverify`). A token is valid for two hours and once.
-- **Only those three paths are public** ([`ingress-route.yaml`](ingress-route.yaml)). The dashboard,
-  its API, the MCP server, the OAuth registration and the API docs share Cap's host and port, so
-  everything else goes through the Zitadel gate ([`ingress.yaml`](ingress.yaml), role
-  `infra-admin`, [`../oauth2-proxy/README.md`](../oauth2-proxy/README.md)) and then asks for Cap's
+- **Only those three paths and the MCP server's are public**
+  ([`ingress-route.yaml`](ingress-route.yaml)). The dashboard, its API and the API docs share Cap's
+  host and port, so everything else goes through the Zitadel gate ([`ingress.yaml`](ingress.yaml),
+  role `infra-admin`, [`../oauth2-proxy/README.md`](../oauth2-proxy/README.md)) and then asks for Cap's
   admin key - it has no Single Sign-On of its own. Scripts with an API key therefore reach it only
   from inside the cluster or through a port-forward.
+- **Claude reaches Cap through its MCP server** (`/mcp`, user decision 2026-12-30), after a login over
+  OAuth: a program registers itself (`/oauth/register`), the admin approves it in the dashboard -
+  behind the gate and the admin key, with full or read-only access -, and the program exchanges the
+  code for a token (`/oauth/token`, with PKCE). Anyone can register a program, but that alone opens
+  nothing; Cap keeps an unapproved one for an hour, at most 2000 of them. An approved one that is
+  not used for 90 days loses its access.
 - **Its data is in [valkey-state](../valkey-state/README.md)**, database 5: site keys, the hashes of
   their secrets, tokens, settings, the hourly totals. Its user may do what zot's may, plus the
   channel `cap:live`, over which the dashboard hears of new events. While Valkey is down Cap
   answers 503 and recovers by itself; only its start needs Valkey, so an init container waits until
-  the login works. Without it Cap exits and logs its Valkey password in plain text (4.3.0,
-  seen on its first start, 2026-12-30).
+  the login works. Without it Cap exits and restarts until Valkey is there.
 - **Settings in git** ([`settings.json`](settings.json), applied at every start; a change made to
   these in the dashboard goes back at the next one, and a line removed here keeps its last value):
-  the visitor's address from `CF-Connecting-IP`, which behind `cloudflare-only` can only be
-  Cloudflare's - Cap allows 30 puzzles per address in 5 seconds, and without it all visitors would
-  share Traefik's; and no weekly download of a list of throwaway mail domains, which only Cap's
-  account checks use. Update checks and crash reports are off through the environment
+  the three headers of the dashboard's preset "Cloudflare" - it shows that name only when all
+  three match. The one that counts is the visitor's address from `CF-Connecting-IP`, which behind
+  `cloudflare-only` can only be Cloudflare's: Cap allows 30 puzzles per address in 5 seconds, and
+  without it all visitors would share Traefik's. No rule here uses the country, and Cloudflare does
+  not send `CF-IPOrg` by itself. And no weekly download of a list of throwaway mail domains, which
+  only Cap's account checks use. Update checks and crash reports are off through the environment
   ([`deployment.yaml`](deployment.yaml)). Site keys cannot be in the file: Cap makes their IDs and
   secrets itself.
 - **Keel follows the tag `4`**, not a minor: 4.1, 4.2 and 4.3 all came in December 2026, and none
@@ -51,7 +58,7 @@ check, nothing after the login does.
 ### Privacy
 
 Cap sets no cookies. For the check it sees the visitor's address and browser, and with a token it
-keeps the address for up to two hours. `ANALYTICS=redis` stores hourly totals per site
+keeps the address and country for up to two hours. `ANALYTICS=redis` stores hourly totals per site
 key and nothing about a visitor - enough to see whether people are being refused.
 
 ### Secrets
@@ -102,9 +109,17 @@ jq -n --arg p "$(op item get 'Valkey | Prod | cap' --account my.1password.com --
 
 In the dashboard, a new site key named after the app, limited to its websites. The secret is shown
 once: into the app's 1Password item, from there to `secret/<app>-cap` in OpenBao, field
-`secret-key`. The site key is public and belongs into the app's configuration. Leave every option
-off that blocks automated interactions, agents or by behavior: with the isolated frame ("Risks") Cap
-then refuses everyone (`instr_isolated`).
+`secret-key`. The site key is public and belongs into the app's configuration. The protection
+level stays on "Balanced", never "Strict": with the isolated frame ("Risks") Cap refuses everyone
+(`instr_isolated`) once a key blocks automated interactions, agents or by behavior.
+
+### Connecting Claude
+
+`claude mcp add --scope user --transport http capd https://cap.d3strukt0r.dev/mcp`, then `/mcp` in
+Claude Code opens the approval page. Which programs have access, what they last did, and taking it away again:
+Instance settings > API and MCP > Connected apps. Site keys are created in the dashboard, not
+through Claude: the secret would end up in the conversation. Its tool `send_feedback` sends text to
+Cap's maintainers.
 
 ### Using it in an app
 

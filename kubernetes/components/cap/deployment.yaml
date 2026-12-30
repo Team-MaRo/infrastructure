@@ -32,9 +32,8 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        # Waits until Valkey accepts Cap's login. Cap exits when it does not, and writes the
-        # password into its log then (4.3.0) - as on its first start, before valkey-state had
-        # loaded the new user, and after a changed password.
+        # Waits until Valkey accepts Cap's login. Cap exits when it does not - as on its
+        # first start, before valkey-state had loaded the new user, and after a changed password.
         - name: wait-for-valkey
           image: valkey/valkey:9.2
           imagePullPolicy: Always

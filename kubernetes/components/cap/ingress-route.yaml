@@ -1,8 +1,6 @@
 ---
-# The public part, without the login gate: the three calls of a site key - its puzzle, the solution,
-# and the app's check of the token. A list of what is open, so a new path of Cap's stays behind the
-# gate. An IngressRoute, since an Ingress has no regular expressions; Cap makes site keys of ten
-# hexadecimal digits, which no path of its own matches.
+# The public part, without the login gate. A list of what is open, so a new path of Cap's stays
+# behind the gate. An IngressRoute, since an Ingress has no regular expressions.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -11,8 +9,19 @@ spec:
   entryPoints:
     - websecure
   routes:
+    # The three calls of a site key: its puzzle, the solution, and the app's check of the token. Cap
+    # makes site keys of ten hexadecimal digits, which no path of its own matches.
     - match: Host(`cap.d3strukt0r.dev`) && PathRegexp(`^/[a-f0-9]{10}/(challenge|redeem|siteverify)$`)
       # Above the Ingress's router for the same name, whatever the rules' lengths.
+      priority: 10000
+      middlewares:
+        - name: cloudflare-only
+      services:
+        - name: cap
+          port: http
+    # Cap's MCP server for Claude, and what a program needs to log in to it. The page where the admin
+    # approves a program (/oauth/authorize, /oauth/<id>) stays behind the gate (README).
+    - match: Host(`cap.d3strukt0r.dev`) && PathRegexp(`^/(mcp|oauth/(register|token)|\.well-known/(oauth-authorization-server|oauth-protected-resource(/mcp)?))$`)
       priority: 10000
       middlewares:
         - name: cloudflare-only

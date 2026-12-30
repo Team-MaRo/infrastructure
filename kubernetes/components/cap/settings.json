@@ -2,7 +2,11 @@
   "cap": "settings",
   "version": 1,
   "settings": {
-    "headers": { "ipHeader": "CF-Connecting-IP" },
+    "headers": {
+      "ipHeader": "CF-Connecting-IP",
+      "countryHeader": "CF-IPCountry",
+      "asnHeader": "CF-IPOrg"
+    },
     "server": { "disposableUpdates": false }
   }
 }
