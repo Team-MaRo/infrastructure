@@ -1,0 +1,90 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cap
+  annotations:
+    # A new image under the same tag rolls it out (components/keel). The major, not the minor:
+    # an older minor gets no fixes once the next is out (README "Design").
+    keel.sh/policy: force
+    keel.sh/matchTag: "true"
+    keel.sh/trigger: poll
+    # Restarted by Reloader when the Secret changes in OpenBao: read as environment variables.
+    secret.reloader.stakater.com/reload: cap
+spec:
+  # One instance: Cap keeps its settings in memory, a second would lag behind the dashboard.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cap
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cap
+    spec:
+      securityContext:
+        # The image's user bun, which it names without its number.
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cap
+          image: tiago2/cap:4
+          imagePullPolicy: Always
+          env:
+            # Hourly totals per site key in Valkey, no visitor data (README "Privacy").
+            - name: ANALYTICS
+              value: redis
+            - name: CAP_SETTINGS_FILE
+              value: /etc/cap/settings.json
+            # Neither update checks nor crash reports to the project; Keel brings new versions.
+            - name: CAP_UPDATE_CHECK
+              value: "0"
+          envFrom:
+            - secretRef:
+                name: cap
+          ports:
+            - name: http
+              containerPort: 3000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          # Answers 503 after 2 s when Valkey does not answer, so the timeout is above that.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 5
+          # Asks the process alone: a restart does not bring Valkey back.
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 30
+          # From a local test of 4.3.0 with 360 challenges, 60 at once (2026-12-30): 85 MiB of
+          # process memory, the request; peak 169 MiB ÷ 0.8, the limit. To be measured here.
+          resources:
+            requests:
+              memory: 96Mi
+            limits:
+              memory: 224Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/cap
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: cap
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

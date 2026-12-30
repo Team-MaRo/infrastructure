@@ -1,0 +1,8 @@
+{
+  "cap": "settings",
+  "version": 1,
+  "settings": {
+    "headers": { "ipHeader": "CF-Connecting-IP" },
+    "server": { "disposableUpdates": false }
+  }
+}

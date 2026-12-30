@@ -33,6 +33,7 @@ kubernetes/
 │       ├── hetzner-watch.yaml     # reports changes in the Hetzner Cloud API to ntfy
 │       ├── mailomat-watch.yaml    # copies mailomat's events into Loki, alerts on lost mail
 │       ├── domain-redirects.yaml  # d3st.dev, d3st.org, d3strukt0r.me to d3strukt0r.dev
+│       ├── cap.yaml               # the captcha service for every app's forms
 │       ├── clamav.yaml            # the shared virus scanner for uploads
 │       ├── kube-prometheus-stack.yaml  # metrics and alerts: chart (patch range) here, values in components/
 │       ├── loki.yaml              # log storage: chart (patch range) here, values in components/
@@ -216,6 +217,16 @@ kubernetes/
     │   ├── values.yaml            # Helm values: the collection pipeline, the upload scan's counter
     │   ├── kustomization.yaml
     │   └── clusterrole.yaml       # only what the pipeline reads
+    ├── cap/
+    │   ├── kustomization.yaml     # settings.json becomes the ConfigMap cap
+    │   ├── settings.json          # Cap's instance settings, applied at every start
+    │   ├── namespace.yaml
+    │   ├── external-secrets.yaml  # the admin key, the Valkey address and user from OpenBao
+    │   ├── deployment.yaml
+    │   ├── service.yaml
+    │   ├── middleware-oauth2-proxy.yaml  # the Zitadel gate's copy for this namespace
+    │   ├── ingress.yaml           # the dashboard, behind the gate
+    │   └── ingress-route.yaml     # the three public calls of a site key
     ├── gatus/
     │   ├── kustomization.yaml     # config.yaml becomes the ConfigMap gatus
     │   ├── config.yaml            # what is checked, the Watchdog heartbeat, ntfy
@@ -370,6 +381,7 @@ kubernetes/
 | [`gatus`](components/gatus/README.md) | The public status page and the alerting heartbeat |
 | [`hetzner-watch`](components/hetzner-watch/README.md) | A look at the Hetzner Cloud API every 5 minutes; tells ntfy only what changed (server type availability, deprecations, blocked IPs, rescue mode, traffic) |
 | [`mailomat-watch`](components/mailomat-watch/README.md) | Copies every mailomat event (all sending domains) into Loki for 30 days; alerts when a mail is lost or the events stop arriving |
+| [`cap`](components/cap/README.md) | The captcha service for every app's forms: a puzzle for the browser, a site key per app |
 | [`clamav`](components/clamav/README.md) | The shared virus scanner that Traefik hands uploads to |
 | [`domain-redirects`](components/domain-redirects/README.md) | Whole domains redirected to another by Traefik (`d3st.dev`, `d3st.org`, `d3strukt0r.me` to `d3strukt0r.dev`) |
 | [`kube-prometheus-stack`](components/kube-prometheus-stack/README.md) | Prometheus, Alertmanager, Grafana; the cluster's own alerts |
@@ -390,7 +402,7 @@ kubernetes/
 | [`trust-manager`](components/trust-manager/README.md) | The databases' CA certificates as ConfigMaps in the namespaces that ask for them |
 | [`keel`](components/keel/README.md) | Rolls out new images under floating tags without a commit |
 | [`valkey-cache`](components/valkey-cache/README.md) | The shared cache (Valkey): a database per app, the WordPress object cache |
-| [`valkey-state`](components/valkey-state/README.md) | The shared state (Valkey) on a volume: sessions, locks, zot's logins |
+| [`valkey-state`](components/valkey-state/README.md) | The shared state (Valkey) on a volume: sessions, locks, zot's logins, Cap's site keys |
 | [`zot`](components/zot/README.md) | The container registry `registry.d3strukt0r.dev`: the mirror, our own images where decided per image |
 | [`spegel`](components/spegel/README.md) | Image layers from the other nodes, by digest; tags always from zot |
 | [`wedding-manuele-robine`](components/wedding-manuele-robine/README.md) | The wedding website (moved from prod-old) |
@@ -551,6 +563,8 @@ way in (a local admin and a port-forward).
   [`components/oauth2-proxy/README.md`](components/oauth2-proxy/README.md)
 - **phpMyAdmin** - `https://phpmyadmin.d3strukt0r.dev`, behind the Zitadel gate, then a MariaDB
   login: [`components/phpmyadmin/README.md`](components/phpmyadmin/README.md)
+- **Cap** - `https://cap.d3strukt0r.dev`, behind the Zitadel gate, then its admin key:
+  [`components/cap/README.md`](components/cap/README.md)
 - **Goldilocks** - `https://goldilocks.d3strukt0r.dev`, behind the Zitadel gate:
   [`components/goldilocks/README.md`](components/goldilocks/README.md)
 - **pgAdmin** - `https://pgadmin.d3strukt0r.dev`, "Login with Single Sign-On", then a PostgreSQL role

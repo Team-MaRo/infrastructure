@@ -1,0 +1,23 @@
+---
+# The public part, without the login gate: the three calls of a site key - its puzzle, the solution,
+# and the app's check of the token. A list of what is open, so a new path of Cap's stays behind the
+# gate. An IngressRoute, since an Ingress has no regular expressions; Cap makes site keys of ten
+# hexadecimal digits, which no path of its own matches.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: cap-public
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`cap.d3strukt0r.dev`) && PathRegexp(`^/[a-f0-9]{10}/(challenge|redeem|siteverify)$`)
+      # Above the Ingress's router for the same name, whatever the rules' lengths.
+      priority: 10000
+      middlewares:
+        - name: cloudflare-only
+      services:
+        - name: cap
+          port: http
+  tls:
+    secretName: cap-tls

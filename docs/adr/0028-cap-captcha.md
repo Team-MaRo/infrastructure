@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-20
 decision-makers: [D3strukt0r]
 ---
@@ -42,14 +42,15 @@ for Cap", Symfony apps the verify call. Hosted captchas are out
 stays only as a fallback if the WordPress plugin does not hold up.
 
 The admin confirmed Cap on 2026-11-24 after a code review and asked for full coverage, WPForms
-included.
+included. On 2026-12-30 the admin set what that means: whatever someone can send without being
+logged in gets the check, nothing after the login does.
 
 ### Consequences
 
 - Good, because one service and one way of verifying for every app.
 - Good, because visitors solve a small puzzle in the browser; nothing goes to a third party.
-- Bad, because `capd` keeps keys, secrets and settings in Valkey and is not declarative: site keys
-  are created through its API, so a bootstrap Job does it.
+- Bad, because `capd` keeps its keys and secrets in Valkey: its settings come from a file in git
+  since 4.0.20, but site keys can only be created in the dashboard, by hand.
 - Bad, because its dashboard has one shared admin key and no Single Sign-On; it shares host and
   port with the public API, so only the public paths are routed openly and the rest goes behind
   oauth2-proxy ([0062](0062-login-gate-oauth2-proxy.md)).
@@ -58,7 +59,9 @@ included.
 - Bad, because the WordPress plugin is small (about 200 installs). A code review on
   2026-11-20 (Claude's, for the admin) found captcha bypasses and an uncovered WooCommerce Store
   API checkout; the admin reported them upstream, fixed in 1.8.2 and 1.9.0 (2026-11-25). WPForms
-  support comes with 1.10.0.
+  support came with 1.10.0 (2026-12-08).
+- Bad, because the plugin refuses a form without a token even while Cap is down; the chart lets it
+  through then ([chart README](../../kubernetes/charts/wordpress/README.md)).
 
 ## Pros and Cons of the Options
 

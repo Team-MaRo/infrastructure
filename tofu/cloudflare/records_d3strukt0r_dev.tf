@@ -150,6 +150,18 @@ resource "cloudflare_dns_record" "d3strukt0r_dev_cname_matomo" {
   zone_id = local.zone_ids["d3strukt0r.dev"]
 }
 
+# Cap, the captcha service: public only where forms ask it, its dashboard behind oauth2-proxy.
+resource "cloudflare_dns_record" "d3strukt0r_dev_cname_cap" {
+  provider = cloudflare.personal
+
+  content = "prod.nodes.d3strukt0r.dev"
+  name    = "cap.d3strukt0r.dev"
+  proxied = true
+  ttl     = 1
+  type    = "CNAME"
+  zone_id = local.zone_ids["d3strukt0r.dev"]
+}
+
 # pgAdmin, the shared PostgreSQL's web UI, with its own Zitadel login.
 resource "cloudflare_dns_record" "d3strukt0r_dev_cname_pgadmin" {
   provider = cloudflare.personal

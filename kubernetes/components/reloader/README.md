@@ -62,6 +62,7 @@ themselves (Gatus' config, Alertmanager's ntfy secret, Alloy, Argo CD's webhook 
 
 | Workload | Watches | Read at start because |
 |---|---|---|
+| `cap` | Secret `cap` | environment variables |
 | `gatus` | Secret `gatus` | environment variables |
 | `pgadmin` | Secret `pgadmin` | the entrypoint reads its `*_FILE` secrets |
 | `phpmyadmin` | Secret `phpmyadmin` | the entrypoint reads `PMA_CONTROLPASS_FILE` into the environment |

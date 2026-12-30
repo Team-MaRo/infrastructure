@@ -286,6 +286,7 @@ rubynnn-portfolio, wundexpertinplus):
 | `grafana.d3strukt0r.dev` | Grafana | Zitadel | on |
 | `openbao.d3strukt0r.dev` | OpenBao | Zitadel | on |
 | `matomo.d3strukt0r.dev` | Matomo (web analytics; the tracking script is public) | Zitadel | on |
+| `cap.d3strukt0r.dev` | Cap, the captcha service: a site key's three calls are public, the dashboard not | oauth2-proxy | on |
 | `pgadmin.d3strukt0r.dev` | pgAdmin | Zitadel | on |
 | `rabbitmq.d3strukt0r.dev` | RabbitMQ's management UI | Zitadel | on |
 | `prometheus.d3strukt0r.dev` | Prometheus | oauth2-proxy | on |

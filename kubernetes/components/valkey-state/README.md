@@ -79,6 +79,7 @@ The same number per app as in valkey-cache, so an app has one number for both:
 | 0 | nobody - where a connection lands before it selects its own |
 | 1-3 | kept for the WordPress sites' numbers in valkey-cache |
 | 4 | zot - its users and API keys (`components/zot`) |
+| 5 | Cap - its site keys and tokens (`components/cap`) |
 
 Which are taken right now:
 `kubectl --context d3strukt0r-prod-admin -n valkey-state get secrets -o name | grep /db-`.
@@ -104,7 +105,8 @@ Which are taken right now:
 ## Risks
 
 - **No backup.** What it holds can be recreated: sessions mean logging in again, locks expire, zot's
-  API keys are made again ("zot lost its keys" under "Runbooks"). Hetzner keeps no backups of
+  API keys are made again ("zot lost its keys" under "Runbooks"), Cap's site keys too
+  ([`components/cap`](../cap/README.md#the-site-keys-are-lost)). Hetzner keeps no backups of
   volumes; the volume is `Retain` (`components/hcloud-csi`).
 
 ## Runbooks

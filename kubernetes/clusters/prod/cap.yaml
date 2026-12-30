@@ -1,0 +1,28 @@
+---
+# Cap for this cluster, from kubernetes/components/cap: the captcha service for every app at
+# cap.d3strukt0r.dev. Needs secret/cap and secret/valkey-apps/cap in OpenBao.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cap
+  namespace: argocd
+  # Removing this file removes everything it deployed, namespace included; its site keys
+  # stay in valkey-state.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Team-MaRo/infrastructure.git
+    targetRevision: master
+    path: kubernetes/components/cap
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cap
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Not required here (no large CRDs); used for consistency.
+      - ServerSideApply=true

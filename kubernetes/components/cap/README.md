@@ -1,0 +1,141 @@
+# Cap
+
+## Purpose
+
+The captcha for every app's forms at `https://cap.d3strukt0r.dev`
+(`kubernetes/clusters/prod/cap.yaml`, plain manifests in this directory, the image's 4.x line kept
+current by Keel, namespace `cap`): the visitor's browser solves a small computing puzzle, the app
+asks Cap whether the solution is genuine. No pictures, and nothing goes to a third party. Why Cap:
+[0028](../../../docs/adr/0028-cap-captcha.md). The WordPress sites use it through their chart
+([`charts/wordpress`](../../charts/wordpress/README.md)); any other app through
+one HTTP call ("Using it in an app").
+
+**The rule** (user decision 2026-12-30): whatever someone can send without being logged in gets the
+check, nothing after the login does.
+
+## Design
+
+- **A site key per app**, with a secret of its own and the websites that may use it. The browser
+  gets a puzzle for the site key (`/<site key>/challenge`), sends the solution (`/redeem`) and
+  receives a token; the form carries it to the app, whose server has it checked with the secret
+  (`/siteverify`). A token is valid for two hours and once.
+- **Only those three paths are public** ([`ingress-route.yaml`](ingress-route.yaml)). The dashboard,
+  its API, the MCP server, the OAuth registration and the API docs share Cap's host and port, so
+  everything else goes through the Zitadel gate ([`ingress.yaml`](ingress.yaml), role
+  `infra-admin`, [`../oauth2-proxy/README.md`](../oauth2-proxy/README.md)) and then asks for Cap's
+  admin key - it has no Single Sign-On of its own. Scripts with an API key therefore reach it only
+  from inside the cluster or through a port-forward.
+- **Its data is in [valkey-state](../valkey-state/README.md)**, database 5: site keys, the hashes of
+  their secrets, tokens, settings, the hourly totals. Its user may do what zot's may, plus the
+  channel `cap:live`, over which the dashboard hears of new events. While Valkey is down Cap
+  answers 503 and recovers by itself; only its start needs Valkey.
+- **Settings in git** ([`settings.json`](settings.json), applied at every start; a change made to
+  these in the dashboard goes back at the next one, and a line removed here keeps its last value):
+  the visitor's address from `CF-Connecting-IP`, which behind `cloudflare-only` can only be
+  Cloudflare's - Cap allows 30 puzzles per address in 5 seconds, and without it all visitors would
+  share Traefik's; and no weekly download of a list of throwaway mail domains, which only Cap's
+  account checks use. Update checks and crash reports are off through the environment
+  ([`deployment.yaml`](deployment.yaml)). Site keys cannot be in the file: Cap makes their IDs and
+  secrets itself.
+- **Keel follows the tag `4`**, not a minor: 4.1, 4.2 and 4.3 all came in December 2026, and none
+  got a fix after its successor. A new major is a deliberate change.
+- **One replica, `Recreate`**: Cap caches its settings per pod. Memory as measured in
+  [`deployment.yaml`](deployment.yaml).
+- **Restarted by Reloader** when Secret `cap` changes ([`../reloader/README.md`](../reloader/README.md)).
+- **Gatus** asks for a puzzle with an invented site key and expects Cap's own refusal
+  ([`../gatus/config.yaml`](../gatus/config.yaml)): that answer needs Cloudflare, Traefik, Cap and
+  Valkey.
+
+### Privacy
+
+Cap sets no cookies. For the check it sees the visitor's address and browser, and with a token it
+keeps the address for up to two hours. `ANALYTICS=redis` stores hourly totals per site
+key and nothing about a visitor - enough to see whether people are being refused.
+
+### Secrets
+
+| OpenBao | Fields | From |
+|---|---|---|
+| `secret/cap` | `admin-key` (32 characters, what Cap asks for) | 1Password [`Cap \| Prod \| admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=qi3n4pcpu7ukeqwzoivn3aigla&h=my.1password.com) |
+| `secret/valkey-apps/cap` | `password` (20 characters) | 1Password [`Valkey \| Prod \| cap`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=5b2uicxi3v6cvdb67z4szv2qee&h=my.1password.com) |
+
+## Decisions
+
+- [0009](../../../docs/adr/0009-versions-update-themselves.md) Keeping versions current: each tool's
+  own update mechanism instead of hand-bumped pins
+- [0020](../../../docs/adr/0020-valkey-cache-and-state.md) Cache and fast state: two shared Valkey
+  instances instead of Redis or one instance
+- [0028](../../../docs/adr/0028-cap-captcha.md) Bot protection for every app's forms: one self-hosted
+  Cap service instead of hosted or per-app captchas
+- [0062](../../../docs/adr/0062-login-gate-oauth2-proxy.md) UIs without their own Zitadel login: an
+  oauth2-proxy gate
+
+## Risks
+
+- **The site keys have no backup** (valkey-state has none): "The site keys are lost" below.
+- **The image is pushed by hand**, without provenance, and Cap's script runs in visitors' browsers
+  on login pages. Every app runs it in a frame that cannot read the page: WordPress through the
+  plugin's setting, another app through `window.CAP_ISOLATE = true`.
+- **An outage must not lock anyone out**: each app lets a form through while Cap does not answer
+  (WordPress: the chart README, "Captcha").
+
+## Runbooks
+
+### Before the first sync
+
+The admin key and the Valkey password must be in OpenBao:
+
+```shell
+op item create --account my.1password.com --vault Private --category login --title 'Cap | Prod | admin' \
+  --url 'https://cap.d3strukt0r.dev/' --generate-password='letters,digits,symbols,32' >/dev/null
+op item create --account my.1password.com --vault Private --category password --title 'Valkey | Prod | cap' \
+  --generate-password='letters,digits,symbols,20' >/dev/null
+jq -n --arg p "$(op item get 'Cap | Prod | admin' --account my.1password.com --vault Private --fields password --reveal)" \
+  'if ($p|length)!=32 then error("1Password lookup failed?") else {"admin-key":$p} end' | bao kv put secret/cap -
+jq -n --arg p "$(op item get 'Valkey | Prod | cap' --account my.1password.com --vault Private --fields password --reveal)" \
+  'if ($p|length)!=20 then error("1Password lookup failed?") else {password:$p} end' | bao kv put secret/valkey-apps/cap -
+```
+
+### Adding an app
+
+In the dashboard, a new site key named after the app, limited to its websites. The secret is shown
+once: into the app's 1Password item, from there to `secret/<app>-cap` in OpenBao, field
+`secret-key`. The site key is public and belongs into the app's configuration. Leave every option
+off that blocks automated interactions, agents or by behavior: with the isolated frame ("Risks") Cap
+then refuses everyone (`instr_isolated`).
+
+### Using it in an app
+
+The page sets `window.CAP_ISOLATE = true` and loads Cap's widget (npm `cap-widget`) with
+`data-cap-api-endpoint` set to `https://cap.d3strukt0r.dev/<site key>/`; it puts the token into the
+form as `cap-token`. The server then asks once:
+
+```shell
+curl -s https://cap.d3strukt0r.dev/<site key>/siteverify -H 'Content-Type: application/json' \
+  -d '{"secret":"<secret>","response":"<cap-token>"}'      # {"success":true}
+```
+
+Refuse on `"success":false`; let the form through on a timeout or a 5xx. A form without any token is
+refused too, unless `http://cap.cap.svc/health` does not answer 200 - without that exception an
+outage of Cap stops every form, since the browser gets no token then.
+
+### The site keys are lost
+
+If valkey-state's volume is lost, Cap runs but knows no site key: the apps refuse every protected
+form (Single Sign-On is not affected). Create each site key anew ("Adding an app"), put its ID into
+the app's values and its secret into 1Password and OpenBao. For a WordPress site in a hurry, an
+empty `captcha.siteKey` switches the check off.
+
+### Changing the admin key
+
+The stored secrets are encrypted with it, so Cap needs the old one for one start: set
+`ADMIN_KEY_PREVIOUS` in the ExternalSecret beside the new `ADMIN_KEY`, let the pod restart, take it
+out again.
+
+### Checking it
+
+```shell
+kubectl --context d3strukt0r-prod-admin -n cap get pods,externalsecrets,certificate
+kubectl --context d3strukt0r-prod-admin -n cap logs deploy/cap
+curl -s -X POST https://cap.d3strukt0r.dev/0000000000/challenge   # {"error":"Invalid site key or secret"}
+```

@@ -1,0 +1,10 @@
+---
+# Part of the app, so removing the app removes the namespace and anything left in it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cap
+  labels:
+    # valkey-state admits connections from here (components/valkey-state): Cap's site keys and
+    # tokens live in its database 5.
+    valkey.d3strukt0r.dev/state: "true"

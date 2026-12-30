@@ -190,7 +190,7 @@ Chosen option: "...", because ...
 
 - [0021](0021-centrifugo-per-app.md) Pushing events to browsers: Centrifugo, one instance per app (proposed)
 - [0027](0027-gokapi-file-sharing.md) Sharing files with people: Gokapi as an app of its own (proposed; moves into its README once built)
-- [0028](0028-cap-captcha.md) Bot protection for every app's forms: one self-hosted Cap service instead of hosted or per-app captchas (proposed)
+- [0028](0028-cap-captcha.md) Bot protection for every app's forms: one self-hosted Cap service instead of hosted or per-app captchas
 - [0030](0030-matrix-synapse-mas.md) Chat, bridges and alerts: Matrix with Synapse and the Matrix Authentication Service (proposed)
 - [0031](0031-nextcloud.md) Calendars, contacts, tasks and files: Nextcloud instead of Google and instead of the mail server (proposed)
 - [0070](0070-matomo-replaces-google-analytics.md) Counting visitors without Google: one Matomo instance for every site

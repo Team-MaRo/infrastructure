@@ -183,6 +183,19 @@ endpoints:
     alerts:
       - type: ntfy
 
+  # Cap, asked for a puzzle with an invented site key: its own refusal takes Cloudflare, Traefik,
+  # Cap and Valkey (components/cap).
+  - name: Captcha
+    group: Apps
+    url: https://cap.d3strukt0r.dev/0000000000/challenge
+    method: POST
+    interval: 5m
+    conditions:
+      - "[STATUS] == 404"
+      - "[BODY].error == Invalid site key or secret"
+    alerts:
+      - type: ntfy
+
   # Cloudflare's IP ranges, which the Middleware cloudflare-only admits (charts/cloudflare-only):
   # the API's etag changes with the list. Red means new ranges whose visitors get 403 - update the
   # list and this etag together (charts/cloudflare-only README).

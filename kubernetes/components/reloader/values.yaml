@@ -16,6 +16,7 @@ reloader:
   namespaces:
     - arepazo
     - argocd
+    - cap
     - clamav
     - gatus
     - loki

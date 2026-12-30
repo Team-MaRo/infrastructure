@@ -31,7 +31,7 @@ cluster's manifests fit together is in [`kubernetes/README.md`](../../README.md)
   by the ExternalSecret `oauth2-proxy` (the client ID, not secret, is written into its
   template).
 - **The Middleware exists once per guarded namespace** (`kube-system`, `phpmyadmin`,
-  `monitoring`, `goldilocks`) - Traefik only takes middleware from the router's own namespace
+  `monitoring`, `goldilocks`, `cap`) - Traefik only takes middleware from the router's own namespace
   (`allowCrossNamespace` stays off);
   each points at `http://oauth2-proxy.oauth2-proxy.svc`, drops the client's `X-Forwarded-*`
   headers (`trustForwardHeader: false`) and takes at most 1 MiB as answer

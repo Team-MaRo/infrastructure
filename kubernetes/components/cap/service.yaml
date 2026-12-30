@@ -1,0 +1,14 @@
+---
+# Reached by both routes, and by the WordPress sites, which ask /health when a form arrives without
+# a token (charts/wordpress, README "Captcha").
+apiVersion: v1
+kind: Service
+metadata:
+  name: cap
+spec:
+  selector:
+    app.kubernetes.io/name: cap
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
