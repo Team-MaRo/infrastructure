@@ -140,6 +140,14 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   lower ones, a volume's higher usage level its lower ones, and `ClamavDown` the alerts it
   causes; each rule's reason is the comment beside it in [`values.yaml`](values.yaml)
   (`alertmanager.config.inhibit_rules`).
+- **An app that is down is critical after 4 minutes** (`AppDown`, [`rules.yaml`](rules.yaml),
+  2026-12-31): a Deployment or StatefulSet without a single ready pod, in any namespace, repeated
+  every hour. Before, a site that could not start raised only warnings and became loud after 2 hours,
+  then with 43 messages in one night. The alerts that only follow from it, listed
+  by name in the inhibit rules, are muted until 10 minutes after it (`AppRecentlyDown`), except in
+  the namespaces that hold several apps; every other alert arrives as before. Argo CD's two
+  alerts carry the app's own namespace for that
+  ([`../argocd-integrations/rules.yaml`](../argocd-integrations/rules.yaml)).
 - **A warning that lasts escalates** ([0056](../../../docs/adr/0056-alert-delivery-ntfy.md)):
   warnings repeat only every 4 hours at the lower priority, so one still firing after 2 hours
   raises `WarningUnresolved` (critical, [`rules.yaml`](rules.yaml)), which its own route in

@@ -188,7 +188,7 @@ alertmanager:
           group_interval: 1m
           repeat_interval: 1m
         - receiver: "null"
-          matchers: [alertname = "InfoInhibitor"]
+          matchers: [alertname =~ "InfoInhibitor|AppRecentlyDown"]
         # Informational alerts (throttling and the like) stay in Grafana, off the phone.
         - receiver: "null"
           matchers: [severity = "info"]
@@ -197,6 +197,12 @@ alertmanager:
         - receiver: ntfy-critical
           matchers: [alertname = "WarningUnresolved"]
           group_by: [namespace, alertname, warning]
+          repeat_interval: 1h
+        # An app that is down (rules.yaml AppDown): again every hour, and the all-clear within a
+        # minute.
+        - receiver: ntfy-critical
+          matchers: [alertname = "AppDown"]
+          group_interval: 1m
           repeat_interval: 1h
         - receiver: ntfy-critical
           matchers: [severity = "critical"]
@@ -217,6 +223,13 @@ alertmanager:
       - source_matchers: [alertname = "PersistentVolumeUsageCritical"]
         target_matchers: [alertname = "PersistentVolumeUsageHigh"]
         equal: [namespace, persistentvolumeclaim]
+      # An app that is down raises up to eight more alerts that only follow from it (43 messages in
+      # one night, 2026-12-31): one page instead. Only these, by name; anything else still arrives
+      # at once. AppRecentlyDown (rules.yaml) lasts 10 minutes longer than AppDown.
+      - source_matchers: [alertname = "AppRecentlyDown"]
+        target_matchers:
+          - alertname =~ "ArgoCDApplicationUnhealthy|CronJobNotSucceeding|KubeContainerWaiting|KubeDeploymentReplicasMismatch|KubeDeploymentRolloutStuck|KubePodCrashLooping|KubePodNotReady|KubeStatefulSetReplicasMismatch|PhpFpmStatusDown|TargetDown"
+        equal: [namespace]
       # clamd down refuses every scanned upload: one page for it, not two
       # (components/traefik/rules.yaml).
       - source_matchers: [alertname = "ClamavDown"]

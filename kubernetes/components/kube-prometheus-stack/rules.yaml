@@ -13,9 +13,12 @@ spec:
         # priority. After 2 hours of firing it becomes critical, sent hourly (values.yaml route,
         # ADR 0056). The warning's own name moves to the label `warning`, since Prometheus sets
         # `alertname` to this rule's; its other labels stay, so each firing warning escalates on
-        # its own. Silencing a long warning needs both (README "When an alert arrives").
+        # its own. Silencing a long warning needs both (README "When an alert arrives"). Not while
+        # its app is down: AppDown is critical already, and its 2 hours start once the app is back.
         - alert: WarningUnresolved
-          expr: label_replace(ALERTS{alertstate="firing", severity="warning"}, "warning", "$1", "alertname", "(.+)")
+          expr: |-
+            label_replace(ALERTS{alertstate="firing", severity="warning"}, "warning", "$1", "alertname", "(.+)")
+            unless on (namespace) ALERTS{alertname="AppRecentlyDown", alertstate="firing"}
           for: 2h
           labels:
             severity: critical
@@ -25,6 +28,36 @@ spec:
               The warning's own message (Alertmanager, alertname {{ $labels.warning }}) says what
               to do. Fix it, or silence both: the warning, and WarningUnresolved with
               warning={{ $labels.warning }}.
+        # An app without a single ready pod: its users see nothing, so it is critical at once, not
+        # after WarningUnresolved's 2 hours. A restart or a move to another node took at most 3
+        # minutes over 2026-12-10..31, reboot nights included (130 of them, none above); the one
+        # real outage was the only one longer. An app scaled to zero on purpose has no replicas in
+        # its spec. What only follows from it is muted (AppRecentlyDown below).
+        - alert: AppDown
+          expr: |-
+            max by (namespace, workload) (
+              label_replace(kube_deployment_status_replicas_available == 0 and kube_deployment_spec_replicas > 0, "workload", "$1", "deployment", "(.+)")
+              or label_replace(kube_statefulset_status_replicas_available == 0 and kube_statefulset_replicas > 0, "workload", "$1", "statefulset", "(.+)")
+            ) == 0
+          for: 4m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.namespace }} is down: {{ $labels.workload }} has no ready pod."
+            description: >-
+              Why: kubectl --context d3strukt0r-prod-admin -n {{ $labels.namespace }} get pods, then
+              describe the pod and read the log of the container that fails (a WordPress site: -c
+              plugins). The component's README has its runbooks.
+        # Never sent (values.yaml): it mutes what follows from AppDown, and for 10 minutes after,
+        # while targets, CronJobs and Argo CD catch up; the all-clear itself does not wait. Not in
+        # the namespaces that hold several apps, where another one's alert would be muted with it.
+        - alert: AppRecentlyDown
+          expr: |-
+            max by (namespace) (max_over_time(ALERTS{alertname="AppDown", alertstate="firing", namespace!~"argocd|kube-system|monitoring"}[10m]))
+          labels:
+            severity: none
+          annotations:
+            summary: "{{ $labels.namespace }} is down or was within the last 10 minutes."
         # The k3s upgrade Jobs and kured cordon a node and uncordon it when done. One that
         # stays cordoned means a failed upgrade Job or a drain that cannot finish.
         - alert: NodeCordonedTooLong

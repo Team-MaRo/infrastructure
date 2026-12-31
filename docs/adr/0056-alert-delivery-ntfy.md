@@ -88,7 +88,8 @@ Declined on 2026-11-24 ("no emails") as a second channel.
 - Next stage (decided 2026-11-24): no email channel; a warning that keeps firing escalates to
   critical - built 2026-12-09: after 2 hours, then sent hourly (`WarningUnresolved`,
   [`kubernetes/components/kube-prometheus-stack/README.md`,
-  "Alerts"](../../kubernetes/components/kube-prometheus-stack/README.md#alerts)). After that: ntfy self-hosted outside the cluster, Gatus with its own
+  "Alerts"](../../kubernetes/components/kube-prometheus-stack/README.md#alerts)). An app that is
+  down does not wait for that: critical after 4 minutes (`AppDown`, 2026-12-31). After that: ntfy self-hosted outside the cluster, Gatus with its own
   token ([`kubernetes/components/gatus/README.md`](../../kubernetes/components/gatus/README.md)).
 - [`kubernetes/components/kube-prometheus-stack/README.md`,
   "Alerts"](../../kubernetes/components/kube-prometheus-stack/README.md#alerts) - receivers, inhibit

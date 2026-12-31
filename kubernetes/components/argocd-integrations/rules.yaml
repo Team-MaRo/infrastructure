@@ -7,9 +7,11 @@ spec:
   groups:
     - name: argocd
       rules:
+        # Both carry the app's own namespace, so AppRecentlyDown can mute them
+        # (components/kube-prometheus-stack, README "Alerts").
         # A sync that keeps failing (a bad manifest, a missing CRD) or drift self-heal cannot fix.
         - alert: ArgoCDApplicationOutOfSync
-          expr: max by (name, sync_status) (argocd_app_info{sync_status!="Synced"}) == 1
+          expr: max by (name, namespace, sync_status) (label_replace(argocd_app_info{sync_status!="Synced"}, "namespace", "$1", "dest_namespace", "(.+)")) == 1
           for: 30m
           labels:
             severity: warning
@@ -21,7 +23,7 @@ spec:
 
         # Degraded, Missing or stuck Progressing - something it deployed does not come up.
         - alert: ArgoCDApplicationUnhealthy
-          expr: max by (name, health_status) (argocd_app_info{health_status!~"Healthy|Suspended"}) == 1
+          expr: max by (name, namespace, health_status) (label_replace(argocd_app_info{health_status!~"Healthy|Suspended"}, "namespace", "$1", "dest_namespace", "(.+)")) == 1
           for: 30m
           labels:
             severity: warning
