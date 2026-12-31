@@ -226,7 +226,8 @@ kubernetes/
     │   ├── service.yaml
     │   ├── middleware-oauth2-proxy.yaml  # the Zitadel gate's copy for this namespace
     │   ├── ingress.yaml           # the dashboard, behind the gate
-    │   └── ingress-route.yaml     # what is public: a site key's three calls, the MCP server
+    │   ├── ingress-route.yaml     # what is public: a site key's three calls, the MCP server
+    │   └── rules.yaml             # the alert for refused visitors
     ├── gatus/
     │   ├── kustomization.yaml     # config.yaml becomes the ConfigMap gatus
     │   ├── config.yaml            # what is checked, the Watchdog heartbeat, ntfy

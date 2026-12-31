@@ -9,6 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
+    # Stays the first route: rules.yaml counts its refusals under this position.
     # The three calls of a site key: its puzzle, the solution, and the app's check of the token. Cap
     # makes site keys of ten hexadecimal digits, which no path of its own matches.
     - match: Host(`cap.d3strukt0r.dev`) && PathRegexp(`^/[a-f0-9]{10}/(challenge|redeem|siteverify)$`)

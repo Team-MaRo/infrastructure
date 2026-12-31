@@ -12,6 +12,7 @@ resources:
   - middleware-oauth2-proxy.yaml
   - ingress.yaml
   - ingress-route.yaml
+  - rules.yaml
   # Only Cloudflare reaches its proxied routes (charts/cloudflare-only).
   - ../../charts/cloudflare-only/files
 
@@ -21,6 +22,8 @@ configMapGenerator:
     files:
       - settings.json
 
-# refreshInterval and the openbao store for every ExternalSecret here (shared/).
+# refreshInterval and the openbao store for every ExternalSecret here, the sync option for the
+# rule (shared/).
 components:
   - ../../shared/external-secret-defaults
+  - ../../shared/monitoring-sync-options

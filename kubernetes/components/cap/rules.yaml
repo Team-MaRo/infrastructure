@@ -1,0 +1,39 @@
+---
+# Alert for visitors Cap refuses. Whether Cap answers at all is Gatus' check and AppDown.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cap
+spec:
+  groups:
+    - name: cap
+      rules:
+        # Each refusal is a person who cannot log in or send a form, or a bot: Cap answers 403 to a
+        # solution it does not accept, and to an app with a wrong secret. A form sent without a
+        # token never reaches Cap, so simple spam is not counted. From Traefik's own counter, since
+        # Cap has no metrics: cap-public_0 is the first route of ingress-route.yaml, a site key's
+        # three calls. A series new within the hour counts with its whole value, which increase()
+        # does not see. On the first site Cap took everyone for a bot, noticed only by the admin's
+        # own login (2026-12-31).
+        - alert: CapRefusingVisitors
+          expr: |-
+            sum(
+              (
+                increase(traefik_service_requests_total{service="cap_cap-public_0_lb@kubernetescrd", code="403"}[1h])
+                and traefik_service_requests_total{service="cap_cap-public_0_lb@kubernetescrd", code="403"} offset 1h
+              )
+              or
+              (
+                traefik_service_requests_total{service="cap_cap-public_0_lb@kubernetescrd", code="403"}
+                unless traefik_service_requests_total{service="cap_cap-public_0_lb@kubernetescrd", code="403"} offset 1h
+              )
+            ) > 2
+          labels:
+            severity: warning
+            namespace: cap
+          annotations:
+            summary: "Cap refused {{ $value | printf \"%.0f\" }} visitors within an hour."
+            description: >-
+              Solve the captcha once yourself, in a normal browser, on the login page of each site
+              that uses it. Refused too: Cap is wrong about people - README, "Cap refuses people".
+              Accepted: most likely bots, nothing to do.

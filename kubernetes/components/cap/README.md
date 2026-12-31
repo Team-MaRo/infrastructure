@@ -51,6 +51,10 @@ check, nothing after the login does.
 - **One replica, `Recreate`**: Cap caches its settings per pod. Memory as measured in
   [`deployment.yaml`](deployment.yaml).
 - **Restarted by Reloader** when Secret `cap` changes ([`../reloader/README.md`](../reloader/README.md)).
+- **An alert for refused visitors** (`CapRefusingVisitors`, [`rules.yaml`](rules.yaml)): three
+  refusals within an hour, counted by Traefik. Cap's own statistics cannot tell: with
+  `ANALYTICS=redis` its dashboard and its MCP server show 0 for a site key, although the totals are
+  right in Valkey (4.3.0).
 - **Gatus** asks for a puzzle with an invented site key and expects Cap's own refusal
   ([`../gatus/config.yaml`](../gatus/config.yaml)): that answer needs Cloudflare, Traefik, Cap and
   Valkey.
@@ -110,8 +114,11 @@ jq -n --arg p "$(op item get 'Valkey | Prod | cap' --account my.1password.com --
 In the dashboard, a new site key named after the app, limited to its websites. The secret is shown
 once: into the app's 1Password item, from there to `secret/<app>-cap` in OpenBao, field
 `secret-key`. The site key is public and belongs into the app's configuration. The protection
-level stays on "Balanced", never "Strict": with the isolated frame ("Risks") Cap refuses everyone
-(`instr_isolated`) once a key blocks automated interactions, agents or by behavior.
+level stays on "Balanced", then on the key's page Protection the row "Obvious bots" goes from Block to
+Flag. Both matter because of the isolated frame ("Risks"): in it Cap 4.3.0 takes its own trap for a
+bot and would refuse every visitor ([cap#446](https://github.com/tiagozip/cap/issues/446); back to
+Block once it is fixed), and "Strict" refuses everyone too (`instr_isolated`). Then solve it once in
+a normal browser: one that is remote-controlled proves nothing here.
 
 ### Connecting Claude
 
@@ -135,6 +142,20 @@ curl -s https://cap.d3strukt0r.dev/<site key>/siteverify -H 'Content-Type: appli
 Refuse on `"success":false`; let the form through on a timeout or a 5xx. A form without any token is
 refused too, unless `http://cap.cap.svc/health` does not answer 200 - without that exception an
 outage of Cap stops every form, since the browser gets no token then.
+
+### Cap refuses people
+
+Which site it is, in Grafana's Explore (Loki) - the path starts with the site key:
+
+```logql
+{namespace="kube-system", container="traefik"} |= "/redeem" | json | DownstreamStatus="403" | line_format "{{.RequestPath}}"
+```
+
+1. On that site key's page Protection, every row of "Bots" on Flag, none on Block; it applies at once.
+2. Solve it again in a normal browser. Still refused: empty the site's `captcha.siteKey` and push;
+   its forms then work without a check.
+3. The reason is not stored here. A local Cap with `ANALYTICS=duckdb` names it on the event
+   (`flag_details`), as for [cap#446](https://github.com/tiagozip/cap/issues/446).
 
 ### The site keys are lost
 

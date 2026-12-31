@@ -405,8 +405,9 @@ wp-admin shows them but changes nothing.
   the break-glass login included. So a missing token makes the site ask Cap itself, inside the
   cluster, and only when that does not answer the form passes, with a line in php-fpm's log.
   Leaving the token out gains a bot nothing.
-- **Cap's script runs in a frame that cannot read the page** (`isolate_frame`). It needs the site key's
-  protection level "Balanced"; "Strict" would refuse everyone.
+- **Cap's script runs in a frame that cannot read the page** (`isolate_frame`). The site key
+  must not block "Obvious bots", nor be "Strict", or Cap refuses everyone
+  ([`components/cap` README, "Adding an app"](../../components/cap/README.md#adding-an-app)).
 - **WPForms' own captcha is switched off** in code: Google's reCAPTCHA was still set up on some sites.
 - **Texts** in German (Swiss spelling) and Spanish are ours (`files/captcha-*.l10n.php`); the plugin
   brings neither. English is its own.
