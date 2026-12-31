@@ -70,8 +70,8 @@ it says. How the cluster's manifests fit together is in [`kubernetes/README.md`]
 ### Reading a recommendation
 
 ```sh
-kubectl --context d3strukt0r-prod-admin get vpa -A
-kubectl --context d3strukt0r-prod-admin -n <namespace> describe vpa <name>
+kubectl --context d3strukt0r-prod get vpa -A
+kubectl --context d3strukt0r-prod -n <namespace> describe vpa <name>
 ```
 
 `Status -> Recommendation` per container: `Target` (the suggested request), `Lower Bound` and

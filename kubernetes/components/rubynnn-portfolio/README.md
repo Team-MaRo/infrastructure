@@ -123,7 +123,7 @@ then restarts the pod (`components/reloader`).
 
 ```shell
 helm template rubynnn-portfolio kubernetes/charts/wordpress -n rubynnn-portfolio -f kubernetes/components/rubynnn-portfolio/values.yaml
-kubectl --context d3strukt0r-prod-admin -n rubynnn-portfolio get pods,cronjobs,jobs,externalsecrets,certificates,ingress
-kubectl --context d3strukt0r-prod-admin -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com rubynnn-portfolio
-kubectl --context d3strukt0r-prod-admin -n rubynnn-portfolio logs deploy/web -c plugins
+kubectl --context d3strukt0r-prod -n rubynnn-portfolio get pods,cronjobs,jobs,externalsecrets,certificates,ingress
+kubectl --context d3strukt0r-prod -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com rubynnn-portfolio
+kubectl --context d3strukt0r-prod -n rubynnn-portfolio logs deploy/web -c plugins
 ```

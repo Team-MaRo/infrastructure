@@ -28,7 +28,7 @@ referenced in this repo is under "Conventions" in [`AGENTS.md`](../../../AGENTS.
   into the `last-applied-configuration` annotation. `kubectl diff --server-side` runs
   first, read-only, so `--check` is accurate, and only what differs is applied, so a re-run
   reports `changed=0`.
-- Same shape as `argocd.yml`: runs from the Mac with the admin kubeconfig, from an address in
+- Same shape as `argocd.yml`: runs from the Mac with the break-glass kubeconfig, from an address in
   `admin_ips`, targets `prod-01` only for its variables and makes no SSH connection, not
   imported by `site.yml`. These Secrets are not in git, so Argo CD neither prunes nor
   overwrites them.

@@ -71,7 +71,7 @@ Restart the operator - its two pods only; the MariaDB pods keep running, and the
 runs a fresh pass that applies whatever was waiting:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin rollout restart deployment/mariadb-operator -n mariadb-operator
+kubectl --context d3strukt0r-prod rollout restart deployment/mariadb-operator -n mariadb-operator
 ```
 
 Seen with 26.10.1: from 2026-10-29 10:15 every pass of the `mariadb` queue hung for about

@@ -123,8 +123,8 @@ The first login: "Login with Single Sign-On", open "PostgreSQL" under "prod" and
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n pgadmin get pods,externalsecrets,certificates
-kubectl --context d3strukt0r-prod-admin -n postgres get databaseroles.postgresql.cnpg.io,databases.postgresql.cnpg.io
+kubectl --context d3strukt0r-prod -n pgadmin get pods,externalsecrets,certificates
+kubectl --context d3strukt0r-prod -n postgres get databaseroles.postgresql.cnpg.io,databases.postgresql.cnpg.io
 ```
 
 In pgAdmin's query tool, `SELECT ssl, version, cipher FROM pg_stat_ssl WHERE pid = pg_backend_pid();`

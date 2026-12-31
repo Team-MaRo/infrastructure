@@ -205,14 +205,14 @@ When valkey-state's volume was lost or came back from an older state, restart zo
 valkey-state runs again ("Deduplication and garbage collection" under "Design"):
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n zot rollout restart deploy/zot
+kubectl --context d3strukt0r-prod -n zot rollout restart deploy/zot
 ```
 
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n zot get pods,externalsecrets,ingress
-kubectl --context d3strukt0r-prod-admin -n zot logs deploy/zot
+kubectl --context d3strukt0r-prod -n zot get pods,externalsecrets,ingress
+kubectl --context d3strukt0r-prod -n zot logs deploy/zot
 curl -sI https://registry.d3strukt0r.dev/v2/    # 401 with a Bearer challenge
 ```
 

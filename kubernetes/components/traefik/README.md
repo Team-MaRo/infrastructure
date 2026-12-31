@@ -21,7 +21,7 @@ default).
 ### The image
 
 k3s's image (`rancher/mirrored-library-traefik`) with the tag the running k3s release ships
-(`kubectl --context d3strukt0r-prod-admin -n kube-system get ds traefik`), so a k3s upgrade
+(`kubectl --context d3strukt0r-prod -n kube-system get ds traefik`), so a k3s upgrade
 brings the next Traefik. From 2026-11-16 to 2026-12-08
 [`helmchartconfig.yaml`](helmchartconfig.yaml) set a newer tag (3.7.18) for six high-severity
 fixes (ForwardAuth's NTLM identity leaks - our Zitadel gate is a ForwardAuth -, the `/..;x/`
@@ -535,8 +535,8 @@ Rejected: **keeping Cloudflare's `always_use_https`** - it works without a chang
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n kube-system get ds traefik -o wide
-kubectl --context d3strukt0r-prod-admin get nodes                   # ROLES shows ingress
+kubectl --context d3strukt0r-prod -n kube-system get ds traefik -o wide
+kubectl --context d3strukt0r-prod get nodes                   # ROLES shows ingress
 ```
 
 ### Checking the image override
@@ -546,7 +546,7 @@ No override is set since 2026-12-08. If one is set again (`image.tag` in
 the override once k3s's is at least as new:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n kube-system get helmchart traefik -o jsonpath='{.spec.valuesContent}'
+kubectl --context d3strukt0r-prod -n kube-system get helmchart traefik -o jsonpath='{.spec.valuesContent}'
 ```
 
 ### Testing the upload scan

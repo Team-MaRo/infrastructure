@@ -63,9 +63,9 @@ because Hetzner keeps no backups of volumes and Argo CD prunes whatever leaves g
 turns `Released`, and the volume stays - and is billed - until removed by hand:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin get pv                     # STATUS Released
-kubectl --context d3strukt0r-prod-admin get pv <pv> -o jsonpath='{.spec.csi.volumeHandle}'; echo
-kubectl --context d3strukt0r-prod-admin delete pv <pv>
+kubectl --context d3strukt0r-prod get pv                     # STATUS Released
+kubectl --context d3strukt0r-prod get pv <pv> -o jsonpath='{.spec.csi.volumeHandle}'; echo
+kubectl --context d3strukt0r-prod delete pv <pv>
 hcloud volume delete <volume id>
 ```
 

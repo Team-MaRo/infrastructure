@@ -12,7 +12,7 @@ import sys
 import time
 import urllib.parse
 
-CONTEXT = "d3strukt0r-prod-admin"
+CONTEXT = "d3strukt0r-prod"
 PROM = "/api/v1/namespaces/monitoring/services/http:kube-prometheus-stack-prometheus:9090/proxy/api/v1/query"
 MIB = 1024 * 1024
 # Subqueries over the window sample every 30 min: every 5 min, the containers' CPU over 14 days

@@ -313,8 +313,8 @@ rubynnn-portfolio, wundexpertinplus):
 with:
 
 ```sh
-kubectl --context d3strukt0r-prod-admin get ingress -A -o json | jq -r '.items[] | .metadata.namespace as $n | .spec.rules[].host + " " + $n' | sort
-kubectl --context d3strukt0r-prod-admin get ingressroute -A -o json | jq -r '.items[] | .metadata.namespace + " " + ([.spec.routes[].match] | join(" | "))'
+kubectl --context d3strukt0r-prod get ingress -A -o json | jq -r '.items[] | .metadata.namespace as $n | .spec.rules[].host + " " + $n' | sort
+kubectl --context d3strukt0r-prod get ingressroute -A -o json | jq -r '.items[] | .metadata.namespace + " " + ([.spec.routes[].match] | join(" | "))'
 ```
 
 ### CAA: only Let's Encrypt

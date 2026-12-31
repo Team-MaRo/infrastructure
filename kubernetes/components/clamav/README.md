@@ -127,12 +127,12 @@ and fire it again (the old age check did 9 times 2026-11-25..28).
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n clamav get pods,networkpolicies
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c clamd --tail=20
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c freshclam --tail=20
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c restore
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c backup --tail=5
-kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd -- clamdcheck.sh
+kubectl --context d3strukt0r-prod -n clamav get pods,networkpolicies
+kubectl --context d3strukt0r-prod -n clamav logs deploy/clamav -c clamd --tail=20
+kubectl --context d3strukt0r-prod -n clamav logs deploy/clamav -c freshclam --tail=20
+kubectl --context d3strukt0r-prod -n clamav logs deploy/clamav -c restore
+kubectl --context d3strukt0r-prod -n clamav logs deploy/clamav -c backup --tail=5
+kubectl --context d3strukt0r-prod -n clamav exec deploy/clamav -c clamd -- clamdcheck.sh
 ```
 
 ### When `ClamavDown` fires
@@ -143,13 +143,14 @@ proxies, is refused meanwhile (the answers and time limits are "Upload scan" in
 (`deployment.yaml`). When it takes longer than that, let uploads pass unscanned until it is
 fixed: "Switching back to report mode" in
 [`traefik/README.md`](../traefik/README.md#switching-back-to-report-mode) - a push to `master`,
-which needs no login through Zitadel, and the admin kubeconfig (`d3strukt0r-prod-admin`) works
-without one too. To tell which it is:
+which needs no login through Zitadel; `kubectl` works without one through the break-glass
+kubeconfig ("Using the break-glass kubeconfig" in
+[`ansible/README.md`](../../../ansible/README.md#using-the-break-glass-kubeconfig)). To tell which it is:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n clamav get pods
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c clamd --since=15m
-kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd -- clamdcheck.sh
+kubectl --context d3strukt0r-prod -n clamav get pods
+kubectl --context d3strukt0r-prod -n clamav logs deploy/clamav -c clamd --since=15m
+kubectl --context d3strukt0r-prod -n clamav exec deploy/clamav -c clamd -- clamdcheck.sh
 ```
 
 - **Not running** (`CrashLoopBackOff`, `Pending`, restarts climbing): the logs of `restore`
@@ -163,7 +164,7 @@ kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd --
   signatures again, about 10 s after the start):
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n clamav rollout restart deploy/clamav
+kubectl --context d3strukt0r-prod -n clamav rollout restart deploy/clamav
 ```
 
 ### Testing a scan
@@ -174,7 +175,7 @@ client, from the pod. The client needs `TCPAddr`, which `clamd.conf` leaves out 
 limit clamd to that address - so it gets a config of its own:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd -- sh -c \
+kubectl --context d3strukt0r-prod -n clamav exec deploy/clamav -c clamd -- sh -c \
   'printf "TCPSocket 3310\nTCPAddr 127.0.0.1\n" > /tmp/client.conf;
    printf "%s%s" "X5O!P%@AP[4\PZX54(P^)7CC)7}\$" "EICAR-STANDARD-ANTIVIRUS-TEST-FILE!\$H+H*" |
      clamdscan --config-file=/tmp/client.conf --no-summary --stream -'
@@ -218,10 +219,10 @@ failed lookup keeps the last values and leaves the check's time as it was. Again
 To compare by hand, ClamAV's newest (above) against what clamd has loaded (the middle number):
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n clamav exec deploy/clamav -c clamd -- sh -c 'echo VERSION | nc localhost 3310'
+kubectl --context d3strukt0r-prod -n clamav exec deploy/clamav -c clamd -- sh -c 'echo VERSION | nc localhost 3310'
 # ClamAV 1.5.5/28196/Sun Nov 29 06:25:42 2026
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c freshclam --tail=20
-kubectl --context d3strukt0r-prod-admin -n clamav logs deploy/clamav -c published --tail=5
+kubectl --context d3strukt0r-prod -n clamav logs deploy/clamav -c freshclam --tail=20
+kubectl --context d3strukt0r-prod -n clamav logs deploy/clamav -c published --tail=5
 ```
 
 ### Signatures stale

@@ -76,6 +76,6 @@ spec:
               restart keeps them) - a new app, or any after a new pod, has none and cannot keep its
               sessions or locks there. Valkey itself and every other app are unaffected. The
               acl-sync log names the file and Valkey's error (kubectl --context
-              d3strukt0r-prod-admin -n valkey-state logs valkey-state-0 -c acl-sync); fix the
+              d3strukt0r-prod -n valkey-state logs valkey-state-0 -c acl-sync); fix the
               app's db-<n> template (components/valkey-cache/README.md, "Users applied while it
               runs").

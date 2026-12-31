@@ -44,7 +44,7 @@ folder.
 - Good, because one directory shows everything an app needs and owns.
 - Good, because removing an app is removing its directory and its Application.
 - Bad, because the shared service's own directory does not list its tenants; that list is in the
-  cluster (`kubectl --context d3strukt0r-prod-admin get databases.k8s.mariadb.com -A` and the
+  cluster (`kubectl --context d3strukt0r-prod get databases.k8s.mariadb.com -A` and the
   like), not in one file.
 - Bad, because an app's Application must be allowed to create objects in the shared services'
   namespaces.

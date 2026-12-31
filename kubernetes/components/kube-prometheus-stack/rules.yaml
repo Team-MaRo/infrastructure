@@ -45,7 +45,7 @@ spec:
           annotations:
             summary: "{{ $labels.namespace }} is down: {{ $labels.workload }} has no ready pod."
             description: >-
-              Why: kubectl --context d3strukt0r-prod-admin -n {{ $labels.namespace }} get pods, then
+              Why: kubectl --context d3strukt0r-prod -n {{ $labels.namespace }} get pods, then
               describe the pod and read the log of the container that fails (a WordPress site: -c
               plugins). The component's README has its runbooks.
         # Never sent (values.yaml): it mutes what follows from AppDown, and for 10 minutes after,
@@ -384,9 +384,9 @@ spec:
             description: >-
               Its runs fail, hang or do not start. Their logs are in Loki:
               {namespace="{{ $labels.namespace }}", pod=~"{{ $labels.cronjob }}-.+"}; without any,
-              kubectl --context d3strukt0r-prod-admin -n {{ $labels.namespace }} describe cronjob
+              kubectl --context d3strukt0r-prod -n {{ $labels.namespace }} describe cronjob
               {{ $labels.cronjob }}. Clears with the next success, also of a run started by hand:
-              kubectl --context d3strukt0r-prod-admin -n {{ $labels.namespace }} create job
+              kubectl --context d3strukt0r-prod -n {{ $labels.namespace }} create job
               --from=cronjob/{{ $labels.cronjob }} {{ $labels.cronjob }}-manual.
         # The chart's alert for every other Job: upgrades, the operators' backups, Helm hooks.
         - alert: KubeJobFailed

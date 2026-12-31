@@ -172,7 +172,7 @@ looks for that file name. If it keeps failing,
 month away. Matomo keeps the previous database until then. If the bucket fails at a start, `prepare` fetches the current month's file
 straight from DB-IP instead (a warning in its log); only if that fails too does Matomo run
 without it, guessing the country from the browser's language. To fill the bucket now:
-`kubectl --context d3strukt0r-prod-admin -n matomo create job --from=cronjob/geoip geoip-manual`.
+`kubectl --context d3strukt0r-prod -n matomo create job --from=cronjob/geoip geoip-manual`.
 
 ### Archiving
 
@@ -285,15 +285,15 @@ stops with "Matomo is not installed in its database yet". Once, in this order:
 
    ```sh
    docker compose exec -T db mariadb-dump -uroot -p<local root password> --single-transaction matomo > matomo.sql
-   primary=$(kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')
-   kubectl --context d3strukt0r-prod-admin -n mariadb exec -i "$primary" -c mariadb -- \
+   primary=$(kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')
+   kubectl --context d3strukt0r-prod -n mariadb exec -i "$primary" -c mariadb -- \
      sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" matomo' < matomo.sql
-   kubectl --context d3strukt0r-prod-admin -n matomo rollout restart deployment matomo
+   kubectl --context d3strukt0r-prod -n matomo rollout restart deployment matomo
    ```
 
    Then delete `matomo.sql` and the local Compose project (`docker compose down -v`).
 7. **The GeoIP database** once by hand, so the first start has it:
-   `kubectl --context d3strukt0r-prod-admin -n matomo create job --from=cronjob/geoip geoip-initial`,
+   `kubectl --context d3strukt0r-prod -n matomo create job --from=cronjob/geoip geoip-initial`,
    then restart the deployment again.
 8. **In Matomo**, logged in as `admin`:
    - Administration → System → Allgemeine Einstellungen → RebelOIDC: Discovery URL
@@ -333,7 +333,7 @@ Loki keeps 30 days (`{namespace="<site>", container="nginx"}`, every page reques
 visitor's address and user agent; Traefik's access log has only failed and slow requests). Done
 on 2026-10-23 for Arepazo and rubynnn-portfolio, back to the move to the cluster (2026-10-03).
 
-1. **Export** through `kubectl --context d3strukt0r-prod-admin -n loki port-forward svc/loki
+1. **Export** through `kubectl --context d3strukt0r-prod -n loki port-forward svc/loki
    13100:3100`: `/loki/api/v1/query_range` per UTC day, direction forward, 5,000 lines per page
    (Loki's limit), the next page from the last timestamp; keep only access-log lines; compare each
    day's count with `count_over_time`. The files hold visitors' addresses: keep them out of git and
@@ -390,7 +390,7 @@ later import undercounts those.
    `GoogleAnalyticsImporter\Google\AuthorizationGA4::getAdminClient()->getProperty()` returns it.
 4. **Backup**: dump the `matomo` database from the MariaDB replica (as in the chart README's
    upgrade runbook, for `matomo` only).
-5. **Prepare and import**, in the web pod (`kubectl --context d3strukt0r-prod-admin -n matomo cp
+5. **Prepare and import**, in the web pod (`kubectl --context d3strukt0r-prod -n matomo cp
    ga-prepare-site.php <pod>:/tmp/ -c php-fpm`): `php /tmp/ga-prepare-site.php <idSite>
    <propertyId> <created> <last day without raw visits>` (dry run), then with `apply`;
    `php console plugin:deactivate CustomDimensions` (the importer then skips custom dimensions

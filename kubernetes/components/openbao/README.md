@@ -130,7 +130,7 @@ not `403` - the propagation delay again.
 3. Initialise it, **once, ever** for this storage:
 
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n openbao exec -ti openbao-0 -- bao operator init
+   kubectl --context d3strukt0r-prod -n openbao exec -ti openbao-0 -- bao operator init
    ```
 
    It prints recovery keys and the initial root token, **once**. Store all of them in
@@ -156,7 +156,7 @@ UI's Token method or through the port-forward below.
 #### Reaching it from this machine
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n openbao port-forward svc/openbao 8200:8200
+kubectl --context d3strukt0r-prod -n openbao port-forward svc/openbao 8200:8200
 export BAO_ADDR=http://127.0.0.1:8200   # in the shell that runs bao
 bao status
 ```
@@ -189,10 +189,10 @@ Its S3 key, before the first run:
 A snapshot by hand, and what is there:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n openbao create job --from=cronjob/openbao-snapshot openbao-snapshot-manual
-kubectl --context d3strukt0r-prod-admin -n openbao logs job/openbao-snapshot-manual
+kubectl --context d3strukt0r-prod -n openbao create job --from=cronjob/openbao-snapshot openbao-snapshot-manual
+kubectl --context d3strukt0r-prod -n openbao logs job/openbao-snapshot-manual
 aws --profile d3strukt0r-hetzner s3 ls s3://d3strukt0r-prod-openbao-snapshots/
-kubectl --context d3strukt0r-prod-admin -n openbao delete job openbao-snapshot-manual
+kubectl --context d3strukt0r-prod -n openbao delete job openbao-snapshot-manual
 ```
 
 ### Restoring
@@ -204,8 +204,8 @@ only until the restore is done). Then, with the new root token:
 
 ```shell
 aws --profile d3strukt0r-hetzner s3 cp s3://d3strukt0r-prod-openbao-snapshots/<newest>.snapshot /tmp/
-kubectl --context d3strukt0r-prod-admin -n openbao cp /tmp/<newest>.snapshot openbao-0:/tmp/restore.snapshot
-kubectl --context d3strukt0r-prod-admin -n openbao exec openbao-0 -- \
+kubectl --context d3strukt0r-prod -n openbao cp /tmp/<newest>.snapshot openbao-0:/tmp/restore.snapshot
+kubectl --context d3strukt0r-prod -n openbao exec openbao-0 -- \
   env BAO_TOKEN=<new root token> bao operator raft snapshot restore /tmp/restore.snapshot
 ```
 
@@ -216,7 +216,7 @@ the original root token and recovery keys in 1Password apply again. Check with
 **The drill** (done 2026-09-30) runs the same restore in Docker on this machine, without
 touching the cluster: download a snapshot, write the seal key to a file with `printf '%s'`,
 start `quay.io/openbao/openbao` in the running version
-(`kubectl --context d3strukt0r-prod-admin -n openbao get sts openbao -o jsonpath='{.spec.template.spec.containers[0].image}'`)
+(`kubectl --context d3strukt0r-prod -n openbao get sts openbao -o jsonpath='{.spec.template.spec.containers[0].image}'`)
 with a config of `storage "raft"` and the same
 `seal "static"` block (`current_key_id = "1"`), `bao operator init`, restore with the new root
 token, then list secrets with the original one. Delete the container and the key file

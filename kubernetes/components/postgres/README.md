@@ -27,7 +27,7 @@ manifests fit together is in [`kubernetes/README.md`](../../README.md).
     rolls its pods only for some changes (the image, PostgreSQL parameters that need a restart,
     resources, volume size); others, such as this one, reach the pods only through a rolling
     restart - replica first, then a switchover:
-    `kubectl cnpg restart postgres -n postgres --context d3strukt0r-prod-admin`;
+    `kubectl cnpg restart postgres -n postgres --context d3strukt0r-prod`;
   - synchronous replication with `dataDurability: preferred` - a commit waits for the replica
     while it is up, and the primary goes on alone while it is not, like MariaDB's semi-sync;
   - memory by the cluster's rule
@@ -148,7 +148,7 @@ The S3 key goes into OpenBao (`secret/postgres-backups-s3`) - see
 [`tofu/objectstorage/README.md`](../../../tofu/objectstorage/README.md).
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n postgres get cluster,pods,backups,scheduledbackups
+kubectl --context d3strukt0r-prod -n postgres get cluster,pods,backups,scheduledbackups
 ```
 
 The `cnpg` kubectl plugin (`brew install kubectl-cnpg`) adds `kubectl cnpg status postgres -n
@@ -214,7 +214,7 @@ empty - a dump creates its tables, it does not drop existing ones -, so for a re
 live database drop and recreate its schema first, after a fresh dump:
 
 ```sh
-kubectl --context d3strukt0r-prod-admin -n postgres port-forward svc/postgres-rw 15432:5432
+kubectl --context d3strukt0r-prod -n postgres port-forward svc/postgres-rw 15432:5432
 gunzip -c <file>.sql.gz | psql "host=localhost port=15432 user=admin dbname=<database> sslmode=require" --set ON_ERROR_STOP=1
 ```
 
@@ -225,10 +225,10 @@ too (Query Tool, or Restore).
 **A dump run by hand**, as for the MariaDB (linked above):
 
 ```sh
-kubectl --context d3strukt0r-prod-admin -n postgres create job --from=cronjob/database-dumps database-dumps-manual
+kubectl --context d3strukt0r-prod -n postgres create job --from=cronjob/database-dumps database-dumps-manual
 ```
 
-Delete the Job once it is done (`kubectl --context d3strukt0r-prod-admin -n postgres delete job
+Delete the Job once it is done (`kubectl --context d3strukt0r-prod -n postgres delete job
 database-dumps-manual`); a dump that fails shows why in its containers' logs (`dump`, `upload`).
 
 ### Failover hangs

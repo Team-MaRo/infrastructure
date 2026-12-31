@@ -37,7 +37,7 @@ servicelb could only forward IPv4
 the host network"](../../kubernetes/components/traefik/README.md#why-the-host-network)).
 
 - **Ingress nodes** are those labelled `node-role.kubernetes.io/ingress=true`
-  (`kubectl --context d3strukt0r-prod-admin get nodes -l node-role.kubernetes.io/ingress=true`);
+  (`kubectl --context d3strukt0r-prod get nodes -l node-role.kubernetes.io/ingress=true`);
   workers get no label, no Traefik and no DNS record. The label, the DNS map in `tofu/cloudflare`
   and a later load balancer's targets must list the same nodes.
 - **`prod.d3strukt0r.dev`** has a proxied A and AAAA record per ingress node; Cloudflare spreads

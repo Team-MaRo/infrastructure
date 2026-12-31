@@ -61,7 +61,7 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   it starts (kube-router programs its IP then; "connection refused" until then, measured
   2026-11-05) - a short-lived job retries its first request.
 - **Checking it**:
-  `kubectl --context d3strukt0r-prod-admin -n monitoring get networkpolicy` lists `prometheus`
+  `kubectl --context d3strukt0r-prod -n monitoring get networkpolicy` lists `prometheus`
   and one `prometheus-from-<node>` per ingress node.
 
 ### Storage and retention
@@ -354,7 +354,7 @@ Reloader only acts on the Deployment; [`../reloader/README.md`](../reloader/READ
   kube-state-metrics dropped its own VPA metrics in 2.9. Another kind
   is one more entry there plus its `list`, `watch` in `rbac.extraRules`; the config can be tried
   locally by running the kube-state-metrics image with `--custom-resource-state-only` against the
-  admin kubeconfig.
+  break-glass kubeconfig (the image has no kubelogin; [`ansible/README.md`](../../../ansible/README.md#using-the-break-glass-kubeconfig)).
 - **Its series keep a fixed `instance`** (`kube-state-metrics`, a relabeling in the values), not
   the pod's address: otherwise every restart started a second series per object, and for the next
   hour every join on `kube_pod_info` failed as many-to-many - Freelens' node graphs and Disk column
@@ -388,9 +388,9 @@ since neither has a login of its own. Prometheus' address is its `externalUrl`, 
 explicitly, as the chart would derive `http://`. All three by port-forward:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
-kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090
-kubectl --context d3strukt0r-prod-admin -n monitoring port-forward svc/kube-prometheus-stack-alertmanager 9093:9093
+kubectl --context d3strukt0r-prod -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
+kubectl --context d3strukt0r-prod -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090
+kubectl --context d3strukt0r-prod -n monitoring port-forward svc/kube-prometheus-stack-alertmanager 9093:9093
 ```
 
 then `http://localhost:3000` (break-glass: user `admin`, password in 1Password [`Grafana | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=25tqaghtajnc3efoop2ve6jfze&h=my.1password.com)),
@@ -435,14 +435,14 @@ The operator does not resize an existing volume. Grow the volume before pushing 
 1. Grow the PVC; the CSI driver enlarges the Hetzner volume and its filesystem while Prometheus
    runs:
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n monitoring patch pvc prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0 -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
+   kubectl --context d3strukt0r-prod -n monitoring patch pvc prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0 -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
    ```
    `kubectl get pvc` shows the new capacity within a minute or two.
 2. Push `storage` and `retentionSize` in `values.yaml`.
 3. The operator replaces the StatefulSet itself, since its volume template cannot change in
    place (seen 2026-11-02); Prometheus restarts once for the new `retentionSize`. Check:
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n monitoring get statefulset prometheus-kube-prometheus-stack-prometheus -o jsonpath='{.spec.volumeClaimTemplates[0].spec.resources.requests.storage}'
+   kubectl --context d3strukt0r-prod -n monitoring get statefulset prometheus-kube-prometheus-stack-prometheus -o jsonpath='{.spec.volumeClaimTemplates[0].spec.resources.requests.storage}'
    ```
 
 ### When an alert arrives
@@ -464,7 +464,7 @@ losing its data.
 **Testing the path to the phone** - an alert that resolves itself after five minutes:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n monitoring exec alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager -- \
+kubectl --context d3strukt0r-prod -n monitoring exec alertmanager-kube-prometheus-stack-alertmanager-0 -c alertmanager -- \
   amtool alert add TestAlert severity=warning --annotation=summary="Test from the README" \
   --end="$(date -u -v+5M +%Y-%m-%dT%H:%M:%SZ)" --alertmanager.url=http://localhost:9093
 ```

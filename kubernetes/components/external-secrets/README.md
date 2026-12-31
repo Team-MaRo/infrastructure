@@ -67,7 +67,7 @@ without a kustomization (`clusters/prod/etcd-snapshots`, the private repository'
 it themselves. The cost is negligible: a few reads a minute against OpenBao (about eight on
 2026-10-06), and External Secrets rewrites a Secret only when its data changed, so an unchanged
 value restarts nothing. For an immediate refresh:
-`kubectl --context d3strukt0r-prod-admin -n <namespace> annotate externalsecret --all force-sync=$(date +%s) --overwrite`.
+`kubectl --context d3strukt0r-prod -n <namespace> annotate externalsecret --all force-sync=$(date +%s) --overwrite`.
 
 ## Runtime
 
@@ -106,7 +106,7 @@ mailomat tokens' properties are domain names.
 
 A refused template shows as `ExternalSecretNotSynced`; its status carries only a generic error
 since 2.14, the full one is in
-`kubectl --context d3strukt0r-prod-admin -n external-secrets logs deploy/external-secrets`.
+`kubectl --context d3strukt0r-prod -n external-secrets logs deploy/external-secrets`.
 
 ### An ExternalSecret does not sync
 
@@ -116,9 +116,9 @@ been `Ready` for several refreshes in a row, so a short OpenBao restart stays qu
 still holds the last values; what is lost is that changes no longer arrive.
 
 ```shell
-kubectl --context d3strukt0r-prod-admin get externalsecret -A | grep -v SecretSynced
-kubectl --context d3strukt0r-prod-admin -n <namespace> describe externalsecret <name>   # the error
-kubectl --context d3strukt0r-prod-admin -n openbao get pods                             # is OpenBao up?
+kubectl --context d3strukt0r-prod get externalsecret -A | grep -v SecretSynced
+kubectl --context d3strukt0r-prod -n <namespace> describe externalsecret <name>   # the error
+kubectl --context d3strukt0r-prod -n openbao get pods                             # is OpenBao up?
 ```
 
 Usual causes: OpenBao down or sealed (it unseals itself on start), a path or property in the

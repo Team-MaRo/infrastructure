@@ -71,7 +71,7 @@ cert-manager for its webhook's certificate. How the cluster's manifests fit toge
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin get bundles.trust.cert-manager.io
-kubectl --context d3strukt0r-prod-admin get configmaps -A -l trust.cert-manager.io/bundle
-kubectl --context d3strukt0r-prod-admin -n <namespace> get configmap postgres-ca -o jsonpath='{.data.ca\.crt}' | openssl x509 -noout -subject -enddate
+kubectl --context d3strukt0r-prod get bundles.trust.cert-manager.io
+kubectl --context d3strukt0r-prod get configmaps -A -l trust.cert-manager.io/bundle
+kubectl --context d3strukt0r-prod -n <namespace> get configmap postgres-ca -o jsonpath='{.data.ca\.crt}' | openssl x509 -noout -subject -enddate
 ```

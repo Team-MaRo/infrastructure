@@ -78,7 +78,7 @@ Logs of pods that no longer exist stay searchable - `kubectl logs` only reaches 
 New logs still arrive but pile up on its volume, and its log says so:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n loki logs loki-0 | grep -i -E 'error|denied|failed to flush'
+kubectl --context d3strukt0r-prod -n loki logs loki-0 | grep -i -E 'error|denied|failed to flush'
 ```
 
 A `403` right after the key was created is Hetzner's propagation delay; anything persistent

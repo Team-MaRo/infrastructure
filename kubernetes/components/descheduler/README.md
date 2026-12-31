@@ -88,9 +88,9 @@ pod it evicted (or would have, in a dry run); each eviction also leaves an Event
 `Descheduled` on the pod. In Grafana's Explore with Loki: `{namespace="descheduler"}`.
 
 ```sh
-kubectl --context d3strukt0r-prod-admin -n descheduler get jobs
-kubectl --context d3strukt0r-prod-admin -n descheduler logs job/<job name>
-kubectl --context d3strukt0r-prod-admin get events -A --field-selector reason=Descheduled
+kubectl --context d3strukt0r-prod -n descheduler get jobs
+kubectl --context d3strukt0r-prod -n descheduler logs job/<job name>
+kubectl --context d3strukt0r-prod get events -A --field-selector reason=Descheduled
 ```
 
 ### Running it by hand
@@ -99,9 +99,9 @@ After a drain during the day (a resize, a manual reboot) there is no need to wai
 morning:
 
 ```sh
-kubectl --context d3strukt0r-prod-admin -n descheduler create job --from=cronjob/descheduler descheduler-manual-1
-kubectl --context d3strukt0r-prod-admin -n descheduler logs -f job/descheduler-manual-1
-kubectl --context d3strukt0r-prod-admin -n descheduler delete job descheduler-manual-1
+kubectl --context d3strukt0r-prod -n descheduler create job --from=cronjob/descheduler descheduler-manual-1
+kubectl --context d3strukt0r-prod -n descheduler logs -f job/descheduler-manual-1
+kubectl --context d3strukt0r-prod -n descheduler delete job descheduler-manual-1
 ```
 
 The last line removes the Job afterwards; the CronJob's own Jobs are cleaned up by its history
@@ -117,14 +117,14 @@ second and later ones. It only reads from the cluster - evictions and events go 
 ```sh
 git clone --depth 1 --branch v0.37.0 https://github.com/kubernetes-sigs/descheduler.git /tmp/descheduler
 (cd /tmp/descheduler && go build -o /tmp/descheduler/bin/descheduler ./cmd/descheduler)
-kubectl --context d3strukt0r-prod-admin -n descheduler get configmap descheduler -o jsonpath='{.data.policy\.yaml}' > /tmp/descheduler/policy.yaml
-(umask 077 && kubectl config view --minify --flatten --context d3strukt0r-prod-admin > /tmp/descheduler/kubeconfig)
+kubectl --context d3strukt0r-prod -n descheduler get configmap descheduler -o jsonpath='{.data.policy\.yaml}' > /tmp/descheduler/policy.yaml
+(umask 077 && kubectl config view --minify --flatten --context d3strukt0r-prod > /tmp/descheduler/kubeconfig)
 timeout 75 /tmp/descheduler/bin/descheduler --kubeconfig=/tmp/descheduler/kubeconfig --policy-config-file=/tmp/descheduler/policy.yaml --dry-run=true --descheduling-interval=20s --secure-port=0 --v=3 2>&1 | grep -E 'Resetting|classified|dry run mode'
 rm -rf /tmp/descheduler
 ```
 
 `go install` does not work for it (the module has replace directives), hence the clone. The
-last line removes the admin kubeconfig copy with the rest.
+last line removes the kubeconfig copy with the rest.
 
 ### Removing it
 

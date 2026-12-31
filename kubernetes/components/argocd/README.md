@@ -28,7 +28,7 @@ syncs from GitHub, not from the working copy.
 So a change is tested before the push, not after. A new kind of object, or a new object of a kind
 with policies, gets a server-side dry run before the commit - rendering with Helm or Kustomize
 runs neither Kyverno nor CRD validation:
-`kubectl --context d3strukt0r-prod-admin -n <namespace> apply --dry-run=server -f -` with the
+`kubectl --context d3strukt0r-prod -n <namespace> apply --dry-run=server -f -` with the
 rendered manifest. A change of behaviour measures its "before" with the same test that will prove
 the "after", and runs it before the push.
 
@@ -179,7 +179,7 @@ Argo CD's own bootstrap; images we set follow their releases on floating tags th
 (`components/keel`), and an exact tag says next to it why it can't float.
 
 - **What runs** is in Argo CD, not git:
-  `kubectl --context d3strukt0r-prod-admin -n argocd get application <app> -o jsonpath='{.status.sync.revisions}'`
+  `kubectl --context d3strukt0r-prod -n argocd get application <app> -o jsonpath='{.status.sync.revisions}'`
   (or `.status.sync.revision` for a single source), or the Application in the UI.
 - **A chart published only to an OCI registry** (Spegel): `repoURL: oci://<registry>/<path>/<chart>`
   with `path: .` instead of `chart:`, and the same range in `targetRevision`. Argo CD pulls it
@@ -274,8 +274,8 @@ does: [the finalizer record](../../../docs/adr/0060-argo-cd-finalizer.md).
 
 Argo CD cannot deploy itself the first time, so `ansible/argocd.yml` installs it once from
 `components/argocd/` and applies `clusters/<cluster_name>/root.yaml`. It runs from your
-machine with the admin kubeconfig, after `kubeconfig.yml`, from an address where 6443 is
-open. From then on git is the only source, and the playbook finds Argo CD installed and
+machine with the break-glass kubeconfig from 1Password, after `kubeconfig.yml`, from an address
+where 6443 is open. From then on git is the only source, and the playbook finds Argo CD installed and
 does nothing.
 
 The files must be **pushed before the playbook runs**: `root` syncs its directory from
@@ -294,7 +294,9 @@ argocd login argocd.d3strukt0r.dev --sso --grpc-web
 ```
 
 Break-glass, with Zitadel down: the port-forward and the local `admin` (its password is in
-1Password), on plain HTTP since TLS ends at Traefik:
+1Password), on plain HTTP since TLS ends at Traefik. `kubectl` then needs the break-glass
+kubeconfig too ("Using the break-glass kubeconfig" in
+[`ansible/README.md`](../../../ansible/README.md#using-the-break-glass-kubeconfig)):
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n argocd port-forward svc/argocd-server 8080:80
@@ -311,7 +313,7 @@ throw away the only copy before you have logged in:
 1. Read the generated password:
 
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n argocd get secret argocd-initial-admin-secret \
+   kubectl --context d3strukt0r-prod -n argocd get secret argocd-initial-admin-secret \
      -o jsonpath='{.data.password}' | base64 -d; echo
    ```
 
@@ -322,7 +324,7 @@ throw away the only copy before you have logged in:
 4. Only now delete the secret that held the first one:
 
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n argocd delete secret argocd-initial-admin-secret
+   kubectl --context d3strukt0r-prod -n argocd delete secret argocd-initial-admin-secret
    ```
 
    It is not part of `install.yaml`, so Argo CD will not recreate it.
@@ -334,9 +336,9 @@ If its password is lost, have Argo CD generate a new one: remove the stored hash
 restart the server, which then writes a fresh `argocd-initial-admin-secret`.
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n argocd patch secret argocd-secret --type json \
+kubectl --context d3strukt0r-prod -n argocd patch secret argocd-secret --type json \
   -p '[{"op":"remove","path":"/data/admin.password"},{"op":"remove","path":"/data/admin.passwordMtime"}]'
-kubectl --context d3strukt0r-prod-admin -n argocd rollout restart deployment argocd-server
+kubectl --context d3strukt0r-prod -n argocd rollout restart deployment argocd-server
 ```
 
 Then continue with step 1 above. Setting a chosen password directly is also possible - put a
@@ -383,7 +385,7 @@ otherwise roll it back. Fix the commit, then apply the directory by hand from th
 context:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin apply --server-side -k kubernetes/components/argocd
+kubectl --context d3strukt0r-prod apply --server-side -k kubernetes/components/argocd
 ```
 
 ### When a sync is stuck
@@ -395,7 +397,7 @@ kubectl --context d3strukt0r-prod-admin apply --server-side -k kubernetes/compon
   `argocd.argoproj.io/hook-finalizer` and never go away. Remove it by hand:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n <namespace> patch job <job> --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'
+kubectl --context d3strukt0r-prod -n <namespace> patch job <job> --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'
 ```
 
 ### When a node dies
@@ -406,7 +408,7 @@ a StatefulSet pod on a node it cannot reach. Syncing stays stopped until the nod
 back, or until you declare it gone:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin taint node <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
+kubectl --context d3strukt0r-prod taint node <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
 ```
 
 Running workloads are unaffected either way; only deploying changes stops.

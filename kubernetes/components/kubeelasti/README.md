@@ -134,8 +134,8 @@ needs, all in its own component:
 Whether it sleeps:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n <ns> get elastiservice <app> -o jsonpath='{.status.mode}{"\n"}'   # proxy = asleep, serve = awake
-kubectl --context d3strukt0r-prod-admin -n <ns> get deployment <deployment>
+kubectl --context d3strukt0r-prod -n <ns> get elastiservice <app> -o jsonpath='{.status.mode}{"\n"}'   # proxy = asleep, serve = awake
+kubectl --context d3strukt0r-prod -n <ns> get deployment <deployment>
 ```
 
 **Removing it again**: wake the app first (one request) before deleting only the ElastiService -

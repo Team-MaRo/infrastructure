@@ -61,7 +61,7 @@ Two simplifications, both on the safe side - the real usage is lower:
   peak on Zitadel (`/oauth/v2/authorize`, `/ui/v2/login/login`) in the same second as one on
   oauth2-proxy is usually a scanner following the login gate's redirects - oauth2-proxy answers
   unknown paths with a redirect to the login, not a 404 (2026-11-17: 181 probes, 181 x 2 at
-  Zitadel); its log (`kubectl --context d3strukt0r-prod-admin -n oauth2-proxy logs deploy/oauth2-proxy`)
+  Zitadel); its log (`kubectl --context d3strukt0r-prod -n oauth2-proxy logs deploy/oauth2-proxy`)
   shows the probed paths.
 - **After raising a limit** whose sizing used a single session: run it again once more use has
   accumulated, and lower it towards 80 % if there is room (by 2026-11-18 Grafana went from

@@ -83,8 +83,8 @@ LimitRanges.
   from. A
   container that holds data by design sizes its limit from that design instead, the derivation
   in the comment (Traefik: its upload bodies for the upload scan, see
-  [its README](../traefik/README.md#upload-scan)). An OOM kill means raising that limit - `kubectl --context d3strukt0r-prod-admin get pod`
-  shows the restarts, `kubectl --context d3strukt0r-prod-admin describe pod` the `OOMKilled`
+  [its README](../traefik/README.md#upload-scan)). An OOM kill means raising that limit - `kubectl --context d3strukt0r-prod get pod`
+  shows the restarts, `kubectl --context d3strukt0r-prod describe pod` the `OOMKilled`
   reason.
 - **Requests from real memory, not the working set** (user decision, 2026-11-02): file cache
   only fills memory that is free, and the kernel hands it back when a process needs it, so
@@ -243,7 +243,7 @@ own admission for that reason, not by Kyverno (see "Pod Security admission" in
   would deploy a fix to Kyverno itself. `ApplyOutOfSyncOnly=true` on these Applications would let
   a sync that leaves the policies unchanged pass; it is not set (2026-12-01).
 - The live failure policies, per webhook configuration:
-  `kubectl --context d3strukt0r-prod-admin get validatingwebhookconfigurations,mutatingwebhookconfigurations -o json | jq -r '.items[] | select(.metadata.name | startswith("kyverno")) | .metadata.name as $c | .webhooks[]? | "\($c) \(.name) \(.failurePolicy)"'`.
+  `kubectl --context d3strukt0r-prod get validatingwebhookconfigurations,mutatingwebhookconfigurations -o json | jq -r '.items[] | select(.metadata.name | startswith("kyverno")) | .metadata.name as $c | .webhooks[]? | "\($c) \(.name) \(.failurePolicy)"'`.
   A configuration without webhooks (`kyverno-resource-mutating-webhook-cfg` while no policy
   mutates) prints no line.
 
@@ -270,7 +270,7 @@ own admission for that reason, not by Kyverno (see "Pod Security admission" in
    controller recreates it when it starts.
 
    ```shell
-   kubectl --context d3strukt0r-prod-admin delete validatingwebhookconfiguration kyverno-policy-validating-webhook-cfg
+   kubectl --context d3strukt0r-prod delete validatingwebhookconfiguration kyverno-policy-validating-webhook-cfg
    ```
 
 ### Checking the defaults
@@ -280,8 +280,8 @@ Kyverno gives every namespace a LimitRange `default-resources` with the values i
 container overrides any of them; there is no maximum.
 
 ```shell
-kubectl --context d3strukt0r-prod-admin get limitrange -A
-kubectl --context d3strukt0r-prod-admin get generatingpolicy default-resources
+kubectl --context d3strukt0r-prod get limitrange -A
+kubectl --context d3strukt0r-prod get generatingpolicy default-resources
 ```
 
 Only `kube-system`, `system-upgrade`, `kube-public` and `kube-node-lease` are left out

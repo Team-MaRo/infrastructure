@@ -1,5 +1,5 @@
 # The public API. On a rebuilt cluster whose Ingress is not up yet, a port-forward instead:
-#   kubectl --context d3strukt0r-prod-admin -n openbao port-forward svc/openbao 8200:8200
+#   kubectl --context d3strukt0r-prod -n openbao port-forward svc/openbao 8200:8200
 # with openbao_address = "http://127.0.0.1:8200" in terraform.tfvars.
 variable "openbao_address" {
   description = "OpenBao API address, as reached from this machine."

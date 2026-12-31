@@ -138,9 +138,9 @@ answers with its installer until the database is in.
    ```sh
    cd ~/Projects/server-config/spaces/db-backup-d3strukt0r/prod/wundexpertinplus
    shasum -a 1 -c mariadb_db_db_20260519-181254.sql.gz.sha1
-   primary=$(kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')
+   primary=$(kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')
    gunzip -c mariadb_db_db_20260519-181254.sql.gz | sed 's/www\.wundexpertinplus\.com/old.wundexpertinplus.com/g' \
-     | kubectl --context d3strukt0r-prod-admin -n mariadb exec -i "$primary" -c mariadb -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" wundexpertinplus'
+     | kubectl --context d3strukt0r-prod -n mariadb exec -i "$primary" -c mariadb -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" wundexpertinplus'
    ```
 
 2. **The uploads** into the bucket, without WPForms' cache (not earlier than 15 minutes after the
@@ -154,7 +154,7 @@ answers with its installer until the database is in.
 
 3. **A restart**, so the init containers update the database to the current WordPress
    (`wp core update-db`) and load the language packs:
-   `kubectl --context d3strukt0r-prod-admin -n wundexpertinplus rollout restart deployment web`.
+   `kubectl --context d3strukt0r-prod -n wundexpertinplus rollout restart deployment web`.
 
 4. **In wp-admin**: Einstellungen → Lesen → "Suchmaschinen davon abhalten, diese Website zu
    indexieren" on - an archive under a second name must not compete with the live site in search
@@ -167,5 +167,5 @@ answers with its installer until the database is in.
    ```sh
    op item edit 'Wund Expertin Plus CMS | Prod | Admin' --account my.1password.com --generate-password='letters,digits,symbols,20' --url https://old.wundexpertinplus.com/wp-login.php >/dev/null
    op item get 'Wund Expertin Plus CMS | Prod | Admin' --account my.1password.com --fields password --reveal \
-     | kubectl --context d3strukt0r-prod-admin -n wundexpertinplus exec -i deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", "admin"); wp_set_password(trim(stream_get_contents(STDIN)), $u->ID); echo "ok\n";'
+     | kubectl --context d3strukt0r-prod -n wundexpertinplus exec -i deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", "admin"); wp_set_password(trim(stream_get_contents(STDIN)), $u->ID); echo "ok\n";'
    ```

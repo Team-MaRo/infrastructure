@@ -22,7 +22,7 @@ docker run -d --name "$prefix-clamd" --network "$prefix" --network-alias clamd \
 docker run -d --name "$prefix-php" --network "$prefix" --network-alias php \
   -v "$here/index.php:/app/index.php:ro" php:8.3-cli \
   php -d display_errors=0 -d max_file_uploads=50 -S 0.0.0.0:8000 /app/index.php >/dev/null
-# The Traefik version k3s ships (kubectl --context d3strukt0r-prod-admin -n kube-system get ds
+# The Traefik version k3s ships (kubectl --context d3strukt0r-prod -n kube-system get ds
 # traefik); keep them in step.
 docker run -d --name "$prefix-traefik" --network "$prefix" -p "127.0.0.1:$port:80" \
   -v "$here/traefik.yml:/etc/traefik/traefik.yml:ro" -v "$here/dynamic.yml:/etc/traefik/dynamic.yml:ro" \

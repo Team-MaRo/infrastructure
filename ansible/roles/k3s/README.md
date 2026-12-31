@@ -122,9 +122,9 @@ Pods using more than their requests go first, the PriorityClass `stateful-core` 
 Checking what a kubelet uses, the nodes' allocatable memory, and the pods' cap:
 
 ```sh
-kubectl --context d3strukt0r-prod-admin get --raw /api/v1/nodes/prod-01/proxy/configz \
+kubectl --context d3strukt0r-prod get --raw /api/v1/nodes/prod-01/proxy/configz \
   | jq '.kubeletconfig | {evictionHard, kubeReserved, systemReserved, imageMaximumGCAge, failSwapOn}'
-kubectl --context d3strukt0r-prod-admin get nodes \
+kubectl --context d3strukt0r-prod get nodes \
   -o custom-columns=NAME:.metadata.name,CAPACITY:.status.capacity.memory,ALLOCATABLE:.status.allocatable.memory
 # from ansible/: the pods' cap and what they use now, in bytes
 ansible prod -b -m ansible.builtin.shell \
@@ -418,7 +418,9 @@ ansible-playbook prod.yml
 
 When `api.prod.d3strukt0r.dev` does not resolve (a DNS outage, Cloudflare down), take a server's
 public address from the Hetzner API and point `kubectl` at it; the address is in the API
-certificate's names:
+certificate's names. Single Sign-On needs DNS as well, so this is a case for the break-glass
+kubeconfig ("Using the break-glass kubeconfig" in
+[`ansible/README.md`](../../README.md#using-the-break-glass-kubeconfig)):
 
 ```shell
 hcloud server list -o columns=name,ipv4

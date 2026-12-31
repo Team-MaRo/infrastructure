@@ -58,7 +58,7 @@ target, a middleware and routes of its own.
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n domain-redirects get certificate,ingressroute,middleware
+kubectl --context d3strukt0r-prod -n domain-redirects get certificate,ingressroute,middleware
 curl -sI https://d3st.dev/some/path?x=1    # 302, location: https://d3strukt0r.dev/some/path?x=1
 curl -sI http://d3strukt0r.me/             # 302 to https://d3strukt0r.dev/
 ```

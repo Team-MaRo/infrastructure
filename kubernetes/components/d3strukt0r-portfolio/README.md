@@ -101,13 +101,13 @@ right after its first pod is Ready, never in the browser.
 
    ```sh
    op item get 'D3strukt0r Portfolio CMS | Prod | Admin' --account my.1password.com --fields password --reveal \
-     | kubectl --context d3strukt0r-prod-admin -n d3strukt0r-portfolio exec -i deploy/web -c php-fpm -- php -r 'define("WP_INSTALLING", true); require "/var/www/html/wp-load.php"; require ABSPATH . "wp-admin/includes/upgrade.php"; if (is_blog_installed()) { exit("already installed\n"); } $r = wp_install("D3strukt0r", "admin", "d3strukt0r-portfolio-admin@d3strukt0r.dev", false, "", trim(stream_get_contents(STDIN))); echo "installed, user ", $r["user_id"], "\n";'
+     | kubectl --context d3strukt0r-prod -n d3strukt0r-portfolio exec -i deploy/web -c php-fpm -- php -r 'define("WP_INSTALLING", true); require "/var/www/html/wp-load.php"; require ABSPATH . "wp-admin/includes/upgrade.php"; if (is_blog_installed()) { exit("already installed\n"); } $r = wp_install("D3strukt0r", "admin", "d3strukt0r-portfolio-admin@d3strukt0r.dev", false, "", trim(stream_get_contents(STDIN))); echo "installed, user ", $r["user_id"], "\n";'
    ```
 
 3. **A restart**, so the init containers activate the plugins and load the language packs
    ([chart README, "Plugins"](../../charts/wordpress/README.md#plugins); once the rollout race
    deactivates one, a second restart):
-   `kubectl --context d3strukt0r-prod-admin -n d3strukt0r-portfolio rollout restart deployment web`.
+   `kubectl --context d3strukt0r-prod -n d3strukt0r-portfolio rollout restart deployment web`.
 
 4. **The site's plugins activated**: the chart activates only its own (the login, MCP, S3
    uploads); which of the site's are active is the database's, and a fresh one has none

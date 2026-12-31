@@ -20,6 +20,9 @@ decides the next step, with one command each - no exploration.
 - The servers (role `server` in `locals.tf`) run etcd, three members with quorum two
   ([0003](../../../docs/adr/0003-three-etcd-servers-plus-agents.md)): resize **one at a time**,
   the next only when the previous is back and Ready. The agents (role `agent`) hold no etcd.
+- `kubectl` logs in through Zitadel, which runs on these nodes. Should that login fail during the
+  resize, go on with the break-glass kubeconfig ("Using the break-glass kubeconfig" in
+  [`ansible/README.md`](../../../ansible/README.md#using-the-break-glass-kubeconfig)).
 - The admin runs `tofu apply`, the switchovers, drain and uncordon (repo rule: changes are the
   admin's). The agent edits `locals.tf`, runs `tofu fmt`/`validate`/`plan`, and checks.
 
@@ -80,14 +83,14 @@ Only include a switchover when the preflight shows that primary on the node.
    would if another node has a reboot pending). CloudNativePG may switch Postgres away on its own
    when its primary's node is cordoned:
    ```sh
-   kubectl --context d3strukt0r-prod-admin cordon <node>
+   kubectl --context d3strukt0r-prod cordon <node>
    ```
 2. **Postgres primary on the node** - if `PRIMARY` still shows the node's instance after the
    cordon, promote the instance the preflight names (the budget `postgres-primary` otherwise
    blocks the drain); drain only once `PRIMARY` shows the other one:
    ```sh
-   kubectl --context d3strukt0r-prod-admin -n postgres get cluster postgres
-   kubectl cnpg promote postgres <other-instance> -n postgres --context d3strukt0r-prod-admin
+   kubectl --context d3strukt0r-prod -n postgres get cluster postgres
+   kubectl cnpg promote postgres <other-instance> -n postgres --context d3strukt0r-prod
    ```
    (the plugin wants `--context` after the plugin name)
 3. **MariaDB primary on the node** - switch it to the index the preflight names; an evicted
@@ -95,15 +98,15 @@ Only include a switchover when the preflight shows that primary on the node.
    README](../../../kubernetes/components/mariadb/README.md#failover), "A planned reboot never
    evicts the primary"):
    ```sh
-   kubectl --context d3strukt0r-prod-admin -n mariadb patch mariadb mariadb --type=merge -p '{"spec":{"replication":{"primary":{"podIndex":<other>}}}}'
-   kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb
+   kubectl --context d3strukt0r-prod -n mariadb patch mariadb mariadb --type=merge -p '{"spec":{"replication":{"primary":{"podIndex":<other>}}}}'
+   kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb
    ```
    Drain only once `PRIMARY` shows `mariadb-<other>` and it is Ready: a drain during the switch
    can evict the operator itself (prod-02, 2026-11-05: the switch took a minute longer, finished by
    the operator's new pod).
 4. **Drain** (the pods the preflight marks with `*` pause while their volume moves):
    ```sh
-   kubectl --context d3strukt0r-prod-admin drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=15m
+   kubectl --context d3strukt0r-prod drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=15m
    ```
 5. **Resize** - check availability once more right before (it can vanish within minutes,
    `kubernetes/components/hetzner-watch/README.md`). `[false]`: do
@@ -119,8 +122,8 @@ Only include a switchover when the preflight shows that primary on the node.
    `locals.tf` (state still holds the old type, so the next plan is clean again):
    ```sh
    hcloud --context d3strukt0r-infrastructure server poweron <node>
-   kubectl --context d3strukt0r-prod-admin get node <node> -w
-   kubectl --context d3strukt0r-prod-admin uncordon <node>
+   kubectl --context d3strukt0r-prod get node <node> -w
+   kubectl --context d3strukt0r-prod uncordon <node>
    ```
    Do not retry right away: with `available: true` the likely cause is the spread placement
    group (no host without another member has room). The route around it - leave the group,
@@ -129,31 +132,31 @@ Only include a switchover when the preflight shows that primary on the node.
    Hetzner's answer on rejoining.
 6. **Schedulable again:**
    ```sh
-   kubectl --context d3strukt0r-prod-admin uncordon <node>
+   kubectl --context d3strukt0r-prod uncordon <node>
    ```
 
 Between 4 and 5, check once that only DaemonSet pods are left on the node and nothing is stuck
 elsewhere:
 
 ```sh
-kubectl --context d3strukt0r-prod-admin get pods -A --field-selector spec.nodeName=<node> --no-headers
-kubectl --context d3strukt0r-prod-admin get pods -A --no-headers | grep -vE 'Running|Completed'
+kubectl --context d3strukt0r-prod get pods -A --field-selector spec.nodeName=<node> --no-headers
+kubectl --context d3strukt0r-prod get pods -A --no-headers | grep -vE 'Running|Completed'
 ```
 
 A pod starting elsewhere does not block the resize; one Pending for lack of room does.
 
 ## 4. After
 
-- `kubectl --context d3strukt0r-prod-admin get node <node>`: Ready, new allocatable memory;
-  Postgres (`kubectl cnpg status postgres -n postgres --context d3strukt0r-prod-admin`) and
-  MariaDB (`kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb`) healthy; Argo CD apps
+- `kubectl --context d3strukt0r-prod get node <node>`: Ready, new allocatable memory;
+  Postgres (`kubectl cnpg status postgres -n postgres --context d3strukt0r-prod`) and
+  MariaDB (`kubectl --context d3strukt0r-prod -n mariadb get mariadb`) healthy; Argo CD apps
   Synced/Healthy; no new alerts.
 - The resize was a reboot outside kured: if the node still carries kured's mark
   `weave.works/kured-reboot-in-progress`, it is stale now (the reboot it asked for happened; why
   it stays: [kured README](../../../kubernetes/components/kured/README.md)) - hand over its
   removal:
   ```sh
-  kubectl --context d3strukt0r-prod-admin annotate node <node> weave.works/kured-reboot-in-progress-
+  kubectl --context d3strukt0r-prod annotate node <node> weave.works/kured-reboot-in-progress-
   ```
 - Docs in the same change: re-measure the per-node memory figures in
   `ansible/roles/k3s/README.md` and date them. A bigger server may want a larger

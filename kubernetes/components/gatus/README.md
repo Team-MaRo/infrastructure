@@ -112,7 +112,7 @@ An invalid file makes Gatus exit and the pod crash-loop; its last log shows why.
 in the file is written `$$`. Check what it sees:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n gatus logs deploy/gatus --previous   # after a crash
+kubectl --context d3strukt0r-prod -n gatus logs deploy/gatus --previous   # after a crash
 curl -s https://status.d3strukt0r.dev/api/v1/endpoints/statuses | jq -c '.[] | {key, last: [.results[-3:][] | .success]}'
 ```
 

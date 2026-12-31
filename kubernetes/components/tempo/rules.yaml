@@ -23,9 +23,9 @@ spec:
           annotations:
             summary: "Tempo has received no spans for an hour."
             description: >-
-              Check Alloy's log (kubectl --context d3strukt0r-prod-admin -n kube-system logs
+              Check Alloy's log (kubectl --context d3strukt0r-prod -n kube-system logs
               ds/alloy | grep otelcol), Traefik's and Zitadel's for OTLP export errors, and
-              Tempo's (kubectl --context d3strukt0r-prod-admin -n tempo logs statefulset/tempo).
+              Tempo's (kubectl --context d3strukt0r-prod -n tempo logs statefulset/tempo).
         # Tempo writes blocks and its job list to S3; 403 is the bucket policy or the key, 5xx
         # Hetzner. A 404 is normal (a file Tempo looks for before it exists).
         - alert: TempoBackendErrors
@@ -53,7 +53,7 @@ spec:
           annotations:
             summary: "Tempo fails to flush, finish or compact blocks."
             description: >-
-              Check Tempo's log (kubectl --context d3strukt0r-prod-admin -n tempo logs
+              Check Tempo's log (kubectl --context d3strukt0r-prod -n tempo logs
               statefulset/tempo) - usually the bucket, or the emptyDir at its 1 GiB cap.
         # The metrics generator pushes span metrics and the service graph into Prometheus; failed
         # samples mean Prometheus refuses them (the NetworkPolicy, remote write switched off).

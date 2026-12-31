@@ -90,7 +90,7 @@ Read why the runs fail, in Grafana (Explore, Loki):
 - `HTTP Error 5xx`, a timeout: the service that was called is down. The lines above in the same
   log name the call; for Hetzner's API see <https://status.hetzner.com>. It recovers on its own.
 - `HTTP Error 401` from Hetzner's API: the token was revoked - "Creating the token" below.
-- No log lines at all: no run starts. `kubectl --context d3strukt0r-prod-admin -n hetzner-watch
+- No log lines at all: no run starts. `kubectl --context d3strukt0r-prod -n hetzner-watch
   describe cronjob hetzner-watch` and the events there say why.
 
 ### Creating the token
@@ -109,16 +109,16 @@ jq -n --arg t "$(op item get 'Hetzner | Cloud API | prod hetzner-watch' --accoun
 ### Run it now
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n hetzner-watch create job --from=cronjob/hetzner-watch manual-$(date +%s)
+kubectl --context d3strukt0r-prod -n hetzner-watch create job --from=cronjob/hetzner-watch manual-$(date +%s)
 ```
 ```shell
-kubectl --context d3strukt0r-prod-admin -n hetzner-watch logs job/<name of that job>
+kubectl --context d3strukt0r-prod -n hetzner-watch logs job/<name of that job>
 ```
 
 ### See or reset the state
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n hetzner-watch get configmap hetzner-watch-state -o jsonpath='{.data.state\.json}'
+kubectl --context d3strukt0r-prod -n hetzner-watch get configmap hetzner-watch-state -o jsonpath='{.data.state\.json}'
 ```
 
 Deleting the ConfigMap makes the next run a first run again ("Hetzner watch started" with all

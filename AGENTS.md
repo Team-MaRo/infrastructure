@@ -212,8 +212,12 @@ where they are one by nature: firewall sources, Cloudflare's ranges, cluster-int
 strict; `tofu/cloudflare/scripts/origin-certs.sh` checks it
 ([`tofu/cloudflare/README.md`, "Design"](tofu/cloudflare/README.md#design)).
 
-**Every `kubectl` command names its context** (`--context d3strukt0r-prod-admin`, or
-`d3strukt0r-prod` through Zitadel) - the admin's current context may be another cluster.
+**Every `kubectl` command names its context** (`--context d3strukt0r-prod`, the login through
+Zitadel) - the admin's current context may be another cluster. A command with
+`d3strukt0r-prod-admin` is for the break-glass kubeconfig, which is only in 1Password and only for
+when that login does not work ("Using the break-glass kubeconfig" in
+[`ansible/README.md`](ansible/README.md#using-the-break-glass-kubeconfig)); an agent asks before
+fetching it. When `kubectl` waits for a browser login, the admin has to sign in.
 
 ### Kubernetes
 

@@ -122,7 +122,7 @@ private repository has its files there.
    ExternalSecrets:
 
    ```sh
-   kubectl --context d3strukt0r-prod-admin -n <app> get externalsecret -o json | jq -r '.items[].spec.data[].remoteRef.key' | sort -u
+   kubectl --context d3strukt0r-prod -n <app> get externalsecret -o json | jq -r '.items[].spec.data[].remoteRef.key' | sort -u
    ```
 
    Copy each path value for value, with a token for each OpenBao

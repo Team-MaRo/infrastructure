@@ -107,14 +107,14 @@ There is **no alert on mailomat's sending limit**
   usually means the free plan's limit - wait until older mails leave the 30-day window, or send
   less; `failure_perm` for one recipient is that address (gone, full, blocking us) - tell the
   sender's app owner.
-- **`MailomatWatchStale`**: `kubectl --context d3strukt0r-prod-admin -n mailomat-watch logs
+- **`MailomatWatchStale`**: `kubectl --context d3strukt0r-prod -n mailomat-watch logs
   deploy/mailomat-watch | grep '"error"'`. A `401` is a revoked or wrong token - create a new one
   and rebuild the secret ("Creating a token" below).
 
 ### See what it logs now
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n mailomat-watch logs deploy/mailomat-watch --tail=20
+kubectl --context d3strukt0r-prod -n mailomat-watch logs deploy/mailomat-watch --tail=20
 ```
 
 ### Searching sent mail

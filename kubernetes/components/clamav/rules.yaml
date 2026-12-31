@@ -22,7 +22,7 @@ spec:
             summary: "clamd does not answer."
             description: >-
               Nothing can be scanned, so uploads are refused. Check the pod (kubectl --context
-              d3strukt0r-prod-admin -n clamav get pods) and the logs of its containers clamd and
+              d3strukt0r-prod -n clamav get pods) and the logs of its containers clamd and
               freshclam (README, "When ClamavDown fires").
         # Our daily signatures against the newest ClamAV has published (the container published
         # reads its DNS record), so a holiday without releases fires nothing. Newly published ones

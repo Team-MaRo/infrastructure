@@ -167,4 +167,4 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://www.arepazo.ch/
 curl -sS -o /dev/null -w '%{http_code}\n' --resolve www.arepazo.ch:443:<node IPv4> https://www.arepazo.ch/
 ```
 
-Which copies exist: `kubectl --context d3strukt0r-prod-admin get middlewares.traefik.io -A | grep cloudflare-only`.
+Which copies exist: `kubectl --context d3strukt0r-prod get middlewares.traefik.io -A | grep cloudflare-only`.

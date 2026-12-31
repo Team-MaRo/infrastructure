@@ -110,8 +110,8 @@ a hash annotation; Reloader would need to read Secrets in `kube-system`).
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n reloader logs deploy/reloader
-kubectl --context d3strukt0r-prod-admin -n <namespace> get deploy <name> -o jsonpath='{.spec.template.metadata.annotations.reloader\.stakater\.com/last-reloaded-from}'
+kubectl --context d3strukt0r-prod -n reloader logs deploy/reloader
+kubectl --context d3strukt0r-prod -n <namespace> get deploy <name> -o jsonpath='{.spec.template.metadata.annotations.reloader\.stakater\.com/last-reloaded-from}'
 ```
 
 The log names every restart and why.

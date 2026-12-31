@@ -538,12 +538,10 @@ applies `clusters/<cluster_name>/root.yaml` - see "Bootstrap" in
 
 ### kubectl
 
-Both contexts, `d3strukt0r-prod` through Zitadel every day and `d3strukt0r-prod-admin` as
-break-glass, are "`kubeconfig.yml`" in [`ansible/README.md`](../ansible/README.md#kubeconfigyml);
-the role that makes a Zitadel user cluster admin is
-[`components/cluster-rbac/README.md`](components/cluster-rbac/README.md). The commands in this
-README use `d3strukt0r-prod-admin`; the Zitadel context works for all of them as well, except where
-Zitadel itself is broken.
+The context `d3strukt0r-prod` logs in through Zitadel; it and the break-glass kubeconfig for when
+Zitadel itself is broken are "`kubeconfig.yml`" in
+[`ansible/README.md`](../ansible/README.md#kubeconfigyml). The role that makes a Zitadel user
+cluster admin is [`components/cluster-rbac/README.md`](components/cluster-rbac/README.md).
 
 ### Accessing the UI
 

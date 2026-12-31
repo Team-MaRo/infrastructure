@@ -4,7 +4,7 @@
 set -euo pipefail
 
 filter=${1:-}
-ctx=d3strukt0r-prod-admin
+ctx=d3strukt0r-prod
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

@@ -234,7 +234,9 @@ The first start creates the organisation `D3strukt0r` with the admin `auth-admin
 (the password from [`Zitadel | Prod | Admin`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=hwednr7k3ycfvmdgtbcylq5nwi&h=my.1password.com), kept as the login) at
 `https://auth.d3strukt0r.dev/ui/console`, and the machine user `iam-admin`, whose key the setup
 job stores as Secret `iam-admin` in `zitadel` - copy it into 1Password too, as the document
-[`Zitadel | Prod | iam-admin key`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=jitp4bfd4oirrwza3vpl3fr6oi&h=my.1password.com), without printing it:
+[`Zitadel | Prod | iam-admin key`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=jitp4bfd4oirrwza3vpl3fr6oi&h=my.1password.com), without printing it. `kubectl` cannot log
+in through Zitadel yet, so it takes the break-glass kubeconfig ("Using the break-glass kubeconfig"
+in [`ansible/README.md`](../../../ansible/README.md#using-the-break-glass-kubeconfig)):
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n zitadel get secret iam-admin -o jsonpath='{.data.iam-admin\.json}' | base64 -d > /tmp/iam-admin.json \
@@ -261,7 +263,9 @@ Still by hand:
 
 ### Restarting after a database switchover
 
-If logins still fail after a switchover, restart Zitadel and its login page:
+If logins still fail after a switchover, restart Zitadel and its login page. `kubectl` logs in
+through Zitadel too, so take the break-glass kubeconfig ("Using the break-glass kubeconfig" in
+[`ansible/README.md`](../../../ansible/README.md#using-the-break-glass-kubeconfig)):
 
 ```shell
 kubectl --context d3strukt0r-prod-admin -n zitadel rollout restart deploy/zitadel deploy/zitadel-login
@@ -288,7 +292,7 @@ because Zitadel sends `Errors.User.GrantRequired` without a text for it (its log
 Zitadel's log names it:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n zitadel logs deploy/zitadel --since=15m | grep GrantRequired
+kubectl --context d3strukt0r-prod -n zitadel logs deploy/zitadel --since=15m | grep GrantRequired
 ```
 
 Seen first with an Arepazo customer trying Argo CD (2026-10-21) - refused as intended.
@@ -300,7 +304,7 @@ after entering a password is usually just a wrong password: Zitadel's log says
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n zitadel get pods,jobs,certificates,externalsecrets
+kubectl --context d3strukt0r-prod -n zitadel get pods,jobs,certificates,externalsecrets
 ```
 
 ### Revoking the registration token

@@ -21,8 +21,9 @@ same bootstrap-once trade the k3s role makes with `creates:`. How Argo CD runs a
   manifests once Argo CD owns them: a working copy that differs from `master` would be
   fighting Argo CD's self-heal. And on a rebuilt cluster the guard is absent, so it
   bootstraps again.
-- **It runs `kubectl` from the admin's machine**, not on the nodes, with the admin
-  kubeconfig (`admin_kubeconfig`, same group_vars), applying straight from the working copy.
+- **It runs `kubectl` from the admin's machine**, not on the nodes, with the
+  break-glass kubeconfig, fetched from 1Password into a temporary file for the run
+  (`tasks/with-break-glass-kubeconfig.yml`), applying straight from the working copy.
   So it runs after `kubeconfig.yml`, and only from an address in `admin_ips` - port 6443 is
   closed to everything else; nothing is copied to the nodes. The play targets `prod-01` only
   to pick up the group's variables; it makes no SSH connection.

@@ -42,7 +42,7 @@ ansible/
 ├── requirements.yml          # collection floors; install once (hetzner.hcloud 7 over the bundle)
 ├── site.yml                  # the whole estate: imports the playbooks below
 ├── prod.yml                  # the prod cluster, three plays  ->  roles
-├── kubeconfig.yml            # writes the Zitadel and the admin kubeconfig; not part of site.yml
+├── kubeconfig.yml            # everyday kubeconfig here, break-glass one into 1Password; not part of site.yml
 ├── argocd.yml                # bootstraps Argo CD from this machine; not part of site.yml
 ├── secrets.yml               # writes bootstrap Secrets from 1Password; not part of site.yml
 ├── inventories/
@@ -51,6 +51,8 @@ ansible/
 │   └── group_vars/
 │       ├── prod.yml
 │       └── home.yml
+├── tasks/
+│   └── with-break-glass-kubeconfig.yml   # runs a role with that kubeconfig in a temporary file
 └── roles/
     ├── argocd/
     │   └── tasks/main.yml    # bootstraps Argo CD once, then hands over to git
@@ -156,7 +158,7 @@ second copy or an environment variable. `HCLOUD_TOKEN` overrides it if that brea
   [`k3s`](roles/k3s/README.md); why it has to be three plays, and why `prod-01` is written out
   literally, is in the k3s role's README.
 - **`site.yml`** - imports the per-type playbooks (only `prod.yml` on 2026-11-30).
-- **`kubeconfig.yml`** - writes the two kubeconfigs onto this machine; below, since it has no
+- **`kubeconfig.yml`** - writes the everyday kubeconfig onto this machine and the break-glass one into 1Password; below, since it has no
   role.
 - **`argocd.yml`** - bootstraps Argo CD once, from this machine; the
   [`argocd` role](roles/argocd/README.md).
@@ -169,26 +171,26 @@ Two kubeconfigs: Zitadel every day, the admin certificate as break-glass
 ([ADR 0061](../docs/adr/0061-two-kubeconfigs-break-glass.md)).
 
 `ansible/kubeconfig.yml` is its own playbook and is **not** imported by `site.yml`. Writing
-into `~/.kube` through `delegate_to: localhost` provisions a credential onto a workstation;
+into `~/.kube` and 1Password through `delegate_to: localhost` provisions a workstation;
 it is not configuring a server, and it does not belong inside a role named after what it
-installs on the nodes. It writes two files beside `~/.kube/config` (rather than into it,
-because it writes each file whole and would otherwise clobber an existing one):
+installs on the nodes. The everyday file goes beside `~/.kube/config` (rather than into it,
+because the playbook writes the file whole and would otherwise clobber an existing one):
 
-| Context | File | Logs in as |
+| Context | Kept in | Logs in as |
 |---|---|---|
 | `d3strukt0r-prod` | `~/.kube/d3strukt0r-prod.yaml` | `zitadel:<username>`, through the browser - every day |
-| `d3strukt0r-prod-admin` | `~/.kube/d3strukt0r-prod-admin.yaml` | `system:admin`, a client certificate - break-glass |
+| `d3strukt0r-prod-admin` | 1Password only: [`Kubernetes \| Prod \| Break-glass kubeconfig`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=33hxcvjzs2rzznf5y24vzegode&h=my.1password.com) | `system:admin`, a client certificate - break-glass |
 
 ```shell
 brew install kubelogin              # once; the everyday kubeconfig runs it
-ansible-playbook kubeconfig.yml
+ansible-playbook kubeconfig.yml     # asks for 1Password
 kubectl --context d3strukt0r-prod auth whoami   # zitadel:<username>, group zitadel:infra-admin
 ```
 
-Chain them so kubectl sees all three; writes go to the first:
+Chain the files so kubectl sees both; writes go to the first:
 
 ```shell
-export KUBECONFIG="$HOME/.kube/config:$HOME/.kube/d3strukt0r-prod.yaml:$HOME/.kube/d3strukt0r-prod-admin.yaml"
+export KUBECONFIG="$HOME/.kube/config:$HOME/.kube/d3strukt0r-prod.yaml"
 ```
 
 #### The Zitadel kubeconfig
@@ -199,18 +201,21 @@ logs in with PKCE against the public app `Kubernetes` (`tofu/zitadel/apps_kubern
 redirects `http://localhost:8000` and `:18000` - a native app, so no development mode) and
 keeps the tokens in the macOS keychain. It asks for `profile` (the username claim) and
 `offline_access` (a refresh token, so the hourly ID token renews without the browser). Server
-and CA are the admin file's. How the API server accepts those tokens (`authn.yaml`) is
+and CA are the break-glass file's. How the API server accepts those tokens (`authn.yaml`) is
 "Authentication: Zitadel's ID tokens" in the [k3s role's
 README](roles/k3s/README.md#authentication-zitadels-id-tokens).
 
 What that login may do, and how revoking it works, is in
 [`kubernetes/components/cluster-rbac/README.md`](../kubernetes/components/cluster-rbac/README.md).
 
-#### The admin kubeconfig
+#### The break-glass kubeconfig
 
-**The admin kubeconfig is not an everyday credential.** It is fetched from the node:
-`/etc/rancher/k3s/k3s.yaml` embeds a client certificate whose subject is
+It comes from the node: `/etc/rancher/k3s/k3s.yaml` embeds a client certificate whose subject is
 `CN=system:admin, O=system:masters` - why it is break-glass only: [ADR 0061](../docs/adr/0061-two-kubeconfigs-break-glass.md).
+Nobody can revoke it, so **it is never kept on a workstation** (user decision 2026-12-31): the
+playbook hands it from the node to the 1Password note [`Kubernetes | Prod | Break-glass kubeconfig`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=33hxcvjzs2rzznf5y24vzegode&h=my.1password.com),
+and `argocd.yml` and `secrets.yml`, which set a cluster up before it has a Zitadel, fetch it into a
+temporary file they delete at the end (`tasks/with-break-glass-kubeconfig.yml`).
 
 Two things are rewritten on the way out of the node. The server address, from the node's
 `127.0.0.1` to the API's name `api.prod.d3strukt0r.dev` (`k3s_api_name`), which holds every
@@ -220,9 +225,29 @@ And the cluster, user and context names, which k3s all calls `default`. The name
 anchored to their keys (`name: default`, not `default`) because base64 contains no colon or
 space, so an anchored pattern cannot collide with the certificate blobs.
 
-**Re-run it periodically** for the admin kubeconfig. It expires: k3s issues 365-day
-certificates and renews them on startup within 120 days of expiry, on the node. This copy
-does not follow, so `kubeconfig.yml` has to be re-run before it stops working.
+**Re-run the playbook before the certificate expires** (23.09.2027). k3s issues 365-day
+certificates and renews them on startup within 120 days of expiry, on the node. The note does not
+follow; the playbook updates it when it differs.
+
+#### Using the break-glass kubeconfig
+
+Only when the login through Zitadel does not work: Zitadel, its database, the ingress or DNS is
+down, or the cluster is new. Fetch it into a private temporary file, for this shell only:
+
+```shell
+export KUBECONFIG="$(mktemp)"
+op read --account my.1password.com 'op://Private/33hxcvjzs2rzznf5y24vzegode/notesPlain' > "$KUBECONFIG"
+kubectl --context d3strukt0r-prod-admin get nodes
+```
+
+Other commands in these READMEs then need `--context d3strukt0r-prod-admin` in place of
+`d3strukt0r-prod`. Afterwards delete the file and close the shell:
+
+```shell
+rm "$KUBECONFIG"
+```
+
+Without 1Password, the same access is on every server: `sudo k3s kubectl get nodes` over SSH.
 
 ### Not here yet
 

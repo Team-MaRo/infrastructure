@@ -121,8 +121,8 @@ spec:
 ```
 
 ```shell
-kubectl --context d3strukt0r-prod-admin get certificate -A
-kubectl --context d3strukt0r-prod-admin describe challenge -A   # while one hangs
+kubectl --context d3strukt0r-prod get certificate -A
+kubectl --context d3strukt0r-prod describe challenge -A   # while one hangs
 ```
 
 **Moving an explicit Certificate to the annotation takes two pushes.** ingress-shim does not
@@ -132,7 +132,7 @@ which the shim would not look again for hours. So: first remove the Certificate 
 Secret stays - cert-manager runs without `--enable-certificate-owner-ref`, and TLS keeps
 working), then add the annotation; the shim finds the valid Secret and issues nothing new.
 Check before that the certificate is not due for renewal in between
-(`kubectl --context d3strukt0r-prod-admin get certificate -A -o custom-columns=NAME:.metadata.name,RENEW:.status.renewalTime`).
+(`kubectl --context d3strukt0r-prod get certificate -A -o custom-columns=NAME:.metadata.name,RENEW:.status.renewalTime`).
 
 ### Creating or replacing the Cloudflare tokens
 

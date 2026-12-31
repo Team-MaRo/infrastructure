@@ -75,9 +75,9 @@ a minor arrives at night by itself, so the CSI driver's support for it has to be
 ### Watching it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n system-upgrade get plan -o wide          # the version each Plan aims for
-kubectl --context d3strukt0r-prod-admin -n system-upgrade get jobs                 # one per node and upgrade
-kubectl --context d3strukt0r-prod-admin get nodes                                  # versions, SchedulingDisabled
+kubectl --context d3strukt0r-prod -n system-upgrade get plan -o wide          # the version each Plan aims for
+kubectl --context d3strukt0r-prod -n system-upgrade get jobs                 # one per node and upgrade
+kubectl --context d3strukt0r-prod get nodes                                  # versions, SchedulingDisabled
 ```
 
 A node left `SchedulingDisabled` after a failed Job: read the Job's log, fix the cause, then
@@ -90,7 +90,7 @@ and which the Plans see:
 
 ```shell
 curl -s https://update.k3s.io/v1-release/channels | jq -r '.data[] | select(.id=="stable") | .latest'
-kubectl --context d3strukt0r-prod-admin -n system-upgrade get plans -o custom-columns=NAME:.metadata.name,CHANNEL:.spec.channel,LATEST:.status.latestVersion
+kubectl --context d3strukt0r-prod -n system-upgrade get plans -o custom-columns=NAME:.metadata.name,CHANNEL:.spec.channel,LATEST:.status.latestVersion
 ```
 
 When a new minor comes out, check before it reaches `stable` that the Hetzner CSI driver

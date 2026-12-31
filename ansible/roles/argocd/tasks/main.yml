@@ -1,6 +1,7 @@
 ---
-# Runs from the admin's machine against the API, with the admin kubeconfig kubeconfig.yml
-# fetches - so it needs a network position where 6443 is open (admin_ips). Nothing is
+# Runs from the admin's machine against the API, with the break-glass kubeconfig
+# (admin_kubeconfig, from tasks/with-break-glass-kubeconfig.yml) - so it needs a network
+# position where 6443 is open (admin_ips). Nothing is
 # copied to or run on the nodes.
 
 - name: Check whether Argo CD is already installed

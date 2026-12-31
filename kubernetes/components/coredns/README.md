@@ -63,9 +63,9 @@ no finalizer for the same reason.
 Check that both pods run, on two nodes, and that the budget allows one disruption:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n kube-system get deploy coredns
-kubectl --context d3strukt0r-prod-admin -n kube-system get pods -l k8s-app=kube-dns -o wide
-kubectl --context d3strukt0r-prod-admin -n kube-system get pdb coredns
+kubectl --context d3strukt0r-prod -n kube-system get deploy coredns
+kubectl --context d3strukt0r-prod -n kube-system get pods -l k8s-app=kube-dns -o wide
+kubectl --context d3strukt0r-prod -n kube-system get pdb coredns
 ```
 
 With fewer than two schedulable nodes, the second pod stays Pending (the spread allows only one
@@ -78,5 +78,5 @@ Argo CD's annotations, and the Application stays OutOfSync ("requires pruning", 
 `Prune=false` refuses) until the annotations are gone:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n kube-system annotate deploy coredns argocd.argoproj.io/tracking-id- argocd.argoproj.io/sync-options-
+kubectl --context d3strukt0r-prod -n kube-system annotate deploy coredns argocd.argoproj.io/tracking-id- argocd.argoproj.io/sync-options-
 ```

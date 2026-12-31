@@ -711,7 +711,7 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
   files WooCommerce still creates there. WooCommerce → Status → Protokolle therefore stays empty;
   its threshold setting ("Schwellenwert für Schweregrad") still decides which levels are logged.
   To read them:
-  `kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c php-fpm | grep 'woocommerce '`,
+  `kubectl --context d3strukt0r-prod -n <site> logs deploy/web -c php-fpm | grep 'woocommerce '`,
   or in Grafana `{namespace="<site>", container="php-fpm"} |= "woocommerce "`.
 - **PDF invoices in Swiss German** (`files/pdf-invoices-de-ch.php`): PDF Invoices & Packing
   Slips has no de_CH translation (8 of its ~1,450 strings on translate.wordpress.org, 2026-11-24),
@@ -747,7 +747,7 @@ On a site whose plugins include `woocommerce`, the chart adds what only a shop n
   integration is removed, so it no longer downloads its own database into the bucket nor asks for
   a licence key. DB-IP asks for "IP Geolocation by DB-IP" wherever the data is shown publicly;
   WooCommerce only uses it internally. To fill the bucket now:
-  `kubectl --context d3strukt0r-prod-admin -n <site> create job --from=cronjob/geoip geoip-manual`.
+  `kubectl --context d3strukt0r-prod -n <site> create job --from=cronjob/geoip geoip-manual`.
 
 ### Sizing the pool
 
@@ -762,7 +762,7 @@ a site that raises `opcache.memory_consumption` in `phpIni` counts its own value
 chart's. To measure:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- sh -c 'grep RssAnon /proc/[0-9]*/status'
+kubectl --context d3strukt0r-prod -n <site> exec deploy/web -c php-fpm -- sh -c 'grep RssAnon /proc/[0-9]*/status'
 ```
 
 ## Runtime
@@ -964,7 +964,7 @@ until each site switches by one value.
    helm template <site> kubernetes/charts/wordpress -n <site> -f kubernetes/components/<site>/values.yaml > /tmp/<site>.yaml
    ```
    and a server-side dry run against the cluster, per namespace (the MariaDB objects are in
-   `mariadb`): `kubectl --context d3strukt0r-prod-admin diff --server-side -n <site> -f <file>`.
+   `mariadb`): `kubectl --context d3strukt0r-prod diff --server-side -n <site> -f <file>`.
    The site in the other repository is rendered with its values there.
 3. Commit and push: every site rolls out together. Check each one (`Checking it`).
 
@@ -1013,13 +1013,13 @@ running pods stay. A renamed or removed value changes in the same commit as ever
   README, "Dumping and importing one
   database"](../../components/mariadb/README.md#dumping-and-importing-one-database), where restoring
   one is too;
-  `kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}'`
+  `kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}'`
   names the primary) - then watch every site's php-fpm log for fatal errors - a plugin that breaks
   gets pinned or the tags go back:
 
   ```shell
-  for db in $(kubectl --context d3strukt0r-prod-admin -n mariadb get databases.k8s.mariadb.com -o jsonpath='{.items[*].spec.name}'); do
-    kubectl --context d3strukt0r-prod-admin -n mariadb exec mariadb-0 -c mariadb -- sh -c "mariadb-dump -uroot -p\"\$MARIADB_ROOT_PASSWORD\" --single-transaction --routines --triggers --events --hex-blob $db" | gzip > "$db.sql.gz"
+  for db in $(kubectl --context d3strukt0r-prod -n mariadb get databases.k8s.mariadb.com -o jsonpath='{.items[*].spec.name}'); do
+    kubectl --context d3strukt0r-prod -n mariadb exec mariadb-0 -c mariadb -- sh -c "mariadb-dump -uroot -p\"\$MARIADB_ROOT_PASSWORD\" --single-transaction --routines --triggers --events --hex-blob $db" | gzip > "$db.sql.gz"
   done
   ```
 
@@ -1027,14 +1027,14 @@ running pods stay. A renamed or removed value changes in the same commit as ever
   them; WooCommerce states 8.4).
 - **Flushing the object cache** (stale data after a change made outside WordPress, e.g. in
   phpMyAdmin) - FLUSHDB, on the site's own database only:
-  `kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; var_dump(wp_cache_flush());'`
+  `kubectl --context d3strukt0r-prod -n <site> exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; var_dump(wp_cache_flush());'`
 - **Switching the object cache on**: its password (`components/valkey-cache`, "Adding an app"),
   a free number in its database table, `objectCache.database` in the site's values. The site's
   user reaches valkey-cache within one to two minutes, without a restart (`acl-sync`,
   `components/valkey-cache`); until then the site shows the plugin's error page, so switch it on
   when an error page for two minutes does no harm.
 - **The pod hangs in an init container**: its log says which download failed
-  (`kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c plugins`).
+  (`kubectl --context d3strukt0r-prod -n <site> logs deploy/web -c plugins`).
 
 ### Switching a site to the login through Zitadel
 
@@ -1044,7 +1044,7 @@ running pods stay. A renamed or removed value changes in the same commit as ever
 2. **The existing WordPress users**, with their roles and addresses:
 
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; foreach (get_users() as $u) printf("%s <%s> %s, %d posts\n", $u->user_login, $u->user_email, implode(",", $u->roles), count_user_posts($u->ID));'
+   kubectl --context d3strukt0r-prod -n <site> exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; foreach (get_users() as $u) printf("%s <%s> %s, %d posts\n", $u->user_login, $u->user_email, implode(",", $u->roles), count_user_posts($u->ID));'
    ```
 3. **A decision for each**:
    - **The break-glass administrator** stays local, logging in with the form. Its address must
@@ -1074,7 +1074,7 @@ User ID).
 
 ```shell
 SITE=<site> LOGIN=<wordpress login> ZITADEL_ID=<zitadel user id>
-kubectl --context d3strukt0r-prod-admin -n "$SITE" exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", $argv[1]); if (!$u) exit(1); var_dump(update_user_option($u->ID, "openid-connect-generic-subject-identity", $argv[2], true));' "$LOGIN" "$ZITADEL_ID"
+kubectl --context d3strukt0r-prod -n "$SITE" exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", $argv[1]); if (!$u) exit(1); var_dump(update_user_option($u->ID, "openid-connect-generic-subject-identity", $argv[2], true));' "$LOGIN" "$ZITADEL_ID"
 ```
 
 A number (the new row, first link) or `bool(true)` (changed) means linked; `bool(false)` means
@@ -1083,7 +1083,7 @@ plugin does the same for new accounts) - it can no longer be used anyway, and so
 in a password manager either:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n "$SITE" exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", $argv[1]); wp_set_password(wp_generate_password(32, true, true), $u->ID); echo "ok\n";' "$LOGIN"
+kubectl --context d3strukt0r-prod -n "$SITE" exec deploy/web -c php-fpm -- php -r 'require "/var/www/html/wp-load.php"; $u = get_user_by("login", $argv[1]); wp_set_password(wp_generate_password(32, true, true), $u->ID); echo "ok\n";' "$LOGIN"
 ```
 
 Someone without an account from before needs nothing: their first login creates one.
@@ -1108,9 +1108,9 @@ meet a surprise.
 Seeing it work: the answer carries `X-Cache: HIT` or `MISS` and `Age` -
 `curl -s -D - -o /dev/null https://<host>/ | grep -i -E 'x-cache|age'` twice. Emptying it by hand,
 the whole site:
-`kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c varnish -- varnishadm "ban req.url ~ ."`;
+`kubectl --context d3strukt0r-prod -n <site> exec deploy/web -c varnish -- varnishadm "ban req.url ~ ."`;
 its figures:
-`kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c varnish -- varnishstat -1 -f MAIN.cache_hit -f MAIN.cache_miss -f MAIN.n_object`.
+`kubectl --context d3strukt0r-prod -n <site> exec deploy/web -c varnish -- varnishstat -1 -f MAIN.cache_hit -f MAIN.cache_miss -f MAIN.n_object`.
 
 ### Handling a vulnerability alert
 
@@ -1120,17 +1120,17 @@ check. A false positive or an accepted risk gets an Alertmanager silence on its 
 once instead of waiting for the next day, and to read the result:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c php-fpm -- php -r '$_SERVER["HTTP_HOST"] = "localhost"; require "/var/www/html/wp-load.php"; vulnerability_check_run();'
-kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress
+kubectl --context d3strukt0r-prod -n <site> exec deploy/web -c php-fpm -- php -r '$_SERVER["HTTP_HOST"] = "localhost"; require "/var/www/html/wp-load.php"; vulnerability_check_run();'
+kubectl --context d3strukt0r-prod -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress
 ```
 
 ### Seeing and stopping the nightly restarts
 
 - **How to see it**: what triggered a run and the rollout are in the Job's log, kept a day, and in
   Loki: `{namespace="<site>", container="plugin-updates"}`; what is still to install:
-  `kubectl --context d3strukt0r-prod-admin -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress | grep update_available`.
+  `kubectl --context d3strukt0r-prod -n <site> exec deploy/web -c nginx -- curl -s localhost:9253/wordpress | grep update_available`.
   To run it now instead of at night:
-  `kubectl --context d3strukt0r-prod-admin -n <site> create job --from=cronjob/plugin-updates plugin-updates-manual`.
+  `kubectl --context d3strukt0r-prod -n <site> create job --from=cronjob/plugin-updates plugin-updates-manual`.
 - **How to stop it**: pin the version in the site's values (`<slug> 6.0.0`, "Plugins"), or a range
   that leaves out what should wait (`~6.0.0` for patches only); the check then reports nothing for
   it. There is no switch per site; suspending the CronJob with `kubectl patch` would be undone by
@@ -1178,7 +1178,7 @@ load: the uploads proxy reaches the bucket no more. The proxy answers every buck
 so the reason is only in its log:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c uploads-proxy --since=1h | grep -v 'Network is unreachable\|temporarily disabled'
+kubectl --context d3strukt0r-prod -n <site> logs deploy/web -c uploads-proxy --since=1h | grep -v 'Network is unreachable\|temporarily disabled'
 ```
 
 - `SignatureDoesNotMatch`, or the proxy failing at start: a new image broke signing or its
@@ -1197,7 +1197,7 @@ kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c uploads-pro
 
 ```shell
 helm template <site> kubernetes/charts/wordpress -n <site> -f kubernetes/components/<site>/values.yaml
-kubectl --context d3strukt0r-prod-admin -n <site> get pods,cronjobs,jobs,externalsecrets,certificates,ingress
-kubectl --context d3strukt0r-prod-admin -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com <site>
-kubectl --context d3strukt0r-prod-admin -n <site> logs deploy/web -c plugins
+kubectl --context d3strukt0r-prod -n <site> get pods,cronjobs,jobs,externalsecrets,certificates,ingress
+kubectl --context d3strukt0r-prod -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com <site>
+kubectl --context d3strukt0r-prod -n <site> logs deploy/web -c plugins
 ```

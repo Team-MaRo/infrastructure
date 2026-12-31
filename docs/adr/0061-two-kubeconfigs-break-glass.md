@@ -47,8 +47,10 @@ working when Zitadel is down.
   tokens"](../../ansible/roles/k3s/README.md#authentication-zitadels-id-tokens)); rights come from
   Zitadel's role `infra-admin`
   ([`kubernetes/components/cluster-rbac/README.md`](../../kubernetes/components/cluster-rbac/README.md)).
-- **`d3strukt0r-prod-admin`**, break-glass: the k3s admin certificate, fetched by
-  `ansible/kubeconfig.yml` and re-fetched before it expires
+- **`d3strukt0r-prod-admin`**, break-glass: the k3s admin certificate, kept only in 1Password and
+  never on a workstation, since it cannot be revoked (user decision 2026-12-31; until then it lay in
+  `~/.kube` and served as the everyday login). `ansible/kubeconfig.yml` puts it there and again
+  before it expires
   ([`ansible/README.md`, "`kubeconfig.yml`"](../../ansible/README.md#kubeconfigyml)).
 - **Every UI keeps a way in without Zitadel**, described in its README: a local admin account
   with its password in 1Password (Argo CD, Grafana, Matomo, zot, a break-glass administrator per
@@ -61,11 +63,11 @@ working when Zitadel is down.
 - Good, because no outage of Zitadel, oauth2-proxy or the ingress can lock the admin out.
 - Bad, because every system has a second, password-based way in whose secret must be kept and
   rotated in 1Password.
-- Bad, because the admin certificate expires after a year on the admin's machine (k3s renews it
+- Bad, because the admin certificate expires after a year in 1Password (k3s renews it
   only on the node), so `kubeconfig.yml` has to be re-run.
-- Bad, because commands run by an agent's shell use the admin context: the Zitadel login needs a
-  browser. AGENTS.md requires every `kubectl` command to name its context, since the admin's
-  current context may be another cluster.
+- Bad, because a command can stop and wait for a browser login once the refresh token has lapsed,
+  an agent's shell included. AGENTS.md requires every `kubectl` command to name its context, since
+  the admin's current context may be another cluster.
 
 ## Pros and Cons of the Options
 

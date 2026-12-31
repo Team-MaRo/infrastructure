@@ -82,7 +82,7 @@ The same number per app as in valkey-cache, so an app has one number for both:
 | 5 | Cap - its site keys and tokens (`components/cap`) |
 
 Which are taken right now:
-`kubectl --context d3strukt0r-prod-admin -n valkey-state get secrets -o name | grep /db-`.
+`kubectl --context d3strukt0r-prod -n valkey-state get secrets -o name | grep /db-`.
 
 ### Secrets
 
@@ -125,8 +125,8 @@ marked gone and the volume force-detached - about 6 minutes; until then `ValkeyS
 fires. Nothing to do unless it takes longer:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-state get pods,pvc -o wide
-kubectl --context d3strukt0r-prod-admin -n valkey-state describe pod valkey-state-0
+kubectl --context d3strukt0r-prod -n valkey-state get pods,pvc -o wide
+kubectl --context d3strukt0r-prod -n valkey-state describe pod valkey-state-0
 ```
 
 ### zot lost its keys
@@ -141,7 +141,7 @@ longer pull from zot until a new key for the user `cluster` is made and handed t
 a StatefulSet's `volumeClaimTemplates` cannot change), then the template to match:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-state patch pvc data-valkey-state-0 -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
+kubectl --context d3strukt0r-prod -n valkey-state patch pvc data-valkey-state-0 -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
 ```
 
 The template change needs the StatefulSet recreated with `--cascade=orphan` (the pod and volume
@@ -153,22 +153,22 @@ As an app's user, in its own database (`--askpass`: valkey-cache's ["Looking
 inside"](../valkey-cache/README.md#looking-inside)):
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-state exec -it valkey-state-0 -c valkey -- valkey-cli --user <app> --askpass -n <n> DBSIZE
+kubectl --context d3strukt0r-prod -n valkey-state exec -it valkey-state-0 -c valkey -- valkey-cli --user <app> --askpass -n <n> DBSIZE
 ```
 
 The append-only file's state and who is connected, as the exporter:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-state exec -it valkey-state-0 -c valkey -- valkey-cli --user exporter --askpass INFO persistence
-kubectl --context d3strukt0r-prod-admin -n valkey-state exec -it valkey-state-0 -c valkey -- valkey-cli --user exporter --askpass CLIENT LIST
+kubectl --context d3strukt0r-prod -n valkey-state exec -it valkey-state-0 -c valkey -- valkey-cli --user exporter --askpass INFO persistence
+kubectl --context d3strukt0r-prod -n valkey-state exec -it valkey-state-0 -c valkey -- valkey-cli --user exporter --askpass CLIENT LIST
 ```
 
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-state get pods,pvc,externalsecrets
-kubectl --context d3strukt0r-prod-admin -n valkey-state logs valkey-state-0 -c valkey
-kubectl --context d3strukt0r-prod-admin -n valkey-state logs valkey-state-0 -c acl-sync
+kubectl --context d3strukt0r-prod -n valkey-state get pods,pvc,externalsecrets
+kubectl --context d3strukt0r-prod -n valkey-state logs valkey-state-0 -c valkey
+kubectl --context d3strukt0r-prod -n valkey-state logs valkey-state-0 -c acl-sync
 ```
 
 In Prometheus: `redis_up{job="valkey-state/valkey-state"}`, `redis_memory_used_bytes` against

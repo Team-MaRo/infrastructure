@@ -74,7 +74,7 @@ fit together is in [`kubernetes/README.md`](../../README.md).
 ### Looking at it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n cnpg-system get pods,lease,certificate
+kubectl --context d3strukt0r-prod -n cnpg-system get pods,lease,certificate
 ```
 
 The instance's own status, with the `cnpg` kubectl plugin, is "Before the first sync" in

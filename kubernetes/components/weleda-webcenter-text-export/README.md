@@ -46,7 +46,7 @@ which no longer served it) redirects here (`redirect.yaml`, a temporary 302 with
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n weleda-webcenter-text-export get deploy,pod,ingress,certificate
+kubectl --context d3strukt0r-prod -n weleda-webcenter-text-export get deploy,pod,ingress,certificate
 curl -sI https://weleda-webcenter-text-export.d3strukt0r.dev/    # 200
 ```
 

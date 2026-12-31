@@ -129,10 +129,10 @@ that in its own database.
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n phpmyadmin get pods,externalsecrets,certificates
-kubectl --context d3strukt0r-prod-admin -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com
-kubectl --context d3strukt0r-prod-admin -n phpmyadmin logs deploy/phpmyadmin -c php-fpm
-kubectl --context d3strukt0r-prod-admin -n phpmyadmin logs deploy/phpmyadmin -c nginx
+kubectl --context d3strukt0r-prod -n phpmyadmin get pods,externalsecrets,certificates
+kubectl --context d3strukt0r-prod -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com
+kubectl --context d3strukt0r-prod -n phpmyadmin logs deploy/phpmyadmin -c php-fpm
+kubectl --context d3strukt0r-prod -n phpmyadmin logs deploy/phpmyadmin -c nginx
 ```
 
 In phpMyAdmin's SQL tab, `SHOW SESSION STATUS LIKE 'Ssl_cipher'` shows the cipher of the TLS

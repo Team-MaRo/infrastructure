@@ -17,10 +17,11 @@ cluster_name: prod
 cluster_dns_zone: d3strukt0r.dev
 k3s_api_name: "api.{{ cluster_name }}.{{ cluster_dns_zone }}"
 
-# Where kubeconfig.yml writes this cluster's break-glass kubeconfig, and where argocd.yml
-# reads it. Outside the repo on purpose: it is a cluster-admin credential and the repo is
-# public.
-admin_kubeconfig: ~/.kube/d3strukt0r-prod-admin.yaml
+# The 1Password note that holds this cluster's break-glass kubeconfig, a cluster-admin
+# credential: kubeconfig.yml writes it, argocd.yml and secrets.yml read it.
+# 1Password "Kubernetes | Prod | Break-glass kubeconfig"
+#   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=33hxcvjzs2rzznf5y24vzegode&h=my.1password.com
+break_glass_kubeconfig_item: Kubernetes | Prod | Break-glass kubeconfig
 
 # The node --cluster-init runs on; the others point at its private address and take its
 # join token. Inventory data because it names a host. Must match the host patterns in
@@ -35,7 +36,7 @@ k3s_init_node: prod-01
 k3s_oidc_issuer: https://auth.d3strukt0r.dev
 k3s_oidc_client_id: "393078135827988833"
 
-# Where secrets.yml reads bootstrap secrets from. Two 1Password accounts are signed in on
+# Where the playbooks read and write 1Password items. Two 1Password accounts are signed in on
 # the admin's machine, so the account is pinned rather than left to op's default.
 onepassword_account: my.1password.com
 onepassword_vault: Private

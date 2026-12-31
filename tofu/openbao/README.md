@@ -70,7 +70,7 @@ item [`OpenBao | Prod | Recovery keys & root token`](https://start.1password.com
 answer yet - `openbao_address = "http://127.0.0.1:8200"` with a port-forward:
 
 ```sh
-kubectl --context d3strukt0r-prod-admin -n openbao port-forward svc/openbao 8200:8200
+kubectl --context d3strukt0r-prod -n openbao port-forward svc/openbao 8200:8200
 ```
 
 The order there: the OIDC login reads its client secret from `secret/`, the mount this module

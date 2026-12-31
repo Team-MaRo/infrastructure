@@ -66,7 +66,7 @@ writes. The agent's memory follows the size of its binary log index, which a Cro
     label. Without an answer from Prometheus it goes by the mark alone and says so in its log: a
     needless switch is a clean one, a reboot blocked all night is not.
   - **A node drained by hand** gets the same treatment first: switch the primary away
-    (`kubectl --context d3strukt0r-prod-admin -n mariadb patch mariadb mariadb --type=merge -p '{"spec":{"replication":{"primary":{"podIndex":<other>}}}}'`),
+    (`kubectl --context d3strukt0r-prod -n mariadb patch mariadb mariadb --type=merge -p '{"spec":{"replication":{"primary":{"podIndex":<other>}}}}'`),
     wait until `kubectl get mariadb` shows the new primary, then drain.
 
 ### Pod Security
@@ -299,15 +299,15 @@ Its passwords and S3 key go into OpenBao (port-forward and `BAO_TOKEN` as in
    **If an empty or wrong root password reached the cluster first**, the operator keeps its
    own copy in Secret `internal-mariadb` and loops on "Access denied" trying to rotate it
    from there. Copy the real value over:
-   `kubectl --context d3strukt0r-prod-admin -n mariadb patch secret internal-mariadb --type=json -p "[{\"op\":\"replace\",\"path\":\"/data/root-password\",\"value\":\"$(kubectl --context d3strukt0r-prod-admin -n mariadb get secret mariadb -o jsonpath='{.data.root-password}')\"}]"`
+   `kubectl --context d3strukt0r-prod -n mariadb patch secret internal-mariadb --type=json -p "[{\"op\":\"replace\",\"path\":\"/data/root-password\",\"value\":\"$(kubectl --context d3strukt0r-prod -n mariadb get secret mariadb -o jsonpath='{.data.root-password}')\"}]"`
 3. The S3 key (`secret/mariadb-backups-s3`) - see
    [`tofu/objectstorage/README.md`](../../../tofu/objectstorage/README.md).
 
 Changing a password in OpenBao later does not change it in MariaDB.
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb,pods,physicalbackup,pitr
-kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.replication}' | jq
+kubectl --context d3strukt0r-prod -n mariadb get mariadb,pods,physicalbackup,pitr
+kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.replication}' | jq
 ```
 
 ### Adding an app
@@ -327,7 +327,7 @@ kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpa
      (immutable) - Argo CD then fails the sync and, after five tries, stops retrying that commit.
      To change them later: `ALTER DATABASE` by hand (existing tables keep theirs), change the
      object in git, and delete the live object
-     (`kubectl --context d3strukt0r-prod-admin -n mariadb delete database.k8s.mariadb.com <app>`)
+     (`kubectl --context d3strukt0r-prod -n mariadb delete database.k8s.mariadb.com <app>`)
      so Argo CD recreates it - with `cleanupPolicy: Skip` the database itself stays. If Argo CD
      has already given up on the commit, the recreation waits for the next push or a manual
      sync of the app.
@@ -335,7 +335,7 @@ kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpa
      component would drop the database with it.
 
    Check them with
-   `kubectl --context d3strukt0r-prod-admin -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com`
+   `kubectl --context d3strukt0r-prod -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com`
    (`READY` true; `status.conditions` says why not).
 3. In the app's own component: an ExternalSecret reading the same `secret/mariadb-apps/<app>`,
    host `mariadb-primary.mariadb.svc` (it follows a failover), port 3306, and TLS verified
@@ -366,11 +366,11 @@ A dump holds only the database's content - no `CREATE DATABASE`, no `USE` -, so 
 whichever database the import names: the original or a copy.
 
 **A fresh dump by hand**, from the replica (the primary is named by `kubectl --context
-d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}'`):
+d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}'`):
 
 ```sh
-replica=$([ "$(kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')" = mariadb-0 ] && echo mariadb-1 || echo mariadb-0)
-kubectl --context d3strukt0r-prod-admin -n mariadb exec "$replica" -c mariadb -- sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --routines --triggers --events --hex-blob <database>' | gzip > <database>.sql.gz
+replica=$([ "$(kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')" = mariadb-0 ] && echo mariadb-1 || echo mariadb-0)
+kubectl --context d3strukt0r-prod -n mariadb exec "$replica" -c mariadb -- sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --routines --triggers --events --hex-blob <database>' | gzip > <database>.sql.gz
 ```
 
 **Importing a `.sql.gz`** - always into the primary (the replica is read-only and gets it through
@@ -378,8 +378,8 @@ replication). The database must exist (its app's `Database` object); the import 
 table the dump holds, so take a fresh dump first if the database has anything to keep:
 
 ```sh
-primary=$(kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')
-gunzip -c <file>.sql.gz | kubectl --context d3strukt0r-prod-admin -n mariadb exec -i "$primary" -c mariadb -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" <database>'
+primary=$(kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')
+gunzip -c <file>.sql.gz | kubectl --context d3strukt0r-prod -n mariadb exec -i "$primary" -c mariadb -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" <database>'
 ```
 
 phpMyAdmin imports a `.sql.gz` too, up to its upload limit (`components/phpmyadmin`).
@@ -388,10 +388,10 @@ phpMyAdmin imports a `.sql.gz` too, up to its upload limit (`components/phpmyadm
 the same in namespace `postgres`, its commands in its README):
 
 ```sh
-kubectl --context d3strukt0r-prod-admin -n mariadb create job --from=cronjob/database-dumps database-dumps-manual
+kubectl --context d3strukt0r-prod -n mariadb create job --from=cronjob/database-dumps database-dumps-manual
 ```
 
-Delete the Job once it is done (`kubectl --context d3strukt0r-prod-admin -n mariadb delete job
+Delete the Job once it is done (`kubectl --context d3strukt0r-prod -n mariadb delete job
 database-dumps-manual`); a dump that fails shows why in its containers' logs (`dump`, `upload`).
 
 ### Queries pile up
@@ -408,8 +408,8 @@ jammed it was not recorded - since then the slow log is on (`myCnf`: over 2 s, t
 1. While it lasts, see what runs and what waits on the primary:
 
    ```shell
-   P=$(kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')
-   kubectl --context d3strukt0r-prod-admin -n mariadb exec "$P" -c mariadb -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SHOW FULL PROCESSLIST"'
+   P=$(kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.currentPrimary}')
+   kubectl --context d3strukt0r-prod -n mariadb exec "$P" -c mariadb -- sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SHOW FULL PROCESSLIST"'
    ```
 
 2. Afterwards, the slow queries in Grafana's Explore (Loki):
@@ -428,7 +428,7 @@ A primary that restarts once, about a minute, right after the **replica's** node
 a hard failure is a known MariaDB bug ("Known MariaDB bug" under "Risks" above); it heals
 itself, nothing to do.
 
-1. Look: `kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb` (status
+1. Look: `kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb` (status
    column) and `get pods -o wide` - which pod was primary, on which node, is that node
    `NotReady`?
 2. If the node comes back soon (a reboot), wait: the failover completes, or the old primary
@@ -436,26 +436,26 @@ itself, nothing to do.
 3. If the node is gone for good, tell Kubernetes so - its pods are then deleted and their
    volumes released:
    ```shell
-   kubectl --context d3strukt0r-prod-admin taint nodes <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
+   kubectl --context d3strukt0r-prod taint nodes <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
    ```
 4. If the operator still does not promote the replica, name it primary yourself (`0` or `1`,
    the replica's pod number):
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n mariadb patch mariadb mariadb --type=merge -p '{"spec":{"replication":{"primary":{"podIndex":1}}}}'
+   kubectl --context d3strukt0r-prod -n mariadb patch mariadb mariadb --type=merge -p '{"spec":{"replication":{"primary":{"podIndex":1}}}}'
    ```
    Argo CD does not undo this - the MariaDB in git sets no `podIndex`.
 5. Remove the taint once the node is back or replaced:
-   `kubectl --context d3strukt0r-prod-admin taint nodes <node> node.kubernetes.io/out-of-service-`.
+   `kubectl --context d3strukt0r-prod taint nodes <node> node.kubernetes.io/out-of-service-`.
 
 **After every switch of the primary** point-in-time recovery cannot go past the old primary's
 last upload until a backup from the new primary exists, and the minutes just before the switch
 stay unrestorable even then ("Every switch of the primary" under "Risks"). The CronJob
 `mariadb-backup-after-switchover` starts one within 15 minutes; its log says what it decided
-(`kubectl --context d3strukt0r-prod-admin -n mariadb logs job/<latest job>`). To start one by
+(`kubectl --context d3strukt0r-prod -n mariadb logs job/<latest job>`). To start one by
 hand - also when `MariaDBBackupFailed` fires:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n mariadb patch physicalbackup mariadb-daily --type=merge -p "{\"spec\":{\"schedule\":{\"onDemand\":\"$(date +%s)\"}}}"
+kubectl --context d3strukt0r-prod -n mariadb patch physicalbackup mariadb-daily --type=merge -p "{\"spec\":{\"schedule\":{\"onDemand\":\"$(date +%s)\"}}}"
 ```
 
 ### Binary log archiving stuck
@@ -468,18 +468,18 @@ Writes are not affected, only point-in-time recovery.
 
 1. Confirm which file, and that later ones exist:
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n mariadb logs <primary-pod> -c agent --tail=20
-   kubectl --context d3strukt0r-prod-admin -n mariadb exec <primary-pod> -c mariadb -- bash -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SHOW BINARY LOGS"'
+   kubectl --context d3strukt0r-prod -n mariadb logs <primary-pod> -c agent --tail=20
+   kubectl --context d3strukt0r-prod -n mariadb exec <primary-pod> -c mariadb -- bash -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SHOW BINARY LOGS"'
    ```
 2. Remove the unreadable file from the server's list - `PURGE ... TO` removes every file
    **before** the one named, so name the one after it:
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n mariadb exec <primary-pod> -c mariadb -- bash -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "PURGE BINARY LOGS TO '"'"'mariadb-bin.NNNNNN+1'"'"'"'
+   kubectl --context d3strukt0r-prod -n mariadb exec <primary-pod> -c mariadb -- bash -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "PURGE BINARY LOGS TO '"'"'mariadb-bin.NNNNNN+1'"'"'"'
    ```
 3. That leaves a gap no restore can cross, so take a fresh physical backup at once - it is
    the new starting point for everything after the gap:
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n mariadb patch physicalbackup mariadb-daily --type=merge -p "{\"spec\":{\"schedule\":{\"onDemand\":\"$(date +%s)\"}}}"
+   kubectl --context d3strukt0r-prod -n mariadb patch physicalbackup mariadb-daily --type=merge -p "{\"spec\":{\"schedule\":{\"onDemand\":\"$(date +%s)\"}}}"
    ```
 4. Within ten minutes the agent archives the remaining files; `kubectl get pitr` shows a
    `LAST RECOVERABLE TIME` again and the MariaDB turns Ready.
@@ -491,7 +491,7 @@ back, stop the job in git (`suspend: true` in `prune-binlog-index.yaml`, push), 
 with the admin key (the profile the OpenTofu state uses), here for the archive in use:
 
 ```sh
-prefix=$(kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.spec.pointInTimeRecoveryRef.name}')
+prefix=$(kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.spec.pointInTimeRecoveryRef.name}')
 bucket=s3://d3strukt0r-prod-mariadb-backups
 aws s3 cp --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com \
   "$bucket/binlog-index-before-prune/$prefix.yaml" "$bucket/$prefix/index.yaml"
@@ -501,7 +501,7 @@ The agent adds the binary logs archived since then at its next run, within ten m
 
 ### A replica recovery hangs
 
-`kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb` stays at "Recovering replicas",
+`kubectl --context d3strukt0r-prod -n mariadb get mariadb` stays at "Recovering replicas",
 the rebuilt pod at `Init:0/1`, and the Job `mariadb-<n>-pb-init` is `Failed`. The operator
 never starts a failed restore Job again, and archiving pauses until the recovery is done
 ("Replica recovery in progress, skipping binary log archival"). In the night of 2026-11-03 the
@@ -516,19 +516,19 @@ chunk magic at offset 0x0`. In this order:
    the kured pod on that node stops the drain; outside its window the new one does not start
    another. Then uncordon:
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n kube-system delete pod <kured pod on the node>
-   kubectl --context d3strukt0r-prod-admin uncordon <node>
+   kubectl --context d3strukt0r-prod -n kube-system delete pod <kured pod on the node>
+   kubectl --context d3strukt0r-prod uncordon <node>
    ```
 3. Have the operator take a fresh recovery backup; the files already in the bucket stay:
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n mariadb delete physicalbackup mariadb-pb-recovery
+   kubectl --context d3strukt0r-prod -n mariadb delete physicalbackup mariadb-pb-recovery
    ```
-   Once `kubectl --context d3strukt0r-prod-admin -n mariadb get physicalbackup mariadb-pb-recovery`
+   Once `kubectl --context d3strukt0r-prod -n mariadb get physicalbackup mariadb-pb-recovery`
    shows `Success`, check the newest file under `recovery/` in the bucket: after one `gunzip` it
    must start with `XBSTCK01` (`gunzip -c <file> | head -c 8`), not with gzip's `\037\213`.
 4. Delete the failed restore Job; the operator starts it again with the fresh backup:
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n mariadb delete job mariadb-<n>-pb-init
+   kubectl --context d3strukt0r-prod -n mariadb delete job mariadb-<n>-pb-init
    ```
    The MariaDB turns Ready within a few minutes, with both pods replicating.
 5. Then the archive needs a fresh prefix ("After a replica recovery" below), and the primary
@@ -539,7 +539,7 @@ chunk magic at offset 0x0`. In this order:
 
 The recovered server's binary logs start again at `mariadb-bin.000001`, under names its old
 files already have in the archive; once it is primary again nothing would be archived (see
-"A replica recovery restarts that server's binary log numbering" under "Risks"). So after every replica recovery (`kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.conditions}' | jq`
+"A replica recovery restarts that server's binary log numbering" under "Risks"). So after every replica recovery (`kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.conditions}' | jq`
 shows `ReplicaRecovered` with a new time), move the archive to a fresh prefix - before that
 server is primary again if possible, otherwise at once, and in any case within seven days of the
 switch, while the server still has the unarchived files:
@@ -552,12 +552,12 @@ switch, while the server still has the unarchived files:
    in the empty prefix with every binary log the primary still has - only ever on a new, empty
    prefix (on a used one archival stops with "must start from a clean state"):
    ```shell
-   kubectl --context d3strukt0r-prod-admin -n mariadb patch mariadb mariadb --subresource=status --type=merge -p '{"status":{"pointInTimeRecovery":null}}'
+   kubectl --context d3strukt0r-prod -n mariadb patch mariadb mariadb --subresource=status --type=merge -p '{"status":{"pointInTimeRecovery":null}}'
    ```
-3. Watch the uploads (`kubectl --context d3strukt0r-prod-admin -n mariadb logs <primary-pod> -c agent -f`).
+3. Watch the uploads (`kubectl --context d3strukt0r-prod -n mariadb logs <primary-pod> -c agent -f`).
    Many files can take longer than the hour one cycle may run; `BinlogsArchived` then turns False
    for a while and the next cycle carries on.
-4. `kubectl --context d3strukt0r-prod-admin -n mariadb get pitr` shows the new object's
+4. `kubectl --context d3strukt0r-prod -n mariadb get pitr` shows the new object's
    `LAST RECOVERABLE TIME` minutes old once the uploads are through: the last backup's position
    is in the new archive. If it stays empty for two cycles, the backup is older than the oldest
    binary log the server still has - take one at once (command under "Failover hangs"); its
@@ -585,7 +585,7 @@ A restore creates a **new** MariaDB from the backups; the running one is not tou
      (the `PrimarySwitched` command in step 4) and with the backups: nightly (schedule in
      `backups.yaml`), and after a switch the on-demand one, whose start is `lastScheduleOnDemand`
      and the latest run's end the `Complete` condition in
-     `kubectl --context d3strukt0r-prod-admin -n mariadb get physicalbackup mariadb-daily -o jsonpath='{.status}' | jq`.
+     `kubectl --context d3strukt0r-prod -n mariadb get physicalbackup mariadb-daily -o jsonpath='{.status}' | jq`.
      Pick a time after the backup that followed the switch, or one before the switch's
      unarchived minutes; a time in between cannot be restored completely. This goes once a
      release fixes mariadb-operator#2058.
@@ -603,7 +603,7 @@ A restore creates a **new** MariaDB from the backups; the running one is not tou
    one for a time before it took over (`pitr` up to 2026-10-18 02:30 UTC).
    Keep `replicas: 2` - the webhook refuses replication with one.
 3. Wait for it to be ready, and **check the condition `BinlogsReplayed`**:
-   `kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb-restore -o jsonpath='{.status.conditions}' | jq`.
+   `kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb-restore -o jsonpath='{.status.conditions}' | jq`.
    Ready without it means only the nightly backup was restored.
 4. **Check that it holds what it should** - `BinlogsReplayed=True` is not proof. Around a switch
    of the primary a restore can stop early or skip the other server's transactions and still
@@ -612,7 +612,7 @@ A restore creates a **new** MariaDB from the backups; the running one is not tou
    latest `created_at`/`ts` in the app's busiest table, which should lie just before
    `targetRecoveryTime` - and the time of the last switch of the primary (the `PrimarySwitched`
    condition; earlier switches only in the operator's log in Loki):
-   `kubectl --context d3strukt0r-prod-admin -n mariadb get mariadb mariadb -o jsonpath='{.status.conditions[?(@.type=="PrimarySwitched")].lastTransitionTime}'`.
+   `kubectl --context d3strukt0r-prod -n mariadb get mariadb mariadb -o jsonpath='{.status.conditions[?(@.type=="PrimarySwitched")].lastTransitionTime}'`.
    A gap between those newest rows and the target, or a target within about ten minutes before
    a switch, means the data for that time is not in the archive.
 5. Copy what is needed back (`mariadb-dump` from the restored instance), or switch the app to

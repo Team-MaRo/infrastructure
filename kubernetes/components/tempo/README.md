@@ -118,9 +118,9 @@ together is in [`kubernetes/README.md`](../../README.md).
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n tempo get pods,externalsecrets
-kubectl --context d3strukt0r-prod-admin -n tempo logs statefulset/tempo
-kubectl --context d3strukt0r-prod-admin -n tempo port-forward svc/tempo 3200:3200   # then curl localhost:3200/ready
+kubectl --context d3strukt0r-prod -n tempo get pods,externalsecrets
+kubectl --context d3strukt0r-prod -n tempo logs statefulset/tempo
+kubectl --context d3strukt0r-prod -n tempo port-forward svc/tempo 3200:3200   # then curl localhost:3200/ready
 ```
 
 **A restart at the very first start is harmless**: right after the bucket was created, Hetzner

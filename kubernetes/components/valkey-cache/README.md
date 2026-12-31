@@ -110,7 +110,7 @@ One pod (`deployment.yaml`):
 
 Valkey has 16 databases by default (`databases` in `valkey.conf` raises it; the Deployment mounts
 `db-1` to `db-15`). Which are taken right now:
-`kubectl --context d3strukt0r-prod-admin -n valkey-cache get secrets -o name | grep /db-`.
+`kubectl --context d3strukt0r-prod -n valkey-cache get secrets -o name | grep /db-`.
 
 ### Secrets
 
@@ -162,7 +162,7 @@ show an old value all the same, flush its object cache
 empties it for every app at once:
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-cache rollout restart deploy/valkey-cache
+kubectl --context d3strukt0r-prod -n valkey-cache rollout restart deploy/valkey-cache
 ```
 
 `ValkeyCacheDown` only sees Valkey itself down - the exporter sits in the same pod. A site that
@@ -176,21 +176,21 @@ As an app's user, in its own database (`--askpass` asks for the password instead
 on the command line):
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-cache exec -it deploy/valkey-cache -c valkey -- valkey-cli --user <app> --askpass -n <n> DBSIZE
+kubectl --context d3strukt0r-prod -n valkey-cache exec -it deploy/valkey-cache -c valkey -- valkey-cli --user <app> --askpass -n <n> DBSIZE
 ```
 
 Who is connected, as the exporter (`CLIENT LIST` is `@dangerous` for the apps):
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-cache exec -it deploy/valkey-cache -c valkey -- valkey-cli --user exporter --askpass CLIENT LIST
+kubectl --context d3strukt0r-prod -n valkey-cache exec -it deploy/valkey-cache -c valkey -- valkey-cli --user exporter --askpass CLIENT LIST
 ```
 
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n valkey-cache get pods,externalsecrets
-kubectl --context d3strukt0r-prod-admin -n valkey-cache logs deploy/valkey-cache -c valkey
-kubectl --context d3strukt0r-prod-admin -n valkey-cache logs deploy/valkey-cache -c acl-sync
+kubectl --context d3strukt0r-prod -n valkey-cache get pods,externalsecrets
+kubectl --context d3strukt0r-prod -n valkey-cache logs deploy/valkey-cache -c valkey
+kubectl --context d3strukt0r-prod -n valkey-cache logs deploy/valkey-cache -c acl-sync
 ```
 
 `acl-sync` logs `checked <n> users, nothing to change` after a start, `loaded <n> users` on each

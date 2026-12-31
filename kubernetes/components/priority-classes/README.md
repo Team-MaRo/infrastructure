@@ -42,6 +42,6 @@ Its value ([`stateful-core.yaml`](stateful-core.yaml)) is far below k3s's own
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin get priorityclass
-kubectl --context d3strukt0r-prod-admin get pods -A -o custom-columns=NS:.metadata.namespace,POD:.metadata.name,PRIORITY:.spec.priorityClassName | grep stateful-core
+kubectl --context d3strukt0r-prod get priorityclass
+kubectl --context d3strukt0r-prod get pods -A -o custom-columns=NS:.metadata.namespace,POD:.metadata.name,PRIORITY:.spec.priorityClassName | grep stateful-core
 ```

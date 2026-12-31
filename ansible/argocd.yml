@@ -3,7 +3,7 @@
 # kubernetes/ on master, and this finds it installed and does nothing.
 #
 # Runs after prod.yml and kubeconfig.yml: it talks to the API from this machine with the
-# admin kubeconfig, so it needs that file and a network position where 6443 is open. Push
+# break-glass kubeconfig from 1Password, so it needs a network position where 6443 is open. Push
 # before running it - the root Application syncs from GitHub, not from the working copy.
 #
 # Not imported by site.yml, for the same reason kubeconfig.yml is not: it depends on
@@ -11,13 +11,15 @@
 
 - name: Bootstrap Argo CD
   # Targets the node only to pick up the prod group's variables (cluster_name,
-  # admin_kubeconfig); every task runs here, so no SSH connection is made.
+  # break_glass_kubeconfig_item); every task runs here, so no SSH connection is made.
   hosts: prod-01
   gather_facts: false
   become: false
   tasks:
     - name: Bootstrap Argo CD from this machine
-      ansible.builtin.include_role:
-        name: argocd
+      ansible.builtin.include_tasks:
+        file: tasks/with-break-glass-kubeconfig.yml
         apply:
           delegate_to: localhost
+      vars:
+        kubectl_role: argocd

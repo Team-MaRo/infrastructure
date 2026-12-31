@@ -48,6 +48,6 @@ spec:
               That app's user keeps its previous rules until the pod is recreated (a container
               restart keeps them) - a new app, or any after a new pod, has none and cannot use the
               cache. Valkey itself and every other app are unaffected. The acl-sync log names the
-              file and Valkey's error (kubectl --context d3strukt0r-prod-admin -n valkey-cache
+              file and Valkey's error (kubectl --context d3strukt0r-prod -n valkey-cache
               logs deploy/valkey-cache -c acl-sync); fix the app's db-<n> template (README,
               "Users applied while it runs").

@@ -19,7 +19,7 @@ case $since in
   *) echo "--since takes <n>d or <n>h" >&2; exit 2 ;;
 esac
 
-ctx=d3strukt0r-prod-admin
+ctx=d3strukt0r-prod
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

@@ -20,5 +20,5 @@ spec:
             summary: "Zitadel's registration webhook has no running pod."
             description: >-
               People who register now get no role until it is back (README, "Registration").
-              Check the pod: kubectl --context d3strukt0r-prod-admin -n zitadel get pods
+              Check the pod: kubectl --context d3strukt0r-prod -n zitadel get pods
               -l app.kubernetes.io/name=zitadel-registration.

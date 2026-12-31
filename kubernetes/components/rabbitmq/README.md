@@ -139,18 +139,18 @@ Deleting those objects removes the vhost with its queues and the user.
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n rabbitmq get rabbitmqcluster,pods,pvc
-kubectl --context d3strukt0r-prod-admin -n rabbitmq get vhosts,users,permissions -A
-kubectl --context d3strukt0r-prod-admin -n rabbitmq exec rabbitmq-server-0 -c rabbitmq -- rabbitmq-diagnostics status
-kubectl --context d3strukt0r-prod-admin -n rabbitmq exec rabbitmq-server-0 -c rabbitmq -- rabbitmq-diagnostics listeners
-kubectl --context d3strukt0r-prod-admin -n rabbitmq exec rabbitmq-server-0 -c rabbitmq -- rabbitmqctl list_queues -p <vhost> name messages_ready messages_unacknowledged consumers
+kubectl --context d3strukt0r-prod -n rabbitmq get rabbitmqcluster,pods,pvc
+kubectl --context d3strukt0r-prod -n rabbitmq get vhosts,users,permissions -A
+kubectl --context d3strukt0r-prod -n rabbitmq exec rabbitmq-server-0 -c rabbitmq -- rabbitmq-diagnostics status
+kubectl --context d3strukt0r-prod -n rabbitmq exec rabbitmq-server-0 -c rabbitmq -- rabbitmq-diagnostics listeners
+kubectl --context d3strukt0r-prod -n rabbitmq exec rabbitmq-server-0 -c rabbitmq -- rabbitmqctl list_queues -p <vhost> name messages_ready messages_unacknowledged consumers
 ```
 
 ### Break-glass access to the management UI
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n rabbitmq port-forward svc/rabbitmq 15671:15671
-kubectl --context d3strukt0r-prod-admin -n rabbitmq get secret rabbitmq-default-user -o jsonpath='{.data.password}' | base64 -d
+kubectl --context d3strukt0r-prod -n rabbitmq port-forward svc/rabbitmq 15671:15671
+kubectl --context d3strukt0r-prod -n rabbitmq get secret rabbitmq-default-user -o jsonpath='{.data.password}' | base64 -d
 ```
 
 ### Upgrading

@@ -162,9 +162,9 @@ available. Rejected, and not proposed again:
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n wedding-manuele-robine get pods,externalsecrets,certificates,ingress
-kubectl --context d3strukt0r-prod-admin -n wedding-manuele-robine logs deploy/api
-kubectl --context d3strukt0r-prod-admin -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com wedding-manuele-robine
+kubectl --context d3strukt0r-prod -n wedding-manuele-robine get pods,externalsecrets,certificates,ingress
+kubectl --context d3strukt0r-prod -n wedding-manuele-robine logs deploy/api
+kubectl --context d3strukt0r-prod -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com wedding-manuele-robine
 ```
 
 Gatus checks the website and the API's `/ping` (group Apps).

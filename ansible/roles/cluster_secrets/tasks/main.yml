@@ -1,5 +1,5 @@
 ---
-# Runs from the admin's machine against the API, with the admin kubeconfig. Each Secret is
+# Runs from the admin's machine against the API, with the break-glass kubeconfig. Each Secret is
 # rendered here and handed to kubectl on stdin - never as an argument, where any local
 # process could read it from the process list.
 #

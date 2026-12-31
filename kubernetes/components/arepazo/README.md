@@ -48,7 +48,7 @@ in the shared MariaDB, the uploads are in the bucket `d3strukt0r-prod-arepazo`
   cores. `pm` stays `dynamic` (2-4 idle), so an idle count of 0 still means a full pool; a worker
   restarts after 500 requests (`pm.max_requests`) against plugins' memory leaks. To recompute,
   read the workers' own memory and the pool's peak:
-  `kubectl --context d3strukt0r-prod-admin -n arepazo exec deploy/web -c php-fpm -- sh -c 'grep RssAnon /proc/[0-9]*/status'`
+  `kubectl --context d3strukt0r-prod -n arepazo exec deploy/web -c php-fpm -- sh -c 'grep RssAnon /proc/[0-9]*/status'`
   and `phpfpm_memory_peak{namespace="arepazo"}` in Prometheus; raise the limit before the count.
   rubynnn-portfolio keeps the image's five - it has never filled them.
 - **A 64 MB interned strings buffer** (`phpIni` in `values.yaml`), twice the chart's: the shop's
@@ -193,7 +193,7 @@ legitimate sender passing, `rua` and its record in `d3strukt0r.dev` go and `p=no
 
 ```shell
 helm template arepazo kubernetes/charts/wordpress -n arepazo -f kubernetes/components/arepazo/values.yaml
-kubectl --context d3strukt0r-prod-admin -n arepazo get pods,cronjobs,jobs,externalsecrets,certificates,ingress
-kubectl --context d3strukt0r-prod-admin -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com arepazo
-kubectl --context d3strukt0r-prod-admin -n arepazo logs deploy/web -c plugins
+kubectl --context d3strukt0r-prod -n arepazo get pods,cronjobs,jobs,externalsecrets,certificates,ingress
+kubectl --context d3strukt0r-prod -n mariadb get databases.k8s.mariadb.com,users.k8s.mariadb.com,grants.k8s.mariadb.com arepazo
+kubectl --context d3strukt0r-prod -n arepazo logs deploy/web -c plugins
 ```

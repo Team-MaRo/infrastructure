@@ -70,7 +70,7 @@ Put the new token and its expiry date into the 1Password item, then, logged in t
 jq -n --arg t "$(op item get 'GitHub | MaRose-Bot | ArgoCD Infrastructure Private' --account my.1password.com --vault Private --fields token --reveal)" \
   'if ($t|length)==0 then error("empty token - 1Password lookup failed") else {"token":$t} end' \
 | bao kv put secret/argocd-repo-infrastructure-private -
-kubectl --context d3strukt0r-prod-admin -n argocd annotate externalsecret repository-infrastructure-private force-sync=$(date +%s) --overwrite
+kubectl --context d3strukt0r-prod -n argocd annotate externalsecret repository-infrastructure-private force-sync=$(date +%s) --overwrite
 ```
 
 Then check the expiry GitHub reports, and that the Applications from that repository are `Synced`
@@ -80,6 +80,6 @@ with a reconcile time after the change; update the dates in "What it holds":
 bao kv get -format=json secret/argocd-repo-infrastructure-private \
 | jq -r '"header = \"Authorization: Bearer "+.data.data.token+"\""' \
 | curl -sS -K - -o /dev/null -D - https://api.github.com/user | grep -i token-expiration
-kubectl --context d3strukt0r-prod-admin -n argocd get application private \
+kubectl --context d3strukt0r-prod -n argocd get application private \
   -o jsonpath='{.status.sync.status} {.status.reconciledAt}{"\n"}'
 ```

@@ -22,6 +22,6 @@ spec:
             description: >-
               Nodes pull mirrored images from their origin registries meanwhile, more slowly;
               an image kept only in zot cannot be pulled. Check the pod and its log
-              (kubectl --context d3strukt0r-prod-admin -n zot get pods; kubectl --context
-              d3strukt0r-prod-admin -n zot logs deploy/zot) - a failed start usually names the
+              (kubectl --context d3strukt0r-prod -n zot get pods; kubectl --context
+              d3strukt0r-prod -n zot logs deploy/zot) - a failed start usually names the
               configuration, S3 or Valkey (README, "Checking it").

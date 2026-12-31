@@ -78,7 +78,7 @@ stop or one fails. Rejected:
 ```shell
 ssh prod-01 sudo k3s etcd-snapshot save
 ssh prod-01 sudo k3s etcd-snapshot ls
-kubectl --context d3strukt0r-prod-admin get etcdsnapshotfiles
+kubectl --context d3strukt0r-prod get etcdsnapshotfiles
 ```
 
 The bucket lists only the newest 5 snapshots of all nodes together - about a day. Older ones, while

@@ -175,7 +175,7 @@ out again.
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n cap get pods,externalsecrets,certificate
-kubectl --context d3strukt0r-prod-admin -n cap logs deploy/cap
+kubectl --context d3strukt0r-prod -n cap get pods,externalsecrets,certificate
+kubectl --context d3strukt0r-prod -n cap logs deploy/cap
 curl -s -X POST https://cap.d3strukt0r.dev/0000000000/challenge   # {"error":"Invalid site key or secret"}
 ```

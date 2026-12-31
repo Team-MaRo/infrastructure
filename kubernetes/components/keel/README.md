@@ -51,7 +51,7 @@ the digest behind one changes.
   https://github.com/keel-hq/keel/issues/941). Keel reads the URL only at start,
   and its chart cannot annotate its Deployment for Reloader: after the ntfy token or topic changes
   in OpenBao, restart it once -
-  `kubectl --context d3strukt0r-prod-admin -n keel rollout restart deployment keel`.
+  `kubectl --context d3strukt0r-prod -n keel rollout restart deployment keel`.
 - **RBAC** is the chart's ClusterRole cut down to the Kubernetes provider: read namespaces,
   nodes and pods, update Deployments, StatefulSets, DaemonSets and CronJobs - **no Secrets**. The
   images are public and polled anonymously. A private image needs a Docker Hub token
@@ -104,8 +104,8 @@ ReplicaSet, the image string unchanged), Argo CD stayed in sync, and the last on
 ### Checking it
 
 ```shell
-kubectl --context d3strukt0r-prod-admin -n keel logs deploy/keel
-kubectl --context d3strukt0r-prod-admin -n <namespace> get deploy <name> -o jsonpath='{.metadata.annotations.keel\.sh/digest}'
+kubectl --context d3strukt0r-prod -n keel logs deploy/keel
+kubectl --context d3strukt0r-prod -n <namespace> get deploy <name> -o jsonpath='{.metadata.annotations.keel\.sh/digest}'
 ```
 
 The log names every tracked image, every check that found a new digest, and every update.

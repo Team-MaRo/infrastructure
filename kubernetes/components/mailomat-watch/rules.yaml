@@ -34,6 +34,6 @@ spec:
             summary: "mailomat's events are not being fetched{{ with $labels.domain }} for {{ . }}{{ end }}."
             description: >-
               A token revoked or the pod down; events older than about a day are gone from
-              mailomat. Check the pod's log (kubectl --context d3strukt0r-prod-admin -n
+              mailomat. Check the pod's log (kubectl --context d3strukt0r-prod -n
               mailomat-watch logs deploy/mailomat-watch) for an "error" line (README "When an
               alert fires").

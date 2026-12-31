@@ -105,6 +105,6 @@ The finalizer removes everything the Application deployed, but not the VPA objec
 created. Afterwards:
 
 ```sh
-kubectl --context d3strukt0r-prod-admin get vpa -A -l source=goldilocks
-kubectl --context d3strukt0r-prod-admin delete vpa -A -l source=goldilocks
+kubectl --context d3strukt0r-prod get vpa -A -l source=goldilocks
+kubectl --context d3strukt0r-prod delete vpa -A -l source=goldilocks
 ```
