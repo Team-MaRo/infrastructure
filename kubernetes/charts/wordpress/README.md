@@ -309,6 +309,7 @@ Only what differs between sites; `values.yaml` holds the defaults and says what 
 | `pageCache.enabled`, `.size`, `.resources` | `false`, `48M`, in [`values.yaml`](values.yaml) | Varnish in front of nginx ("Page cache"), its memory for pages and its container's |
 | `pageCache.staticSizeMiB` | `512` | Varnish's storage for static files, a file on the pod's disk ("Page cache") |
 | `pageCache.dropBasicAuth` | `false` | drop a basic-auth header before WordPress; only for a site behind Traefik's basic auth |
+| `captcha.siteKey` | empty | the site's key in Cap, which turns on the captcha ("Captcha"); empty: off |
 | `matomo.siteId` | `0` | the site's ID in the cluster's Matomo, which turns on its tracking ("Web analytics"); 0: off |
 | `smtp.host`, `smtp.port`, `smtp.encryption` | `smtp.mailomat.cloud`, `587`, `tls` | the SMTP server the site's mail leaves through, login from `SMTP_USERNAME`/`SMTP_PASSWORD` in `secrets`; a site on its own mail server names it here (`encryption`: `tls` = STARTTLS, `ssl`, or `""`) |
 | `mailomatWatch.domain` | `""` | the site's mailomat sending domain (`mailomat.<domain>`): brings its API token to mailomat-watch ("Mail through mailomat"). Required while `smtp.host` is mailomat's and `secrets` provides `SMTP_PASSWORD` - the chart then refuses to render without it, so no site sending through mailomat goes unwatched; a site on its own server leaves it empty |
@@ -356,6 +357,7 @@ The chart itself relies on these names:
 | `S3_KEY`, `S3_SECRET` | S3-Uploads (`getenv` in `WORDPRESS_CONFIG_EXTRA`) |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | WP Mail SMTP (`getenv` in `WORDPRESS_CONFIG_EXTRA`) |
 | `OIDC_CLIENT_SECRET` | the login through Zitadel - required with `oidc.clientId` |
+| `CAP_SECRET_KEY` | the captcha (`getenv` in `WORDPRESS_CONFIG_EXTRA`) - required with `captcha.siteKey` |
 | `VALKEY_PASSWORD` | the object cache, and the Valkey user's password (`templates/valkey-user.yaml`) - required with `objectCache.database` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (`uploadsProxy.secrets`) | the uploads proxy |
 
@@ -384,6 +386,32 @@ answers 429 "Too Many Requests" itself, before WordPress runs.
   per-address limit can't stop an attack spread over many addresses, which Jetpack's shared
   blocklist does. This limit's refusals are Traefik's 429s on a `web-login` router in its access
   log (the `rate-limits` skill shows the general limit).
+
+### Captcha
+
+**Whatever someone can send without being logged in is checked by [Cap](../../components/cap/README.md),
+nothing after the login is** (`captcha.siteKey`, user decision 2026-12-30): the visitor clicks a box,
+their browser solves a small puzzle, no pictures. The plugin "Privacy CAPTCHA for Cap" shows the box
+and has the solution checked; its settings are in code
+([`files/captcha.php`](files/captcha.php), and constants in `templates/_helpers.tpl`), so its page in
+wp-admin shows them but changes nothing.
+
+- **Every form is on** - the WordPress login, "Lost password", registration, comments, WPForms, and
+  WooCommerce's login, password reset, registration and guest checkout -, whether the site shows it
+  or not, so a form that goes online later is checked from its first day. The login through Zitadel,
+  Application Passwords, the REST API and Claude do not pass through these forms.
+- **While Cap is down, forms go through unchecked.** The plugin's own "fail-open" covers only a check
+  that fails; without Cap the browser gets no token at all, and the plugin refuses a missing one -
+  the break-glass login included. So a missing token makes the site ask Cap itself, inside the
+  cluster, and only when that does not answer the form passes, with a line in php-fpm's log.
+  Leaving the token out gains a bot nothing.
+- **Cap's script runs in a frame that cannot read the page** (`isolate_frame`). It needs the site key's
+  protection level "Balanced"; "Strict" would refuse everyone.
+- **WPForms' own captcha is switched off** in code: Google's reCAPTCHA was still set up on some sites.
+- **Texts** in German (Swiss spelling) and Spanish are ours (`files/captcha-*.l10n.php`); the plugin
+  brings neither. English is its own.
+- **If it misbehaves**: empty `captcha.siteKey` and push. The plugin is then not installed any more
+  and the forms work without a check.
 
 ### Login through Zitadel
 
@@ -953,7 +981,9 @@ running pods stay. A renamed or removed value changes in the same commit as ever
 4. `kubernetes/clusters/prod/<site>.yaml`: an Application named after the site, copied from
    rubynnn-portfolio's, with the finalizer. Its namespace into Reloader's list
    (`components/reloader`) unless `reloader: false`.
-5. A new site without a database to import (`components/d3strukt0r-portfolio/README.md`,
+5. Its key in Cap ([`components/cap` README, "Adding an app"](../../components/cap/README.md#adding-an-app)):
+   `captcha.siteKey` and the secret `CAP_SECRET_KEY`.
+6. A new site without a database to import (`components/d3strukt0r-portfolio/README.md`,
    "Installing it"): install it by command right after the first pod is Ready - the installer is
    public until then -, activate the values' plugins (a fresh database has none active), set the
    permalinks to `/%postname%/` (without them `/wp-json/` and every page path fall through to the

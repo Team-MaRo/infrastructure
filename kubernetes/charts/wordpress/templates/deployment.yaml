@@ -204,6 +204,11 @@ spec:
               {{- if .Values.mcp.clientId }}
               cp /config/mcp.php mu-plugins/
               {{- end }}
+              {{- if .Values.captcha.siteKey }}
+              cp /config/captcha.php mu-plugins/
+              mkdir -p mu-plugins/captcha-languages
+              cp /config/captcha-*.l10n.php mu-plugins/captcha-languages/
+              {{- end }}
               {{- if .Values.pageCache.enabled }}
               cp /config/page-cache.php mu-plugins/
               {{- end }}
@@ -252,6 +257,9 @@ spec:
                 {{- end }}
                 {{- if .Values.mcp.clientId }}
                 wp plugin activate mcp-adapter enable-abilities-for-mcp
+                {{- end }}
+                {{- if .Values.captcha.siteKey }}
+                wp plugin activate privacy-captcha-for-cap
                 {{- end }}
                 {{- if .Values.pageCache.enabled }}
                 wp plugin activate varnish-http-purge

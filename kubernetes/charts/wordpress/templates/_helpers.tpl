@@ -151,4 +151,10 @@ variable at runtime, so each one carries the same set.
     define( 'OIDC_LINK_EXISTING_USERS', 0 );
     define( 'OIDC_CREATE_IF_DOES_NOT_EXIST', 1 );
     {{- end }}
+    {{- with .Values.captcha.siteKey }}
+    // The captcha (values captcha, README "Captcha"); its switches are mu-plugins/captcha.php.
+    define( 'CAP_CAPTCHA_ENDPOINT', 'https://cap.d3strukt0r.dev/' );
+    define( 'CAP_CAPTCHA_SITE_KEY', {{ . | squote }} );
+    define( 'CAP_CAPTCHA_SECRET_KEY', getenv( 'CAP_SECRET_KEY' ) );
+    {{- end }}
 {{- end -}}

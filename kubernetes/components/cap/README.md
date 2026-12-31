@@ -7,7 +7,7 @@ The captcha for every app's forms at `https://cap.d3strukt0r.dev`
 current by Keel, namespace `cap`): the visitor's browser solves a small computing puzzle, the app
 asks Cap whether the solution is genuine. No pictures, and nothing goes to a third party. Why Cap:
 [0028](../../../docs/adr/0028-cap-captcha.md). The WordPress sites use it through their chart
-([`charts/wordpress`](../../charts/wordpress/README.md)); any other app through
+([`charts/wordpress`, "Captcha"](../../charts/wordpress/README.md#captcha)); any other app through
 one HTTP call ("Using it in an app").
 
 **The rule** (user decision 2026-12-30): whatever someone can send without being logged in gets the

@@ -31,6 +31,9 @@ data:
     plugin mcp-adapter ~0.7.1
     plugin enable-abilities-for-mcp
     {{- end }}
+    {{- if .Values.captcha.siteKey }}
+    plugin privacy-captcha-for-cap
+    {{- end }}
     {{- range .Values.themes }}
     theme {{ . }}
     {{- end }}
@@ -103,6 +106,14 @@ data:
   {{- if .Values.matomo.siteId }}
   matomo.php: |
     {{- tpl (.Files.Get "files/matomo.php") . | nindent 4 }}
+  {{- end }}
+  {{- if .Values.captcha.siteKey }}
+  captcha.php: |
+    {{- .Files.Get "files/captcha.php" | nindent 4 }}
+  captcha-de.l10n.php: |
+    {{- .Files.Get "files/captcha-de.l10n.php" | nindent 4 }}
+  captcha-es.l10n.php: |
+    {{- .Files.Get "files/captcha-es.l10n.php" | nindent 4 }}
   {{- end }}
   {{- if .Values.mcp.clientId }}
   mcp.php: |

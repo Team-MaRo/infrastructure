@@ -61,7 +61,7 @@ logged in gets the check, nothing after the login does.
   API checkout; the admin reported them upstream, fixed in 1.8.2 and 1.9.0 (2026-11-25). WPForms
   support came with 1.10.0 (2026-12-08).
 - Bad, because the plugin refuses a form without a token even while Cap is down; the chart lets it
-  through then ([chart README](../../kubernetes/charts/wordpress/README.md)).
+  through then ([chart README, "Captcha"](../../kubernetes/charts/wordpress/README.md#captcha)).
 
 ## Pros and Cons of the Options
 
