@@ -31,31 +31,6 @@ moved {
 }
 
 moved {
-  from = minio_s3_bucket.prod_rubynnn_portfolio
-  to   = minio_s3_bucket.prod_wordpress_uploads["rubynnn-portfolio"]
-}
-
-moved {
-  from = minio_s3_bucket_versioning.prod_rubynnn_portfolio
-  to   = minio_s3_bucket_versioning.prod_wordpress_uploads["rubynnn-portfolio"]
-}
-
-moved {
-  from = minio_s3_bucket_lifecycle.prod_rubynnn_portfolio
-  to   = minio_s3_bucket_lifecycle.prod_wordpress_uploads["rubynnn-portfolio"]
-}
-
-moved {
-  from = minio_s3_bucket_policy.prod_rubynnn_portfolio
-  to   = minio_s3_bucket_policy.prod_wordpress_uploads["rubynnn-portfolio"]
-}
-
-moved {
-  from = minio_s3_object.prod_rubynnn_portfolio_healthcheck
-  to   = minio_s3_object.prod_wordpress_uploads_healthcheck["rubynnn-portfolio"]
-}
-
-moved {
   from = minio_s3_bucket.prod_wundexpertinplus
   to   = minio_s3_bucket.prod_wordpress_uploads["wundexpertinplus"]
 }
