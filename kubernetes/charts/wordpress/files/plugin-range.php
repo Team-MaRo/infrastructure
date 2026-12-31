@@ -5,18 +5,19 @@
 // which notes when it is newer than the installed one, and the metrics script
 // (vulnerability-metrics.php), which reports it while the running pod has not installed it.
 //
-//   (empty)            the release wordpress.org names
+//   (empty)            the release wordpress.org names, or the newest before it when that one has
+//                      no file ($release_missing)
 //   5, 5.12, 5.12.3    the newest release that is it or starts with it plus "."
 //   ~5.12.3            the newest 5.12.x from 5.12.3 on
 //   ^5.12.3            the newest 5.x from 5.12.3 on (^0.7.1: 0.7.x, as npm counts it)
 //
 // Null when no release matches.
-function plugin_range_select( $release, $versions, $range ) {
-	if ( '' === $range ) {
+function plugin_range_select( $release, $versions, $range, $release_missing = false ) {
+	if ( '' === $range && ! $release_missing ) {
 		return $release;
 	}
 
-	$operator = in_array( $range[0], array( '~', '^' ), true ) ? $range[0] : '';
+	$operator = preg_match( '/^[~^]/', $range ) ? $range[0] : '';
 	$base     = ltrim( $range, '~^' );
 	$parts    = explode( '.', $base );
 	if ( '~' === $operator ) {
@@ -39,7 +40,7 @@ function plugin_range_select( $release, $versions, $range ) {
 		array_map( 'strval', $versions ),
 		fn( $v ) => ! preg_match( '/[a-z]/i', $v )
 			&& version_compare( $v, $release, '<=' )
-			&& ( $v === $prefix || str_starts_with( $v, $prefix . '.' ) )
+			&& ( '' === $range || $v === $prefix || str_starts_with( $v, $prefix . '.' ) )
 			&& ( '' === $operator || version_compare( $v, $base, '>=' ) )
 	);
 	if ( ! $candidates ) {

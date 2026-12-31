@@ -109,19 +109,32 @@ spec:
                 # The release the range allows, from the API's list (plugin-version.php), never the
                 # unversioned download (trunk); a closed plugin (404) runs from trunk with a
                 # warning, any other API failure stops the start (README "Design").
-                version=
                 code=$(curl -sSL --retry 3 -o /tmp/info.json -w '%{http_code}' "https://api.wordpress.org/${kind}s/info/1.2/?action=${kind}_information&request%5Bslug%5D=$slug&request%5Bfields%5D%5Bversions%5D=1")
-                if [ "$code" = 200 ]; then
-                  version=$(php /config/plugin-version.php "$range" < /tmp/info.json) \
-                    || { echo "no version to install for $kind $slug"; exit 1; }
-                elif [ "$code" = 404 ]; then
+                if [ "$code" = 404 ]; then
                   echo "WARNING: $kind $slug has no release on wordpress.org (closed?) - installing its development version; replace or remove it"
+                  version=trunk
+                  fetch "https://downloads.wordpress.org/$kind/$slug.zip" "${kind}s"
+                elif [ "$code" = 200 ]; then
+                  # A release without its file (404) gives way to the newest before it, so one
+                  # author's broken release does not keep the site down.
+                  missing=
+                  while :; do
+                    # shellcheck disable=SC2086 -- one argument per version
+                    version=$(php /config/plugin-version.php "$range" $missing < /tmp/info.json) \
+                      || { echo "no version to install for $kind $slug"; exit 1; }
+                    code=$(curl -sSL --retry 3 -o /tmp/download.zip -w '%{http_code}' "https://downloads.wordpress.org/$kind/$slug.$version.zip")
+                    [ "$code" = 404 ] || break
+                    echo "WARNING: $kind $slug $version has no file on wordpress.org - trying the version before it"
+                    missing="$missing $version"
+                  done
+                  [ "$code" = 200 ] || { echo "wordpress.org answered $code for the file of $kind $slug $version"; exit 1; }
+                  unzip -qo /tmp/download.zip -d "${kind}s"
+                  rm /tmp/download.zip
                 else
                   echo "wordpress.org's API answered $code for $kind $slug"; exit 1
                 fi
-                echo "$kind $slug ${range:+$range -> }${version:-trunk}"
-                fetch "https://downloads.wordpress.org/$kind/$slug${version:+.$version}.zip" "${kind}s"
-                echo "$kind $slug ${version:-trunk}" >> mu-plugins/vulnerability-check/installed.txt
+                echo "$kind $slug ${range:+$range -> }$version"
+                echo "$kind $slug $version" >> mu-plugins/vulnerability-check/installed.txt
               done
               # Not on wordpress.org; the release zip has its files at the root.
               mkdir -p plugins/s3-uploads mu-plugins

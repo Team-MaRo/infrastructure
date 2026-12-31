@@ -32,7 +32,11 @@ values written into each Application. A staged rollout needs the chart in a regi
   plugin wordpress.org has closed has no release (its API answers 404): the site still starts,
   with that plugin's development version and a `WARNING: … has no release` line in the init
   container `plugins`'s log - replace or remove it, whatever range the values give. Pinning does
-  not help, wordpress.org removes a closed plugin's versioned downloads too. Any other failure of the API stops the start, so an
+  not help, wordpress.org removes a closed plugin's versioned downloads too. A release that is
+  named but has no file gives way to the newest one before it, with a `WARNING: … has no file` line in
+  the same log. That happens when an author names a release but tags it differently, as
+  post-views-counter did (1.9.0, tagged 1.9.1), which kept a site down for six hours on 2026-12-31.
+  The nightly restart then tries the release again every night until it is there. Any other failure of the API stops the start, so an
   outage there never puts every plugin on trunk. The two plugins the image brings, Akismet and Hello Dolly, are deleted first, so only
   the values decide; a site that wants Akismet lists it there.
   `DISALLOW_FILE_MODS` keeps WordPress from installing or updating anything itself, so the list
