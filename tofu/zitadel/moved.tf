@@ -41,36 +41,6 @@ moved {
 }
 
 moved {
-  from = zitadel_project.rubynnn_portfolio
-  to   = zitadel_project.wordpress["rubynnn-portfolio"]
-}
-
-moved {
-  from = zitadel_project_role.rubynnn_portfolio_administrator
-  to   = zitadel_project_role.wordpress["rubynnn-portfolio:administrator"]
-}
-
-moved {
-  from = zitadel_project_role.rubynnn_portfolio_editor
-  to   = zitadel_project_role.wordpress["rubynnn-portfolio:editor"]
-}
-
-moved {
-  from = zitadel_application_oidc.rubynnn_portfolio
-  to   = zitadel_application_oidc.wordpress["rubynnn-portfolio"]
-}
-
-moved {
-  from = zitadel_application_oidc.rubynnn_portfolio_claude
-  to   = zitadel_application_oidc.wordpress_claude["rubynnn-portfolio"]
-}
-
-moved {
-  from = zitadel_user_grant.d3strukt0r_rubynnn_portfolio
-  to   = zitadel_user_grant.d3strukt0r_wordpress["rubynnn-portfolio"]
-}
-
-moved {
   from = zitadel_project.wundexpertinplus
   to   = zitadel_project.wordpress["wundexpertinplus"]
 }
@@ -130,7 +100,39 @@ moved {
   to   = zitadel_user_grant.d3strukt0r_wordpress["d3strukt0r-portfolio"]
 }
 
+# rubynnn-portfolio's earlier name. Removed after the apply.
+
 moved {
-  from = zitadel_user_grant.ruby_rubynnn_portfolio
+  from = zitadel_project.wordpress["rubynnn-portfolio"]
+  to   = zitadel_project.wordpress["rubynnn-portfolio"]
+}
+
+moved {
+  from = zitadel_project_role.wordpress["rubynnn-portfolio:administrator"]
+  to   = zitadel_project_role.wordpress["rubynnn-portfolio:administrator"]
+}
+
+moved {
+  from = zitadel_project_role.wordpress["rubynnn-portfolio:editor"]
+  to   = zitadel_project_role.wordpress["rubynnn-portfolio:editor"]
+}
+
+moved {
+  from = zitadel_application_oidc.wordpress["rubynnn-portfolio"]
+  to   = zitadel_application_oidc.wordpress["rubynnn-portfolio"]
+}
+
+moved {
+  from = zitadel_application_oidc.wordpress_claude["rubynnn-portfolio"]
+  to   = zitadel_application_oidc.wordpress_claude["rubynnn-portfolio"]
+}
+
+moved {
+  from = zitadel_user_grant.d3strukt0r_wordpress["rubynnn-portfolio"]
+  to   = zitadel_user_grant.d3strukt0r_wordpress["rubynnn-portfolio"]
+}
+
+moved {
+  from = zitadel_user_grant.wordpress_admin["rubynnn-portfolio:Ruby"]
   to   = zitadel_user_grant.wordpress_admin["rubynnn-portfolio:Ruby"]
 }

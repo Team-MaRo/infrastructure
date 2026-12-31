@@ -18,7 +18,8 @@ Infrastructure for a small Kubernetes cluster, `prod`, on Hetzner Cloud
 nbg1, private network, one public firewall. There is no application code here - everything is
 declarative infrastructure. Only what this repo deploys or runs is its business: an app's own
 code, CI and dependency updates belong to that app's repository and its sessions (a
-frontend-only app like `rubynnn-portfolio` gets no notes, research or watch items here).
+frontend-only app gets no notes, research or watch items here - like the new portfolio in the
+repository `rubynnn-portfolio`; the WordPress site of that name here is the old one).
 
 - `tofu/` - the cloud resources, one root module and state key per directory
   ([`tofu/README.md`](tofu/README.md), [ADR 0065](docs/adr/0065-independent-tofu-modules.md))

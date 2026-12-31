@@ -7,7 +7,8 @@
 #
 # The words are written here, drawn once when the application is added (README "Adding a customer
 # alias"), and never change: a customer's DNS may point at them, and only the customer could follow
-# a new name. So neither the key nor `alias` is ever renamed, and the record cannot be destroyed.
+# a new name. So `alias` never changes, the key only with a `moved` block, and the record cannot be
+# destroyed.
 locals {
   customers = {
     # The shop's zone is in its own Cloudflare account (tofu/cloudflare, records_arepazo_ch.tf).

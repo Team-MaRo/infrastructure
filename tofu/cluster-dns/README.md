@@ -98,7 +98,8 @@ tofu output customer_aliases
    ```
 
 2. An entry in `local.customers` (`customers.tf`): the application's full name as key, the words
-   as `alias`, `cluster`, its hostnames. Neither key nor `alias` is ever renamed afterwards.
+   as `alias`, `cluster`, its hostnames. `alias` never changes afterwards, the key only with a
+   `moved` block.
 3. `tofu apply` here: the plan adds one record. `tofu output customer_aliases` names the alias.
 4. The application's Ingress and certificate on the cluster as for any name - the certificate
    first, then the records ([`tofu/cloudflare/README.md`, "Design"](../cloudflare/README.md#design)).

@@ -92,6 +92,12 @@ resource "zitadel_project_role" "wordpress" {
   project_id   = zitadel_project.wordpress[each.value.site].id
   role_key     = each.key
   display_name = each.value.display_name
+
+  # A role key cannot be changed, only replaced: the new one first, so the grants below move over
+  # before the old one goes.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # WordPress runs on a server and can keep a secret, so the app is confidential, with the plugin's

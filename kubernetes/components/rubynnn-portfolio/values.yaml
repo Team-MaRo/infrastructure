@@ -54,9 +54,9 @@ wpCli:
 mailomatWatch:
   domain: mailomat.robines.space
 
-# Database 1 in valkey-cache (components/valkey-cache).
+# Database 6 in valkey-cache (components/valkey-cache).
 objectCache:
-  database: 1
+  database: 6
 
 # Varnish in front (chart README "Page cache"), the chart's size.
 pageCache:

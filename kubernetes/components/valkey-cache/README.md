@@ -102,10 +102,11 @@ One pod (`deployment.yaml`):
 | Database | Taken by |
 |---|---|
 | 0 | nobody - where a connection lands before it selects its own |
-| 1 | rubynnn-portfolio (`objectCache.database`) |
+| 1 | nobody |
 | 2 | arepazo (`objectCache.database`) |
 | 3 | a site from the private repository |
 | 4-5 | kept for zot's and Cap's numbers in valkey-state |
+| 6 | rubynnn-portfolio (`objectCache.database`) |
 
 Valkey has 16 databases by default (`databases` in `valkey.conf` raises it; the Deployment mounts
 `db-1` to `db-15`). Which are taken right now:

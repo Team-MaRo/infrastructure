@@ -36,7 +36,7 @@ The database is `rubynnn_portfolio` in the shared MariaDB, the uploads are in th
   fields of its own, only templates); the page description template became `%%excerpt%%`, since
   the imported `%%post_content%%` is not shortened by Yoast.
 - **`de_CH`**: the site runs in Swiss German; its language packs are installed at every start.
-- **Object cache in valkey-cache, database 1** (since 2026-10-20; the chart's "An object cache in
+- **Object cache in valkey-cache, database 6** (since 2026-10-20; the chart's "An object cache in
   valkey-cache").
 - **Login through Zitadel** (since 2026-10-20; the chart's "Login through Zitadel"): the project
   `rubynnn-portfolio` in `tofu/zitadel`, its roles `rubynnn-portfolio:administrator` (the user and
@@ -86,7 +86,7 @@ The database is `rubynnn_portfolio` in the shared MariaDB, the uploads are in th
   (**view** on site 2 only, 1Password
   [`Matomo | Prod | rubynnn-portfolio-reports`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=2bvamnjfc432k5yuuuzidzu3re&h=my.1password.com)).
 - **Not migrated**: prod-old's Duplicator package (`wp-content/backups-dup-lite`, 222 MB, from
-  2025-10-14) and the `rubynnn-portfolio.d3strukt0r.dev` name.
+  2025-10-14).
 
 ### Secrets
 
