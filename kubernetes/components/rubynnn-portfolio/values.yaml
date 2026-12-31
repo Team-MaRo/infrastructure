@@ -73,6 +73,11 @@ oidc:
 mcp:
   clientId: "396201383902118276"
 
+# The captcha for what visitors can send without a login (chart README "Captcha"): the site key
+# rubynnn-portfolio in Cap, for old.robines.space only.
+captcha:
+  siteKey: cc858de3cd
+
 nginx:
   # Permissive like prod-old's, with the frames the site embeds (YouTube, Twitter) and Matomo's,
   # which its page overlay puts into the page (the chart's README, "Web analytics").
@@ -119,6 +124,11 @@ secrets:
   - key: rubynnn-portfolio-oidc
     env:
       OIDC_CLIENT_SECRET: client-secret
+  # 1Password "Cap | Prod | rubynnn-portfolio" (the secret of its site key)
+  #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=e4yxa2fzf323f2e7sv2y6cbd2e&h=my.1password.com
+  - key: rubynnn-portfolio-cap
+    env:
+      CAP_SECRET_KEY: secret-key
 
 uploadsProxy:
   # The uploads proxy's read-only key (Secret uploads-proxy).

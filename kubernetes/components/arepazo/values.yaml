@@ -79,6 +79,11 @@ oidc:
 mcp:
   clientId: "396201383935607172"
 
+# The captcha for what visitors can send without a login (chart README "Captcha"): the site key
+# arepazo in Cap, for both of the shop's hosts.
+captcha:
+  siteKey: b12195d0a6
+
 # The shop is site 1 in Matomo (components/matomo), which replaced Google Analytics on 2026-10-23
 # (README "Counted in Matomo").
 matomo:
@@ -185,6 +190,11 @@ secrets:
   - key: arepazo-matomo
     env:
       MATOMO_TOKEN: token
+  # 1Password "Cap | Prod | arepazo" (the secret of its site key)
+  #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=yigddohdsshododtnl6rfwewru&h=my.1password.com
+  - key: arepazo-cap
+    env:
+      CAP_SECRET_KEY: secret-key
 
 uploadsProxy:
   # The uploads proxy's read-only key (Secret uploads-proxy).

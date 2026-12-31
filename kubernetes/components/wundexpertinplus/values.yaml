@@ -58,6 +58,11 @@ oidc:
 mcp:
   clientId: "400934183486161647"
 
+# The captcha for what visitors can send without a login (chart README "Captcha"): the site key
+# wundexpertinplus in Cap, for old.wundexpertinplus.com only.
+captcha:
+  siteKey: 4474917f25
+
 # Every secret the site reads, each entry with its 1Password item (chart README "Secrets").
 secrets:
   # 1Password "MariaDB | Prod | wundexpertinplus"
@@ -94,6 +99,11 @@ secrets:
   - key: wundexpertinplus-oidc
     env:
       OIDC_CLIENT_SECRET: client-secret
+  # 1Password "Cap | Prod | wundexpertinplus" (the secret of its site key)
+  #   https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=6ht5v6gdks6ppg3ssleo3hudfm&h=my.1password.com
+  - key: wundexpertinplus-cap
+    env:
+      CAP_SECRET_KEY: secret-key
 
 uploadsProxy:
   # The uploads proxy's read-only key (Secret uploads-proxy).
