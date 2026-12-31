@@ -11,7 +11,12 @@ locals {
       access_key_id               = var.arepazo_access_key_id
       uploads_proxy_access_key_id = var.arepazo_uploads_proxy_access_key_id
     }
-    # kubernetes/components/rubynnn-portfolio
+    # kubernetes/components/rubynnn-portfolio, being renamed to rubynnn-portfolio: the same two keys
+    # for both buckets, until the old one is emptied and removed.
+    rubynnn-portfolio = {
+      access_key_id               = var.rubynnn_portfolio_access_key_id
+      uploads_proxy_access_key_id = var.rubynnn_portfolio_uploads_proxy_access_key_id
+    }
     rubynnn-portfolio = {
       access_key_id               = var.rubynnn_portfolio_access_key_id
       uploads_proxy_access_key_id = var.rubynnn_portfolio_uploads_proxy_access_key_id
