@@ -63,8 +63,8 @@ through Zitadel"](../../kubernetes/charts/wordpress/README.md#login-through-zita
 - Bad, because a person with an existing account needs a manual link before their first login.
 - Bad, because the login's state lives in Valkey when the object cache is on: while Valkey is
   down only the break-glass form works.
-- Bad, because the plugin lacks PKCE and syncing the profile; both are our own code in
-  `files/oidc.php`, to carry across plugin updates.
+- Bad, because the plugin lacks syncing the profile; it is our own code in `files/oidc.php`, to
+  carry across plugin updates (PKCE was too, until the plugin brought its own).
 
 ## Pros and Cons of the Options
 

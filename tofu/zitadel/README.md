@@ -104,7 +104,7 @@ WordPress chart's OIDC support ([`../../kubernetes/charts/wordpress/README.md`,
   (`rubynnn-portfolio:administrator`): the site sets that role at every login and creates the
   WordPress user at the first. Changing someone's role is changing their grant here (or in the
   console for people of another organisation); it applies at their next login.
-- **A confidential app** `<site>` (`OIDC_AUTH_METHOD_TYPE_BASIC`): the plugin has no PKCE. Its
+- **A confidential app** `<site>` (`OIDC_AUTH_METHOD_TYPE_BASIC`), with PKCE on top. Its
   secret is regenerated after creation and kept in 1Password and OpenBao only, like
   oauth2-proxy's. Its client ID is in the output `wordpress_client_ids`.
 - **A second app for Claude**, `<site>-claude` ([`charts/wordpress` README, "Content through

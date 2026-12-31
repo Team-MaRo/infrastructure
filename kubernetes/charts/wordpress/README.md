@@ -454,14 +454,14 @@ with a role for the site.
   [0069](../../../docs/adr/0069-wordpress-logins-via-sso.md)). A new person gets
   a new WordPress user; if their address is already taken by an account, WordPress refuses to
   create it - that account is linked once by hand ("Linking an existing account" under "Runbooks").
-- **PKCE**, which the plugin lacks, also in `files/oidc.php`: a verifier stored with the login's
-  state, its hash as the challenge, the verifier with the code. The app is confidential too
-  (client secret, `OIDC_CLIENT_SECRET`).
+- **PKCE is the plugin's own**, switched on by a constant (`OIDC_ENABLE_PKCE`,
+  `templates/_helpers.tpl`): by itself it is on only where no older plugin settings are stored. The
+  app is confidential too (client secret, `OIDC_CLIENT_SECRET`).
 - **The login's state lives in a WordPress transient** - in Valkey when the object cache is on. A
   login under way when Valkey goes down or comes back fails once with "Invalid state"; the next
-  try works. It lasts 10 minutes, not the plugin's 3 (`files/oidc.php`, since
-  2026-12-10): registering or a first login runs through a verification mail, a new password
-  and perhaps a second factor, and came back too late. Even then a second click on the button
+  try works. It lasts 10 minutes, not the plugin's 3 (`OIDC_STATE_TIME_LIMIT`):
+  registering or a first login runs through a verification mail, a new password and perhaps a
+  second factor, and came back too late. Even then a second click on the button
   logs the user in, since the Zitadel session is still open.
 - **A break-glass administrator** per site: a local account whose address belongs to nobody in
   Zitadel, its password only in 1Password, for when Zitadel is down. It logs in with the form.

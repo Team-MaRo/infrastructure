@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Login through Single Sign-On
- * Description: Roles and profile from the identity provider, verified addresses only, PKCE.
+ * Description: Roles and profile from the identity provider, verified addresses only.
  */
 
 // What the plugin OpenID Connect Generic Client does not do itself, for the login through Zitadel.
@@ -24,16 +24,6 @@ add_filter(
 	function ( $text ) {
 		$defaults = array( 'Login with OpenID Connect', __( 'Login with OpenID Connect', 'daggerhart-openid-connect-generic' ) );
 		return in_array( $text, $defaults, true ) ? __( 'Login with Single Sign-On', 'zitadel-login' ) : $text;
-	}
-);
-
-// A login may take 10 minutes to come back instead of the plugin's 3: registering or a first
-// login runs through a verification mail, a new password and perhaps a second factor, and a
-// state that expired meanwhile ends in "Invalid state". The plugin has no constant for it.
-add_filter(
-	'option_openid_connect_generic_settings',
-	function ( $settings ) {
-		return array_merge( (array) $settings, array( 'state_time_limit' => 600 ) );
 	}
 );
 
@@ -386,56 +376,6 @@ add_filter(
 	}
 );
 {{- end }}
-
-// PKCE, which the plugin lacks: a random verifier stored with the login's state, its SHA-256 as
-// the challenge in the authorize URL, the verifier itself with the code at the token endpoint.
-// Zitadel then hands out tokens only to whoever started the login.
-function zitadel_pkce_verifier( $state ) {
-	$value = get_transient( 'openid-connect-generic-state--' . $state );
-	return is_array( $value ) ? ( $value[ $state ]['code_verifier'] ?? null ) : null;
-}
-
-function zitadel_base64url( $bytes ) {
-	return rtrim( strtr( base64_encode( $bytes ), '+/', '-_' ), '=' );
-}
-
-add_filter(
-	'openid-connect-generic-new-state-value',
-	function ( $state_value ) {
-		$state                                   = array_key_first( $state_value );
-		$state_value[ $state ]['code_verifier'] = zitadel_base64url( random_bytes( 32 ) );
-		return $state_value;
-	}
-);
-
-add_filter(
-	'openid-connect-generic-auth-url',
-	function ( $url ) {
-		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
-		$verifier = zitadel_pkce_verifier( $query['state'] ?? '' );
-		if ( ! $verifier ) {
-			return $url;
-		}
-		return $url . '&code_challenge=' . zitadel_base64url( hash( 'sha256', $verifier, true ) ) . '&code_challenge_method=S256';
-	}
-);
-
-add_filter(
-	'openid-connect-generic-alter-request',
-	function ( $request, $operation ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the plugin checks the state itself.
-		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
-		if ( 'get-authentication-token' === $operation && $state ) {
-			$verifier = zitadel_pkce_verifier( $state );
-			if ( $verifier ) {
-				$request['body']['code_verifier'] = $verifier;
-			}
-		}
-		return $request;
-	},
-	10,
-	2
-);
 
 // Which Zitadel user an account is linked to, for reading only: a row on the profile page and a
 // column in the user list. The plugin keeps the ID out of sight; linking stays a deliberate step

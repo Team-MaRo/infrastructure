@@ -137,7 +137,7 @@ variable at runtime, so each one carries the same set.
     // Client with the button beside the normal form, which stays for the break-glass admin.
     // Users are recognised by Zitadel's sub only, never linked by email - another
     // organisation's admin could give a user anyone's address; an existing account is linked
-    // once by hand. Roles, the email check and PKCE are mu-plugins/oidc.php.
+    // once by hand. Roles and the email check are mu-plugins/oidc.php.
     define( 'OIDC_CLIENT_ID', '{{ . }}' );
     define( 'OIDC_CLIENT_SECRET', getenv( 'OIDC_CLIENT_SECRET' ) );
     define( 'OIDC_CLIENT_SCOPE', 'openid profile email' );
@@ -150,6 +150,11 @@ variable at runtime, so each one carries the same set.
     define( 'OIDC_LOGIN_TYPE', 'button' );
     define( 'OIDC_LINK_EXISTING_USERS', 0 );
     define( 'OIDC_CREATE_IF_DOES_NOT_EXIST', 1 );
+    // Off by itself where the plugin's settings were stored before 3.11.4.
+    define( 'OIDC_ENABLE_PKCE', 1 );
+    // Seconds a login may take to come back, instead of 180: registering or a first login runs
+    // through a verification mail, a new password and perhaps a second factor.
+    define( 'OIDC_STATE_TIME_LIMIT', 600 );
     {{- end }}
     {{- with .Values.captcha.siteKey }}
     // The captcha (values captcha, README "Captcha"); its switches are mu-plugins/captcha.php.

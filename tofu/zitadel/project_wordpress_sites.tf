@@ -94,11 +94,11 @@ resource "zitadel_project_role" "wordpress" {
   display_name = each.value.display_name
 }
 
-# WordPress's plugin (OpenID Connect Generic Client) has no PKCE, so the app needs a client
-# secret. The one Zitadel returns at creation lands in this state, so it is regenerated once in
-# the console right after; the live secret is kept in 1Password and OpenBao
-# secret/<site>-oidc only. The plugin sends it in the request body (client_secret_post), which
-# Zitadel accepts for BASIC apps as well.
+# WordPress runs on a server and can keep a secret, so the app is confidential, with the plugin's
+# PKCE (OpenID Connect Generic Client) on top. The secret Zitadel returns at creation lands in
+# this state, so it is regenerated once in the console right after; the live secret is kept in
+# 1Password and OpenBao secret/<site>-oidc only. The plugin sends it in the request body
+# (client_secret_post), which Zitadel accepts for BASIC apps as well.
 resource "zitadel_application_oidc" "wordpress" {
   for_each = local.wordpress_sites
 
