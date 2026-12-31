@@ -183,16 +183,17 @@ endpoints:
     alerts:
       - type: ntfy
 
-  # Cap, asked for a puzzle with an invented site key: its own refusal takes Cloudflare, Traefik,
-  # Cap and Valkey (components/cap).
+  # Cap, asked for a puzzle with a real site key, d3strukt0r-portfolio's: the answer takes
+  # Cloudflare, Traefik, Cap and the key in Valkey. 404 means the site keys are gone and the sites
+  # refuse every protected form (components/cap README, "The site keys are lost").
   - name: Captcha
     group: Apps
-    url: https://cap.d3strukt0r.dev/0000000000/challenge
+    url: https://cap.d3strukt0r.dev/105fdd86a8/challenge
     method: POST
     interval: 5m
     conditions:
-      - "[STATUS] == 404"
-      - "[BODY].error == Invalid site key or secret"
+      - "[STATUS] == 200"
+      - "has([BODY].token) == true"
     alerts:
       - type: ntfy
 

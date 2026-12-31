@@ -55,15 +55,17 @@ check, nothing after the login does.
   refusals within an hour, counted by Traefik. Cap's own statistics cannot tell: with
   `ANALYTICS=redis` its dashboard and its MCP server show 0 for a site key, although the totals are
   right in Valkey (4.3.0).
-- **Gatus** asks for a puzzle with an invented site key and expects Cap's own refusal
-  ([`../gatus/config.yaml`](../gatus/config.yaml)): that answer needs Cloudflare, Traefik, Cap and
-  Valkey.
+- **Gatus** asks for a puzzle with d3strukt0r-portfolio's site key
+  ([`../gatus/config.yaml`](../gatus/config.yaml)): the answer needs Cloudflare, Traefik, Cap and
+  the key in Valkey. An invented key would not notice lost site keys, and `CapRefusingVisitors` does
+  not either (Cap answers 404, not 403).
 
 ### Privacy
 
 Cap sets no cookies. For the check it sees the visitor's address and browser, and with a token it
-keeps the address and country for up to two hours. `ANALYTICS=redis` stores hourly totals per site
-key and nothing about a visitor - enough to see whether people are being refused.
+keeps the address, country, network and the check's result until the form is sent, two hours at
+most. `ANALYTICS=redis` stores hourly totals per site key and nothing about a visitor - enough to see
+whether people are being refused.
 
 ### Secrets
 
@@ -111,14 +113,13 @@ jq -n --arg p "$(op item get 'Valkey | Prod | cap' --account my.1password.com --
 
 ### Adding an app
 
-In the dashboard, a new site key named after the app, limited to its websites. The secret is shown
-once: into the app's 1Password item, from there to `secret/<app>-cap` in OpenBao, field
-`secret-key`. The site key is public and belongs into the app's configuration. The protection
-level stays on "Balanced", then on the key's page Protection the row "Obvious bots" goes from Block to
-Flag. Both matter because of the isolated frame ("Risks"): in it Cap 4.3.0 takes its own trap for a
-bot and would refuse every visitor ([cap#446](https://github.com/tiagozip/cap/issues/446); back to
-Block once it is fixed), and "Strict" refuses everyone too (`instr_isolated`). Then solve it once in
-a normal browser: one that is remote-controlled proves nothing here.
+In the dashboard, a new project named after the app - keys in one project share block lists and
+webhooks - and in it a site key of the same name, limited to its websites. The secret is shown once:
+into the app's 1Password item, from there to `secret/<app>-cap` in OpenBao, field `secret-key`. The
+site key is public and belongs into the app's configuration. The protection level stays on
+"Balanced", never "Strict": that needs more than the isolated frame ("Risks") lets Cap see, so it
+would refuse everyone (`instr_isolated`). Then solve it once in a normal browser: one that is
+remote-controlled is refused, rightly.
 
 ### Connecting Claude
 
@@ -155,14 +156,15 @@ Which site it is, in Grafana's Explore (Loki) - the path starts with the site ke
 2. Solve it again in a normal browser. Still refused: empty the site's `captcha.siteKey` and push;
    its forms then work without a check.
 3. The reason is not stored here. A local Cap with `ANALYTICS=duckdb` names it on the event
-   (`flag_details`), as for [cap#446](https://github.com/tiagozip/cap/issues/446).
+   (`flag_details`).
 
 ### The site keys are lost
 
-If valkey-state's volume is lost, Cap runs but knows no site key: the apps refuse every protected
-form (Single Sign-On is not affected). Create each site key anew ("Adding an app"), put its ID into
-the app's values and its secret into 1Password and OpenBao. For a WordPress site in a hurry, an
-empty `captcha.siteKey` switches the check off.
+If valkey-state's volume is lost, Cap runs but knows no site key: Gatus' check "Captcha" goes red and
+the apps refuse every protected form (Single Sign-On is not affected). Create each site key anew
+("Adding an app"), put its ID into the app's values and its secret into 1Password and OpenBao, and
+d3strukt0r-portfolio's into Gatus' check. For a WordPress site in a hurry, an empty
+`captcha.siteKey` switches the check off.
 
 ### Changing the admin key
 
