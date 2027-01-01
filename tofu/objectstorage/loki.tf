@@ -1,15 +1,43 @@
-# Log storage for the prod cluster's Loki. Not versioned and not locked: logs are
-# disposable, and Loki's compactor deletes whatever is older than its retention itself, so
-# the lifecycle rule only clears parts of uploads that never completed.
+# Log storage for the prod cluster's Loki, the Kubernetes API's audit log included. Every upload is
+# locked for 30 days, for everyone: whoever takes over the cluster or the admin's machine cannot
+# remove their traces (docs/adr/0095). COMPLIANCE, unlike the snapshots' buckets, since the admin key
+# that could lift GOVERNANCE lies on that machine. So no object and not the bucket itself can be
+# deleted early, by nobody.
 resource "minio_s3_bucket" "prod_loki" {
   bucket = "d3strukt0r-prod-loki"
+
+  # Only possible at creation, and it switches versioning on permanently.
+  object_locking = true
 }
 
+resource "minio_s3_bucket_object_lock_configuration" "prod_loki" {
+  bucket              = minio_s3_bucket.prod_loki.bucket
+  object_lock_enabled = "Enabled"
+
+  rule {
+    default_retention {
+      mode = "COMPLIANCE"
+      days = 30
+    }
+  }
+}
+
+# Loki's compactor deletes what is older than its retention, which on a versioned bucket only hides
+# it. This removes the hidden version 7 days later - until then a deletion can be undone, also of
+# audit entries whose lock has ended - and then the orphaned marker.
 resource "minio_s3_bucket_lifecycle" "prod_loki" {
   bucket = minio_s3_bucket.prod_loki.bucket
 
   rule {
-    id = "abort-incomplete-uploads"
+    id = "expire-deleted-logs"
+
+    noncurrent_version_expiration {
+      noncurrent_days = 7
+    }
+
+    expiration {
+      expired_object_delete_marker = true
+    }
 
     abort_incomplete_multipart_upload {
       days_after_initiation = 7
@@ -40,6 +68,9 @@ resource "minio_s3_bucket_policy" "prod_loki" {
         Effect       = "Deny"
         NotPrincipal = { AWS = [local.admin_principal] }
         Action = [
+          "s3:DeleteObjectVersion",
+          "s3:BypassGovernanceRetention",
+          "s3:PutBucketObjectLockConfiguration",
           "s3:PutLifecycleConfiguration",
           "s3:PutBucketVersioning",
           "s3:PutBucketPolicy",

@@ -179,7 +179,7 @@ Accepted on purpose; each record says why and what would change it.
 | OpenBao's UI and API reachable from the internet | [0051](adr/0051-openbao-single-replica.md) |
 | External Secrets' store reads every secret | [0013](adr/0013-secrets-in-openbao.md) |
 | The old wedding app runs unmaintained until its successor | [its README, "Decisions"](../kubernetes/components/wedding-manuele-robine/README.md#decisions) |
-| Whoever has the admin's login can also delete the audit log that would show it | [0095](adr/0095-kubernetes-api-audit-log.md) |
+| Whoever has the admin's login can delete audit entries once their lock has ended, and a secret in a log cannot be removed before | [0095](adr/0095-kubernetes-api-audit-log.md) |
 | Cloudflare and ntfy.sh as external dependencies | [0033](adr/0033-own-dns-eventually.md), [0056](adr/0056-alert-delivery-ntfy.md) |
 | Our images are public on Docker Hub | [0022](adr/0022-images-on-docker-hub.md) |
 

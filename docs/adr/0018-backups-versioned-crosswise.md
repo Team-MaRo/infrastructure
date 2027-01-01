@@ -50,7 +50,8 @@ dumps built on 2026-11-18.
   ([`postgres/backups.yaml`](../../kubernetes/components/postgres/backups.yaml),
   [`mariadb/backups.yaml`](../../kubernetes/components/mariadb/backups.yaml)); etcd and OpenBao
   snapshots are locked against their own writers in GOVERNANCE mode, which the admin key can
-  bypass. Nothing is in COMPLIANCE mode.
+  bypass. No backup is in COMPLIANCE mode; the logs are, since 2027-01-01, as evidence after a
+  break-in ([0095](0095-kubernetes-api-audit-log.md)).
 - **A nightly SQL dump of every database**, content only, beside the physical backups, so one
   database imports anywhere; the physical backups stay the way back for the whole server. How the
   dumps are made is in the engines' READMEs

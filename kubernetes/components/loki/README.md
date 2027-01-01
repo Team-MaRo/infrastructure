@@ -32,7 +32,14 @@ kube-prometheus-stack values).
   [`values.yaml`](values.yaml)). The Kubernetes API's audit log has its own, longer one
   (`retention_stream`), because a break-in is often noticed late
   ([ADR 0095](../../../docs/adr/0095-kubernetes-api-audit-log.md));
-  the bucket's lifecycle rule only clears uploads that never completed.
+  the bucket's lifecycle rule clears uploads that never completed and what the compactor deleted.
+- **Nobody can delete a log early**: the bucket locks every upload for everyone, so whoever takes
+  over the cluster cannot remove their traces ([ADR 0095](../../../docs/adr/0095-kubernetes-api-audit-log.md);
+  the times are in [`tofu/objectstorage/loki.tf`](../../../tofu/objectstorage/loki.tf)). A deletion
+  only hides the file ("If logs were deleted" below). Loki does not notice; tried 2027-01-01 with
+  this version against a locked bucket, at Hetzner too. What Loki has not uploaded yet, up to two
+  hours, is only on its volume. **A secret that got into a log stays there** until the lock ends:
+  change the secret.
 - **Its chart's RBAC is not used.** Loki's rules sidecar would bring a ClusterRole reading every
   Secret; with the ruler and sidecar off and `rbac.namespaced`, no RBAC is rendered. Alerts on
   log lines go through Alloy's metrics and Prometheus instead
@@ -86,3 +93,22 @@ kubectl --context d3strukt0r-prod -n loki logs loki-0 | grep -i -E 'error|denied
 
 A `403` right after the key was created is Hetzner's propagation delay; anything persistent
 is the key in OpenBao `secret/loki-s3` or the bucket policy in `tofu/objectstorage/loki.tf`.
+
+### If logs were deleted
+
+A deletion only hides a file behind a delete marker, for as long as the bucket's rules say
+([`tofu/objectstorage/loki.tf`](../../../tofu/objectstorage/loki.tf)). Removing the markers brings the
+files back; only the admin key may. Take a time just before the deletion, in UTC:
+
+```sh
+s3() { aws --no-cli-pager --profile d3strukt0r-hetzner --endpoint-url https://nbg1.your-objectstorage.com s3api "$@"; }
+since=2027-01-31T12:00
+s3 list-object-versions --bucket d3strukt0r-prod-loki --output json \
+  | jq -c --arg t "$since" '[.DeleteMarkers[]? | select(.IsLatest and .LastModified >= $t) | {Key, VersionId}]
+      | range(0; length; 500) as $i | {Objects: .[$i:$i+500], Quiet: true}' \
+  | while read -r markers; do s3 delete-objects --bucket d3strukt0r-prod-loki --delete "$markers"; done
+```
+
+What Loki itself deleted since then comes back too, and its compactor deletes it again. Lost the
+volume as well? A new, empty one is enough: everything Loki needs is in the bucket (tried
+2027-01-01).

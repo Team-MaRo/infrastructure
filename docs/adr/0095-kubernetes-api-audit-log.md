@@ -41,6 +41,12 @@ It is built into Kubernetes, and Alloy, Loki and Grafana are there already.
 - **Kept longer than every other log** (`retention_stream` in
   [`loki/values.yaml`](../../kubernetes/components/loki/values.yaml)), because a break-in is often
   noticed only weeks later.
+- **Locked against deletion, for everyone** (decided 2027-01-01): Loki's whole bucket, in COMPLIANCE
+  mode. The admin had wanted that someone can always delete
+  ([0018](0018-backups-versioned-crosswise.md)), which stays the rule for backups; here the key that
+  could lift a lock lies on the machine whose theft the log should survive, and the cost is small
+  (about 1 GB for 30 days). Rather than a second copy in a locked bucket, which would need a job of
+  its own; rather than for the audit log alone, since all logs share the bucket.
 - **The break-glass certificate raises a critical alert** whenever it is used from outside the
   servers, since it should lie unused.
 
@@ -53,15 +59,21 @@ It is built into Kubernetes, and Alloy, Loki and Grafana are there already.
 - Bad, because a shell is recorded only as opened, with its start command, not what is done in it;
   SSH, OpenBao and database logins are not in it at all.
 - Bad, because a component's stolen token can read secrets unrecorded.
-- Bad, because **whoever has the admin's rights can delete the log in Loki**, whose storage key is a
-  secret on the cluster, or stop it on a server. It is evidence against a careless intruder, not a
-  thorough one, until the next stage below.
+- Bad, because the lock covers only the first part of the audit log's retention; after it, whoever has
+  the admin's rights can delete, and that can be undone for a few days.
+- Bad, because they can also stop the recording on a server; `KubernetesAuditLogStopped` says so.
+- Bad, because nobody can remove a secret or personal data from a log before the lock ends, and
+  because ending the contract with Hetzner deletes everything, locked or not.
 
 ### Confirmation
 
 Tried on 2027-01-01 in a throwaway k3s of the running version: a person's reads, shell, tunnel and
 deletion, a refused stranger, a failed login and the certificate from outside were recorded, a
 secret's value was nowhere in the file, and with a full disk the API went on answering.
+
+The lock, the same day: in throwaway buckets, one of them at Hetzner, the storage's own admin could
+neither delete a file nor shorten its lock, and after everything had been "deleted" and Loki's volume
+was gone, every line came back.
 
 ## Pros and Cons of the Options
 
@@ -83,10 +95,7 @@ secret's value was nowhere in the file, and with a full disk the API went on ans
 
 ## More Information
 
-- Next stage (not decided in detail, not built on 2027-01-01): a second copy in a bucket locked
-  against deletion for the log's whole retention, like the snapshots' buckets
-  ([`tofu/objectstorage/README.md`](../../tofu/objectstorage/README.md)) but in compliance mode, which
-  even the admin key cannot lift.
+- [`tofu/objectstorage/loki.tf`](../../tofu/objectstorage/loki.tf) - the lock and its times.
 - [`ansible/roles/k3s/README.md`, "Audit log"](../../ansible/roles/k3s/README.md#audit-log) - the
   policy and the runbooks.
 - [Kubernetes: auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)

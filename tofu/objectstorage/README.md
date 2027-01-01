@@ -9,7 +9,7 @@ own docs use.
 |---|---|---|
 | `d3strukt0r-tfstate` | bucket (created by hand, adopted through `imports.tf`) and policy | every action denied to every other key |
 | `d3strukt0r-prod-etcd` | bucket, object lock, lifecycle, policy | only the snapshot key and the admin key; the snapshot key may upload, read and delete, but not bypass the lock or change the bucket's rules |
-| `d3strukt0r-prod-loki` | bucket, lifecycle, policy | only Loki's key and the admin key; only the admin key may change the bucket |
+| `d3strukt0r-prod-loki` | bucket, object lock (nobody can lift it), lifecycle, policy | only Loki's key and the admin key; only the admin key may change the bucket or delete an old version, and not even that one within the lock |
 | `d3strukt0r-prod-tempo` | bucket, lifecycle, policy | only Tempo's key and the admin key; only the admin key may change the bucket |
 | `d3strukt0r-prod-mariadb-backups` | bucket, lifecycle (expiry), policy | only the MariaDB backup key and the admin key; only the admin key may change the bucket |
 | `d3strukt0r-prod-postgres-backups` | bucket, lifecycle, policy | only the PostgreSQL backup key and the admin key; only the admin key may change the bucket |
@@ -151,8 +151,12 @@ below). **Whether Hetzner expires current objects depends on versioning**, both 
   the admin's - the snapshot key included. A first statement shuts out every key but those
   two entirely. Object lock was only possible at creation and made versioning permanent. A
   leaked cluster key can therefore add delete markers but cannot destroy a locked snapshot.
-- **`d3strukt0r-prod-loki`: unversioned, no lock**, lifecycle rule only for incomplete
-  uploads; Loki's compactor deletes old logs. Only the admin key and Loki's key (console label
+- **`d3strukt0r-prod-loki`: object lock in COMPLIANCE mode**, the only bucket with it
+  ([`loki.tf`](loki.tf); why: [ADR 0095](../../docs/adr/0095-kubernetes-api-audit-log.md)). Nobody can
+  delete a log, shorten the lock or delete the bucket before the time is up, Hetzner's console
+  and the admin key included. Loki's compactor deletes old logs, which only hides them until the
+  lifecycle rule removes the hidden version, so a deletion can be undone ("If logs were deleted" in
+  [`kubernetes/components/loki/README.md`](../../kubernetes/components/loki/README.md#if-logs-were-deleted)). Only the admin key and Loki's key (console label
   `prod loki`, 1Password [`Hetzner | S3 | prod loki`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=obsu3brgoh5l3yxawnbbvq4wi4&h=my.1password.com), OpenBao `secret/loki-s3`) reach it.
 - **`d3strukt0r-prod-tempo`: unversioned, no lock**, like Loki's: lifecycle rule only for
   incomplete uploads; Tempo's compactor deletes traces past their retention (`retention` in

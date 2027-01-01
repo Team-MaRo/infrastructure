@@ -54,6 +54,11 @@ Chosen option: "redact before storage, keep the retention" - the one of logs and
   is for, and the people in it are the cluster's admins, not visitors
   ([0095](0095-kubernetes-api-audit-log.md)).
 
+- **A log line cannot be removed early** (2027-01-01): the logs' bucket is locked for everyone, and
+  what Loki deletes at the end of the retention stays hidden a few days longer
+  ([`tofu/objectstorage/loki.tf`](../../tofu/objectstorage/loki.tf)). One more reason to redact before
+  storage.
+
 ### Consequences
 
 - Good, because the traces hold no visitor address, and a broken rule stops traces rather than

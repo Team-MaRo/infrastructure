@@ -53,7 +53,10 @@ way to scope a Hetzner key, and a policy applies to a whole bucket.
 - **Snapshots that a cluster key writes (etcd, OpenBao) carry object lock in GOVERNANCE mode**,
   and the policy denies the governance bypass to every key but the admin's (why never COMPLIANCE:
   [0018](0018-backups-versioned-crosswise.md)).
-- App buckets are versioned; buckets whose writer prunes its own data (Loki, Tempo, the backup
+- **The logs carry object lock in COMPLIANCE mode** (2027-01-01), the one exception to that: the
+  admin key that could lift GOVERNANCE lies on the machine whose theft the log should survive
+  ([0095](0095-kubernetes-api-audit-log.md)).
+- App buckets are versioned; buckets whose writer prunes its own data (Tempo, the backup
   tools) are not, and their lifecycle rule only aborts unfinished uploads. Which bucket has what
   is the table in [`tofu/objectstorage/README.md`](../../tofu/objectstorage/README.md).
 
