@@ -85,13 +85,14 @@ comments beside them in [`defaults/main.yml`](defaults/main.yml):
   kernel's OOM killer chooses, which could hit k3s or etcd. The two disk values are k3s's,
   repeated because the map is replaced.
 - **`kubeReserved` and `systemReserved`** on the servers take memory k3s itself and the OS use
-  out of the node's allocatable, so the scheduler stops placing pods into it. The workers
-  reserve less (below).
+  out of the node's allocatable, so the scheduler stops placing pods into it. The large servers
+  reserve more, as k3s may use more there; the workers reserve less (below).
 - **`GOMEMLIMIT` for k3s on the servers** (`k3s_gomemlimit`), not a kubelet setting: an
   `Environment=` line in the systemd drop-in `/etc/systemd/system/k3s.service.d/50-ansible.conf`.
   Go otherwise lets k3s's heap grow to twice what is live before collecting. The limit is soft:
   near it Go collects more often, above it Go caps the collector at about half the CPU and lets
-  memory grow, so it never kills k3s - a live heap at the limit costs that CPU. Agents run no API
+  memory grow, so it never kills k3s - a live heap at the limit costs that CPU. So it depends on
+  the server's memory: higher on the large ones, where it has room. Agents run no API
   server or etcd and get none. `kubeReserved` is the scheduler's view of the same memory.
 - **`imageMaximumGCAge`** deletes images no container has used for that long, however full the
   disk is; without it only the kubelet's disk threshold cleans, and old versions from floating
@@ -427,9 +428,8 @@ of k3s's CPU, measured 2026-11-23). Rejected:
 - **k3s's defaults**: nothing to measure, but they are what left `prod-03` with 78 MiB and no
   eviction.
 
-Next stage (decided 2026-11-24, not built on 2026-11-30): `GOMEMLIMIT` and `kubeReserved` per
-server size - a higher limit on the large servers, since the limit buys nothing there but costs
-CPU.
+`GOMEMLIMIT` and `kubeReserved` go by the server's size (decided 2026-11-24, built 2027-01-01): a
+higher limit on the large servers, since a low one buys nothing there but costs CPU.
 
 ## Runbooks
 
