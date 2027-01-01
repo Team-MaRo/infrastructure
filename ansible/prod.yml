@@ -14,6 +14,19 @@
 # Getting a kubeconfig onto your machine is kubeconfig.yml, not this playbook: that
 # provisions a credential onto a workstation rather than configuring a server.
 
+- name: Read what the plays below need from 1Password
+  # Once for all nodes and before any of them is changed, so 1Password asks once, at the start.
+  # Read by each node where it is used, a prompt nobody confirmed stopped the play halfway through a
+  # server: its k3s settings written, but not the files they name.
+  hosts: prod
+  gather_facts: false
+  tasks:
+    - name: Read the registry's login
+      ansible.builtin.set_fact:
+        k3s_registry_password: "{{ k3s_registry_password }}"
+      run_once: true
+      no_log: true
+
 - name: Initialise the first server
   hosts: prod-01
   roles:

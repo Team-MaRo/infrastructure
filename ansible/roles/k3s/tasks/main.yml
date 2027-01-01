@@ -178,6 +178,26 @@
   register: k3s_authn
   when: not k3s_agent
 
+- name: Create the audit log's directory
+  # The API server writes the log there itself; root only, as it says who did what.
+  ansible.builtin.file:
+    path: /var/log/kubernetes/audit
+    state: directory
+    mode: "0700"
+  when: not k3s_agent
+
+- name: Write the audit policy
+  # Read by the API server through audit-policy-file in k3s_config, at start - so a change
+  # restarts k3s like the files above.
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (roles/k3s).
+      {{ k3s_audit_policy | to_nice_yaml(indent=2) }}
+    dest: /etc/rancher/k3s/audit-policy.yaml
+    mode: "0600"
+  register: k3s_audit
+  when: not k3s_agent
+
 - name: Create the k3s service drop-in directory
   # Before the install, so the installer's daemon-reload already reads the drop-in below.
   ansible.builtin.file:
@@ -206,7 +226,7 @@
   # installer names the service k3s on a server and k3s-agent on an agent.
   when: >-
     (k3s_config_dropin.changed or k3s_kubelet_dropin.changed or k3s_registries_file.changed
-     or k3s_psa.changed or k3s_authn.changed or k3s_service_dropin.changed)
+     or k3s_psa.changed or k3s_authn.changed or k3s_audit.changed or k3s_service_dropin.changed)
     and k3s_binary.stat.exists
   block:
     - name: Restart k3s

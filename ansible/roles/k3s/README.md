@@ -268,6 +268,31 @@ The everyday kubeconfig logs in through Zitadel (see "`kubeconfig.yml`" in
   issuer and retries every 10 seconds; certificates and ServiceAccount tokens work meanwhile.
   A typo in the issuer is therefore not caught at start - only a login shows it.
 
+### Audit log
+
+The API server records who did what through the API
+([0095](../../../docs/adr/0095-kubernetes-api-audit-log.md)): `k3s_audit_policy` in
+[`defaults/main.yml`](defaults/main.yml) says what, the role writes it to
+`/etc/rancher/k3s/audit-policy.yaml`, and the `audit-*` entries of `kube-apiserver-arg` point at it
+and at the log, `/var/log/kubernetes/audit/audit.log` on each server. Alloy sends it to Loki
+([`kubernetes/components/alloy/README.md`](../../../kubernetes/components/alloy/README.md)), which
+keeps it longer than other logs; Grafana's dashboard "Kubernetes audit" shows it.
+
+- **People completely, components only where it matters.** Every request of a person, of the
+  break-glass certificate and of anyone unexpected is recorded, failed logins included; the
+  cluster's own components only when they open a door into a pod or change secrets or access
+  rights. They make nearly all of the requests.
+- **Never a body** (level `Metadata`): who, when, from where, with what program, which object, the
+  result - not a secret's value. `kubectl exec` is recorded with its start command, so a password
+  never goes into that command; what is typed in the shell is not recorded.
+- **A refused request of a component is not recorded**: the policy is applied before the result is
+  known. `apiserver_request_total{code="403"}` counts them.
+- **A mistake in the policy keeps the API server from starting.** Try a change in a throwaway k3s of
+  the same version first (`rancher/k3s` with the policy mounted and the same four arguments). A
+  change restarts k3s one node at a time, like `psa.yaml`.
+- **When the disk is full the API goes on answering** and only the entries are lost (tried
+  2027-01-01); the alert `KubernetesAuditLogFailing` says so.
+
 ### Pod traffic between nodes is encrypted
 
 k3s's pod network, Flannel, runs the `wireguard-native` backend (`flannel-backend` in
@@ -384,6 +409,8 @@ Nothing to do afterwards; it only restarts the kubelet's image-age count ("Memor
   registry outages: Spegel between nodes, then zot's mirror
 - [0061](../../../docs/adr/0061-two-kubeconfigs-break-glass.md) Access when the identity provider
   is down: Zitadel daily, a local break-glass login per system
+- [0095](../../../docs/adr/0095-kubernetes-api-audit-log.md) Who did what on the cluster:
+  the Kubernetes API's audit log, people completely and components hardly
 
 **Reserve memory for k3s, never cap it, evict pods before the OOM killer** (decided
 2026-10-06, after `prod-03` went down to 78 MiB available without a single eviction;
@@ -429,3 +456,31 @@ kubectl --context d3strukt0r-prod-admin --server https://<a server's address>:64
 
 The same works with any address, even one not in the certificate, by telling `kubectl` which
 name to check it against: add `--tls-server-name api.prod.d3strukt0r.dev`.
+
+### Who did this?
+
+Grafana's dashboard "Kubernetes audit", or Explore with the datasource Loki. Searching the line
+first keeps a query cheap:
+
+```
+{job="kubernetes-audit"} |= "zitadel:<username>"                          # everything one person did
+{job="kubernetes-audit"} |= `"resource":"secrets"` |= "<secret's name>"   # who touched one secret
+{job="kubernetes-audit"} |= `"subresource":"exec"`                        # every shell into a pod
+{job="kubernetes-audit"} |= `"verb":"delete"` |= "<object's name>"        # who deleted it
+{job="kubernetes-audit"} |= `"code":401`                                  # failed logins
+```
+
+### The break-glass login was used and it was not you
+
+`BreakGlassLoginUsed` fires for every use from outside the servers, the admin's own included. If it
+was nobody you know, someone has the admin certificate, and no role or login removes it:
+
+1. See what it did, and from where: `{job="kubernetes-audit"} |= "system:admin"`. `sourceIPs` can
+   begin with addresses the client made up; the last one is real.
+2. Lock the address out: port 6443 is open only to `admin_ips`
+   ([`tofu/hcloud/README.md`](../../../tofu/hcloud/README.md)). An address inside the cluster means
+   a pod or a server is taken over.
+3. Replace the client certificate authority, which ends every client certificate:
+   [k3s's docs, "Rotating CA certificates"](https://docs.k3s.io/cli/certificate). Not tried here
+   (2027-01-01); rehearse it in a throwaway k3s first.
+4. Change every secret it read, then run `ansible-playbook kubeconfig.yml` for the new certificate.

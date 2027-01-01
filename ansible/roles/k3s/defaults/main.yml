@@ -57,6 +57,10 @@ k3s_server_args:
 # authentication-config makes the API server accept Zitadel's ID tokens (kubectl through
 # kubelogin), next to its client certificates and ServiceAccount tokens - see k3s_oidc_issuer.
 #
+# audit-policy-file and audit-log-* record who uses the API (k3s_audit_policy; README "Audit
+# log"). Alloy sends the file on, so it only has to outlast a Loki outage: 50 MB per file, two old
+# ones, ~150 MB in all.
+#
 # flannel-backend wireguard-native encrypts pod traffic between nodes; never change it
 # casually (README "Pod traffic between nodes is encrypted").
 #
@@ -72,6 +76,65 @@ k3s_config:
   kube-apiserver-arg:
     - admission-control-config-file=/etc/rancher/k3s/psa.yaml
     - authentication-config=/etc/rancher/k3s/authn.yaml
+    - audit-policy-file=/etc/rancher/k3s/audit-policy.yaml
+    - audit-log-path=/var/log/kubernetes/audit/audit.log
+    - audit-log-maxsize=50
+    - audit-log-maxbackup=2
+
+# What the API server records (README "Audit log"): people completely, the cluster's own components
+# only where it matters. The first rule that matches decides, so the order counts; Metadata is who,
+# when, from where and what, never a body. A mistake here keeps the API server from starting - try a
+# change in a throwaway k3s first.
+k3s_audit_policy:
+  apiVersion: audit.k8s.io/v1
+  kind: Policy
+  omitStages:
+    - RequestReceived
+  rules:
+    # Noise from everyone: health checks, API discovery, "may I" questions.
+    - level: None
+      nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version*", "/openapi*", "/api*", "/metrics*"]
+    - level: None
+      resources:
+        - group: authorization.k8s.io
+          resources: [selfsubjectaccessreviews, selfsubjectrulesreviews]
+    # Doors into pods, whoever opens them.
+    - level: Metadata
+      resources:
+        - group: ""
+          resources:
+            - pods/exec
+            - pods/attach
+            - pods/portforward
+            - pods/proxy
+            - pods/ephemeralcontainers
+            - services/proxy
+            - nodes/proxy
+    # Changes to secrets and to access rights, whoever makes them.
+    - level: Metadata
+      verbs: [create, update, patch, delete, deletecollection]
+      resources:
+        - group: ""
+          resources: [secrets, serviceaccounts]
+        - group: rbac.authorization.k8s.io
+          resources: [roles, rolebindings, clusterroles, clusterrolebindings]
+        - group: certificates.k8s.io
+          resources: [certificatesigningrequests, certificatesigningrequests/approval]
+    # Everything else the components do: over 2 million requests a day (2026-12-31).
+    - level: None
+      userGroups: ["system:serviceaccounts", "system:nodes"]
+    - level: None
+      users:
+        - kube-apiserver
+        - k3s-cloud-controller-manager
+        - system:apiserver
+        - system:k3s-controller
+        - system:k3s-supervisor
+        - system:kube-controller-manager
+        - system:kube-proxy
+        - system:kube-scheduler
+    # Whoever is left: people, the break-glass certificate, failed logins, anyone unexpected.
+    - level: Metadata
 
 # kubelet settings, written as a drop-in that replaces every field it names, maps included
 # (README "Memory: eviction and reservation for k3s").

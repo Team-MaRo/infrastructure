@@ -133,6 +133,7 @@ Chosen option: "...", because ...
 - [0053](0053-operators-run-twice.md) Failover blocked by a dead operator pod: two replicas of failover operators and webhooks
 - [0059](0059-night-maintenance-order.md) Automation that restarts nodes: fixed night windows that never overlap
 - [0094](0094-redundant-pairs-on-servers.md) Adding workers without thinking about hosts: redundant pairs on the servers, workers in a placement group of their own
+- [0095](0095-kubernetes-api-audit-log.md) Who did what on the cluster: the Kubernetes API's audit log, people completely and components hardly
 
 **Delivery, images and repositories**
 

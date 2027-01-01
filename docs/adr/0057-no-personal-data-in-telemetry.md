@@ -50,6 +50,10 @@ Chosen option: "redact before storage, keep the retention" - the one of logs and
   traces; Matomo's tracking requests are dropped from its nginx log, since their query strings
   are visitor data. The retention stays as it is.
 
+- **The Kubernetes API's audit log is the exception** (2027-01-01): names and addresses are what it
+  is for, and the people in it are the cluster's admins, not visitors
+  ([0095](0095-kubernetes-api-audit-log.md)).
+
 ### Consequences
 
 - Good, because the traces hold no visitor address, and a broken rule stops traces rather than
