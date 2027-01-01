@@ -122,9 +122,10 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   `loki_process_custom_break_glass_requests_total`, for `BreakGlassLoginUsed`. Local means that
   every address in `sourceIPs` is a server's own: a client can put made-up ones in front of its
   real one. Tried 2027-01-01 with the rendered configuration against a throwaway k3s and Loki:
-  6,000 of 6,000 entries arrived over several rotations of the file. **It has a sender of its own**
-  (`loki.write "audit"`) that goes on trying for hours while Loki is down, where the default one
-  gives lines up after minutes.
+  6,000 of 6,000 entries arrived over several rotations of the file.
+- **Nothing is lost while Loki is down for a few hours**: the sender (`loki.write "default"`) keeps
+  trying, where Alloy's default gives lines up after minutes, and the lines wait in the log files,
+  the audit log's file and the journal. What a file's rotation removes meanwhile is gone.
 - Alloy sends no usage statistics (`enableReporting: false`).
 
 ## Runtime

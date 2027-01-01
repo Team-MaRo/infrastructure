@@ -211,18 +211,7 @@ alloy:
           }
         }
 
-        forward_to = [loki.write.audit.receiver]
-      }
-
-      // A sender of its own that keeps trying for over 8 hours while Loki is down, where the
-      // default gives up after minutes: the entries wait in the servers' files meanwhile, and the
-      // other logs are not held up.
-      loki.write "audit" {
-        endpoint {
-          url                 = "http://loki.loki.svc:3100/loki/api/v1/push"
-          max_backoff_period  = "30s"
-          max_backoff_retries = 1000
-        }
+        forward_to = [loki.write.default.receiver]
       }
 
       // Kubernetes events, which the API keeps for an hour only. With clustering, one Alloy
@@ -234,9 +223,13 @@ alloy:
         forward_to = [loki.write.default.receiver]
       }
 
+      // Keeps trying for over 8 hours while Loki is down, where the default gives up after minutes
+      // and the lines are lost: they wait in the log files and the journal meanwhile.
       loki.write "default" {
         endpoint {
-          url = "http://loki.loki.svc:3100/loki/api/v1/push"
+          url                 = "http://loki.loki.svc:3100/loki/api/v1/push"
+          max_backoff_period  = "30s"
+          max_backoff_retries = 1000
         }
       }
 
