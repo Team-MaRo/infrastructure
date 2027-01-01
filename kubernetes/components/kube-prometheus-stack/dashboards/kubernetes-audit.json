@@ -45,7 +45,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude|system:admin\" | sub=~\"exec|attach|portforward|proxy|ephemeralcontainers\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude.*|system:admin\" | sub=~\"exec|attach|portforward|proxy|ephemeralcontainers\" [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -89,7 +89,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude|system:admin\" | resource=\"secrets\" | verb=~\"get|list|watch\" | code=\"200\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude.*|system:admin\" | resource=\"secrets\" | verb=~\"get|list|watch\" | code=\"200\" [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -133,7 +133,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | code=~\"401|403\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | code=~\"401|403\" [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -181,7 +181,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"system:admin\" | ip!~\"127\\\\.0\\\\.0\\\\.1|::1|10\\\\.0\\\\.0\\\\..*\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"system:admin\" | ip!~\"127\\\\.0\\\\.0\\\\.1|::1|10\\\\.0\\\\.0\\\\..*\" [$__range])) or vector(0)",
           "queryType": "instant"
         }
       ],
@@ -215,7 +215,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Requests per person",
-      "description": "Everything a person's kubectl, Freelens or script asked for. Claude signs in with the admin's login and acts under its own name.",
+      "description": "Everything a person's kubectl, Freelens or script asked for. \"Claude (name)\" is that person's Claude: it signs in with their login and acts under its own name.",
       "gridPos": {
         "x": 0,
         "y": 4,
@@ -229,7 +229,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (user) (count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude|system:admin\" [$__auto]))",
+          "expr": "sum by (user) (count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude.*|system:admin\" [$__auto]))",
           "legendFormat": "{{user}}",
           "queryType": "range"
         }
@@ -273,7 +273,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (user, ip) (count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude|system:admin\" [$__auto]))",
+          "expr": "sum by (user, ip) (count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude.*|system:admin\" [$__auto]))",
           "legendFormat": "{{user}} {{ip}}",
           "queryType": "range"
         }
@@ -317,7 +317,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | sub=~\"exec|attach|portforward|proxy|ephemeralcontainers\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
+          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | sub=~\"exec|attach|portforward|proxy|ephemeralcontainers\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
           "queryType": "range",
           "maxLines": 500
         }
@@ -347,7 +347,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude|system:admin\" | resource=\"secrets\" | verb=~\"get|list|watch\" | code=\"200\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
+          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | user=~\"zitadel:.*|Claude.*|system:admin\" | resource=\"secrets\" | verb=~\"get|list|watch\" | code=\"200\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
           "queryType": "range",
           "maxLines": 500
         }
@@ -377,7 +377,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | code=~\"401|403\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
+          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | code=~\"401|403\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
           "queryType": "range",
           "maxLines": 500
         }
@@ -407,7 +407,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }}{{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | verb=~\"create|update|patch|delete|deletecollection\" | sub!=\"token\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
+          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", act=\"impersonatedUser.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | label_format user=`{{ if .act }}{{ .act }} ({{ .user }}){{ else }}{{ .user }}{{ end }}` | user=~\"$user\" | verb=~\"create|update|patch|delete|deletecollection\" | sub!=\"token\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
           "queryType": "range",
           "maxLines": 500
         }
