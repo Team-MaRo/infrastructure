@@ -280,7 +280,7 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
   since Grafana's provisioning would read `${...}` as an environment variable.
 - **Dashboards of our own** are JSON files in `dashboards/`, turned into ConfigMaps labelled
   `grafana_dashboard: "1"` by the `configMapGenerator` in `kustomization.yaml`; Grafana's
-  sidecar loads them from every namespace. On 2026-12-01 two:
+  sidecar loads them from every namespace:
   - "php-fpm" - per app the workers, queued requests, requests per second, slow requests and
     php-fpm's own log with the slow-log backtraces.
   - "Memory sizing" - per workload and container the memory request and limit set now next to
@@ -294,6 +294,9 @@ status page and alerting heartbeat is [Gatus](../gatus/README.md), the logs are
     `namespace_workload_pod:kube_pod_owner:relabel`; a p95 over two weeks of the raw join would
     load Prometheus. Recorded since 2026-11-13, so the 14-day window is full from 2026-11-27 on;
     the 21-day one from 2026-12-04.
+  - "Kubernetes audit" - who did what through the Kubernetes API: requests per person and address,
+    shells into pods, secrets read, refused requests, changes, and the break-glass login
+    ([`ansible/roles/k3s/README.md`, "Audit log"](../../../ansible/roles/k3s/README.md#audit-log)).
 
   A dashboard changed in Grafana's UI is lost on restart: change the JSON instead (Grafana's
   "Export" gives it).

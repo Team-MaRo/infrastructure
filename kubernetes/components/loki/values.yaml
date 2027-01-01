@@ -38,6 +38,11 @@ loki:
     delete_request_store: s3
   limits_config:
     retention_period: 720h
+    # Who did what through the Kubernetes API: a break-in is often noticed only after weeks.
+    retention_stream:
+      - selector: '{job="kubernetes-audit"}'
+        priority: 1
+        period: 2160h
 
 # Loki finds its ring members - here only itself - through this Service's DNS name. By default
 # the name only resolves once the pod is ready, so every start logged failed joins for ~40 s,

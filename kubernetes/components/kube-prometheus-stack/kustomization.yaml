@@ -48,6 +48,12 @@ configMapGenerator:
     options:
       labels:
         grafana_dashboard: "1"
+  - name: dashboard-kubernetes-audit
+    files:
+      - dashboards/kubernetes-audit.json
+    options:
+      labels:
+        grafana_dashboard: "1"
 
 # Shared settings (shared/): the openbao store and refresh for every ExternalSecret, the
 # sync option for every monitor and rule.

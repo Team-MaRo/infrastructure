@@ -1,6 +1,7 @@
 ---
 # Alerts for Alloy: a node whose logs and traces no longer arrive, a pipeline component that
-# stopped working, and log lines or spans lost on the way.
+# stopped working, and log lines or spans lost on the way. And for what Alloy counts in the
+# Kubernetes API's audit log.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -83,3 +84,67 @@ spec:
               Check Tempo (kubectl --context d3strukt0r-prod -n tempo get pods, logs
               statefulset/tempo) and Alloy's log for otelcol errors; "failed to execute statement"
               is a redaction statement that refused spans (components/alloy/README.md).
+    - name: kubernetes-audit
+      rules:
+        # The counter Alloy makes of the audit log (values.yaml). The certificate is only in
+        # 1Password and on the servers, whose own use does not count, so every other use is either
+        # the admin in an emergency or someone who has it. A series new within the window counts
+        # with its whole value, which increase() does not see.
+        - alert: BreakGlassLoginUsed
+          expr: >-
+            sum by (node) (
+              (
+                increase(loki_process_custom_break_glass_requests_total[10m])
+                and loki_process_custom_break_glass_requests_total offset 10m
+              )
+              or
+              (
+                loki_process_custom_break_glass_requests_total
+                unless loki_process_custom_break_glass_requests_total offset 10m
+              )
+            ) > 0
+          labels:
+            severity: critical
+            namespace: kube-system
+          annotations:
+            summary: "The break-glass login to the Kubernetes API was used ({{ $labels.node }})."
+            description: >-
+              If that was you (the kubeconfig from 1Password, or Ansible's argocd.yml and
+              secrets.yml), nothing to do. If not, someone has the cluster's admin certificate:
+              ansible/roles/k3s/README.md, "The break-glass login was used and it was not you".
+        # Every request raises this counter on a server that audits, recorded or not, so silence
+        # means auditing is off there: a setting lost in a change, or someone who does not want to
+        # be seen. The counter disappears with the policy, hence the look back. Removing the audit
+        # log on purpose: silence this for those two days.
+        - alert: KubernetesAuditLogStopped
+          expr: >-
+            count by (instance) (last_over_time(apiserver_audit_level_total{job="apiserver"}[2d]))
+            and on (instance) up{job="apiserver"} == 1
+            unless on (instance) sum by (instance) (increase(apiserver_audit_level_total{job="apiserver"}[10m])) > 0
+          for: 10m
+          labels:
+            severity: critical
+            namespace: kube-system
+          annotations:
+            summary: "The API server on {{ $labels.instance }} no longer records who uses it."
+            description: >-
+              Its audit policy is gone. On that server compare /etc/rancher/k3s/audit-policy.yaml
+              and config.yaml.d/50-ansible.yaml with the k3s role (ansible-playbook prod.yml
+              --check --diff), and find out who changed them (SSH logins: Loki,
+              {job="node-journal", unit="ssh.service"}).
+        # The API server answers requests even when it cannot write their audit entries (disk
+        # full), so nothing else would show it. The metric exists only after the first error.
+        - alert: KubernetesAuditLogFailing
+          expr: >-
+            sum by (instance) (
+              (increase(apiserver_audit_error_total[15m]) and apiserver_audit_error_total offset 15m)
+              or (apiserver_audit_error_total unless apiserver_audit_error_total offset 15m)
+            ) > 0
+          labels:
+            severity: warning
+            namespace: kube-system
+          annotations:
+            summary: "The API server on {{ $labels.instance }} cannot write its audit log."
+            description: >-
+              Entries are missing meanwhile. Check the disk of that server (df -h /var/log) and
+              k3s's log (journalctl -u k3s | grep -i audit).

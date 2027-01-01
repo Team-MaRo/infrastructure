@@ -29,7 +29,9 @@ kube-prometheus-stack values).
   the ExternalSecret `loki-s3` as environment variables that `-config.expand-env` fills into
   the config. The bucket policy admits only it and the admin key.
 - **Retention is the compactor's** (`retention_period` and `delete_request_store: s3` in
-  [`values.yaml`](values.yaml));
+  [`values.yaml`](values.yaml)). The Kubernetes API's audit log has its own, longer one
+  (`retention_stream`), because a break-in is often noticed late
+  ([ADR 0095](../../../docs/adr/0095-kubernetes-api-audit-log.md));
   the bucket's lifecycle rule only clears uploads that never completed.
 - **Its chart's RBAC is not used.** Loki's rules sidecar would bring a ClusterRole reading every
   Secret; with the ruler and sidecar off and `rbac.namespaced`, no RBAC is rendered. Alerts on
@@ -60,7 +62,7 @@ kube-prometheus-stack values).
 
 ### Searching logs
 
-Every container's log, every node's journal and the cluster's events end up in Loki for its
+Every container's log, every node's journal, the API's audit log and the cluster's events end up in Loki for its
 retention, searchable in Grafana → Explore → datasource **Loki**. A few queries to start from:
 
 ```
@@ -68,6 +70,7 @@ retention, searchable in Grafana → Explore → datasource **Loki**. A few quer
 {namespace="monitoring", container="prometheus"} |= "error"  # lines containing "error"
 {job="node-journal", unit="k3s.service", node="prod-01"}   # k3s's own log on one node
 {job="node-journal", unit="ssh.service"}                   # SSH logins
+{job="kubernetes-audit"}                                   # who did what through the API
 {job="loki.source.kubernetes_events"}                      # events: scheduling, OOM kills, pulls
 ```
 

@@ -7,7 +7,8 @@ Log collection and the traces' entry on every node (`kubernetes/clusters/prod/al
 manifests fit together is in [`kubernetes/README.md`](../../README.md).
 
 Alloy runs on every node and sends that node's container logs (`/var/log/pods`) and whole
-journal (k3s, kernel, apt, sshd), plus the cluster's Kubernetes events, to Loki. Storage,
+journal (k3s, kernel, apt, sshd), plus the Kubernetes API's audit log from the servers and the
+cluster's Kubernetes events, to Loki. Storage,
 retention, labels and searching are in [`../loki/README.md`](../loki/README.md).
 
 It also receives traces: Traefik and Zitadel send their spans over OTLP (gRPC 4317, HTTP 4318)
@@ -94,7 +95,8 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   `loki.source.kubernetes_events` watching all namespaces runs on one of them. The API keeps
   events for an hour; Loki keeps them for its retention.
 - **Labels**: `namespace`, `pod`, `container`, `node`, `app` for containers; `job="node-journal"`,
-  `unit`, `node` for the journal; `job="loki.source.kubernetes_events"` for events. Anything
+  `unit`, `node` for the journal; `job="kubernetes-audit"`, `node` for the audit log;
+  `job="loki.source.kubernetes_events"` for events. Anything
   else is searched in the line, not labelled - Loki stays fast with few labels.
 - **Traefik's upload scan lines also become a counter**,
   `loki_process_custom_upload_scan_total` by `verdict` and `refused` (a `stage.match` in
@@ -111,6 +113,18 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   counter's own labels arrive renamed**: Prometheus files the line's `namespace`, `pod` and
   `container` as `exported_namespace` etc., since `namespace`, `pod` and `container` name the
   Alloy pod it scraped - filter on the `exported_` ones.
+- **The Kubernetes API's audit log** is a file on each server
+  ([`ansible/roles/k3s/README.md`, "Audit log"](../../../ansible/roles/k3s/README.md#audit-log)),
+  kept as it is: who did what, from where, is its purpose
+  ([ADR 0057](../../../docs/adr/0057-no-personal-data-in-telemetry.md)). Only the start of a
+  successful watch is dropped, since its end is logged too. **Requests with the break-glass
+  certificate from outside the servers become a counter**,
+  `loki_process_custom_break_glass_requests_total`, for `BreakGlassLoginUsed`. Local means that
+  every address in `sourceIPs` is a server's own: a client can put made-up ones in front of its
+  real one. Tried 2027-01-01 with the rendered configuration against a throwaway k3s and Loki:
+  6,000 of 6,000 entries arrived over several rotations of the file. **It has a sender of its own**
+  (`loki.write "audit"`) that goes on trying for hours while Loki is down, where the default one
+  gives lines up after minutes.
 - Alloy sends no usage statistics (`enableReporting: false`).
 
 ## Runtime
@@ -118,7 +132,7 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
 ### Alerts
 
 `pod-monitor.yaml` has Prometheus scrape every Alloy pod (job `kube-system/alloy`, label `node`);
-`rules.yaml` alerts, all warnings:
+`rules.yaml` alerts, warnings unless marked critical:
 
 - **`AlloyDown`**: a pod that has not answered - that node's logs and traces are
   not arriving. A pod missing altogether is kube-prometheus-stack's `KubeDaemonSet*` alerts.
@@ -134,6 +148,14 @@ that can be personal data, batches them and forwards them to Tempo ([`../tempo/R
   removed or renamed a function - stops Alloy from starting: then `AlloyDown` and
   kube-prometheus-stack's `KubeDaemonSet*` fire instead, logs stop too, and the pod's log says
   `could not perform the initial load successfully`.
+- **`BreakGlassLoginUsed`** (critical): the cluster's admin certificate was used from outside the
+  servers - by the admin with the kubeconfig from 1Password, by Ansible's `argocd.yml` or
+  `secrets.yml`, or by someone who should not have it
+  ([runbook](../../../ansible/roles/k3s/README.md#the-break-glass-login-was-used-and-it-was-not-you)).
+- **`KubernetesAuditLogStopped`** (critical): an API server that recorded its use before does not
+  any more, although it runs - a lost setting, or someone covering their tracks.
+- **`KubernetesAuditLogFailing`**: an API server cannot write its audit log, most likely a full
+  disk. It goes on answering, so nothing else shows it.
 
 ## Decisions
 

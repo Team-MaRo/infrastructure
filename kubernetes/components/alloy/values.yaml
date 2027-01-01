@@ -164,6 +164,67 @@ alloy:
         forward_to    = [loki.write.default.receiver]
       }
 
+      // The Kubernetes API's audit log, which only the servers have (ansible/roles/k3s README,
+      // "Audit log").
+      local.file_match "audit" {
+        path_targets = [{
+          __path__ = "/var/log/kubernetes/audit/audit.log",
+          job      = "kubernetes-audit",
+          node     = sys.env("HOSTNAME"),
+        }]
+      }
+
+      loki.source.file "audit" {
+        targets    = local.file_match.audit.targets
+        forward_to = [loki.process.audit.receiver]
+      }
+
+      loki.process "audit" {
+        stage.json {
+          expressions = { time = "stageTimestamp" }
+        }
+        stage.timestamp {
+          source = "time"
+          format = "RFC3339Nano"
+        }
+
+        // A successful watch is logged when it starts and when it ends; the end is enough.
+        stage.match {
+          selector = "{job=\"kubernetes-audit\"} |= `\"stage\":\"ResponseStarted\"` |= `\"verb\":\"watch\"` |= `\"code\":200`"
+          action   = "drop"
+        }
+
+        // The break-glass certificate used from anywhere but the servers becomes a counter for the
+        // alert BreakGlassLoginUsed (rules.yaml). A client can add addresses of its own to
+        // sourceIPs, so an entry counts as local only when all of them are.
+        stage.match {
+          selector = "{job=\"kubernetes-audit\"} |= `\"username\":\"system:admin\"` !~ `\"sourceIPs\":\\[(\"(127\\.0\\.0\\.1|::1|10\\.0\\.0\\.[0-9]+)\",?)+\\]`"
+
+          stage.metrics {
+            metric.counter {
+              name              = "break_glass_requests_total"
+              description       = "Requests to the Kubernetes API with the break-glass certificate from outside the servers."
+              match_all         = true
+              action            = "inc"
+              max_idle_duration = "24h"
+            }
+          }
+        }
+
+        forward_to = [loki.write.audit.receiver]
+      }
+
+      // A sender of its own that keeps trying for over 8 hours while Loki is down, where the
+      // default gives up after minutes: the entries wait in the servers' files meanwhile, and the
+      // other logs are not held up.
+      loki.write "audit" {
+        endpoint {
+          url                 = "http://loki.loki.svc:3100/loki/api/v1/push"
+          max_backoff_period  = "30s"
+          max_backoff_retries = 1000
+        }
+      }
+
       // Kubernetes events, which the API keeps for an hour only. With clustering, one Alloy
       // collects them.
       loki.source.kubernetes_events "cluster" {

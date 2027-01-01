@@ -1,0 +1,423 @@
+{
+  "title": "Kubernetes audit",
+  "uid": "kubernetes-audit",
+  "tags": [
+    "kubernetes",
+    "audit"
+  ],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "",
+  "schemaVersion": 39,
+  "editable": false,
+  "templating": {
+    "list": [
+      {
+        "name": "user",
+        "label": "User (regular expression)",
+        "type": "textbox",
+        "query": ".*",
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Shells and tunnels into pods",
+      "description": "exec, attach, port-forward and proxy by people, start and end of each.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | user=~\"zitadel:.*|system:admin\" | sub=~\"exec|attach|portforward|proxy|ephemeralcontainers\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Secrets read by people",
+      "description": "Requests that returned the content of one or more secrets.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | user=~\"zitadel:.*|system:admin\" | resource=\"secrets\" | verb=~\"get|list|watch\" | code=\"200\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Refused",
+      "description": "401 (login failed) and 403 (no right to do it), from anyone recorded.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | code=~\"401|403\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Break-glass login",
+      "description": "Requests with the certificate from 1Password, from outside the servers.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"system:admin\" | ip!~\"127\\\\.0\\\\.0\\\\.1|::1|10\\\\.0\\\\.0\\\\..*\" [$__range])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Requests per person",
+      "description": "Everything a person's kubectl, Freelens or script asked for.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (user) (count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | user=~\"zitadel:.*|system:admin\" [$__auto]))",
+          "legendFormat": "{{user}}",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Where they came from",
+      "description": "A new address is worth a look.",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (user, ip) (count_over_time({job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | user=~\"zitadel:.*|system:admin\" [$__auto]))",
+          "legendFormat": "{{user}} {{ip}}",
+          "queryType": "range"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "logs",
+      "title": "Shells and tunnels into pods",
+      "description": "The start command is in the entry's requestURI; what was typed in the shell is not recorded.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | sub=~\"exec|attach|portforward|proxy|ephemeralcontainers\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "wrapLogMessage": false
+      }
+    },
+    {
+      "id": 8,
+      "type": "logs",
+      "title": "Secrets read by people",
+      "description": "Who read which secret. Values are never logged.",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | user=~\"zitadel:.*|system:admin\" | resource=\"secrets\" | verb=~\"get|list|watch\" | code=\"200\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "wrapLogMessage": false
+      }
+    },
+    {
+      "id": 9,
+      "type": "logs",
+      "title": "Refused",
+      "description": "Failed logins have no user.",
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | code=~\"401|403\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "wrapLogMessage": false
+      }
+    },
+    {
+      "id": 10,
+      "type": "logs",
+      "title": "Changes",
+      "description": "By people, everything; by the cluster's components, only secrets, service accounts and access rights.",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"kubernetes-audit\"} | json user=\"user.username\", verb=\"verb\", resource=\"objectRef.resource\", sub=\"objectRef.subresource\", ns=\"objectRef.namespace\", name=\"objectRef.name\", code=\"responseStatus.code\", ip=\"sourceIPs[0]\" | user=~\"$user\" | verb=~\"create|update|patch|delete|deletecollection\" | sub!=\"token\" | line_format `{{ .user }}  {{ .verb }} {{ .resource }}{{ if .sub }}/{{ .sub }}{{ end }}  {{ .ns }}/{{ .name }}  {{ .code }}  {{ .ip }}`",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "wrapLogMessage": false
+      }
+    }
+  ]
+}
