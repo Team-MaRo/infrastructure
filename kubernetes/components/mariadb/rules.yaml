@@ -44,6 +44,21 @@ spec:
             description: >-
               A lagging replica cannot take over without losing the transactions it lacks,
               and blocks switchovers.
+        # The primary waits for the replica's confirmation on every write, and switches this status
+        # off when one does not come in time. It is the only sign of a replica that stands still
+        # while both its threads run and it reports no lag (README "Both servers died at once").
+        # max: the replica itself always reports 0.
+        - alert: MariaDBReplicaNotConfirming
+          expr: max by (namespace) (mysql_global_status_rpl_semi_sync_master_status{namespace="mariadb"}) == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "MariaDB's replica has not confirmed any write for 10 minutes."
+            description: >-
+              Writes go on, but only on the primary: if it is lost now, so are they. The replica can
+              look healthy all the same. Follow "Both servers died at once" in
+              kubernetes/components/mariadb/README.md from step 2.
         # From the operator's status conditions (kube-state-metrics' custom resource metrics,
         # configured in the kube-prometheus-stack values). Archiving stops at a file it cannot
         # read, and point-in-time recovery then stays at the last good one; writes go on. One
