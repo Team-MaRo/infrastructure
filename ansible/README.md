@@ -179,6 +179,7 @@ because the playbook writes the file whole and would otherwise clobber an existi
 | Context | Kept in | Logs in as |
 |---|---|---|
 | `d3strukt0r-prod` | `~/.kube/d3strukt0r-prod.yaml` | `zitadel:<username>`, through the browser - every day |
+| `d3strukt0r-prod-claude` | the same file | the same login, acting as `Claude` - the coding agent ([its rights](../kubernetes/components/cluster-rbac/README.md)) |
 | `d3strukt0r-prod-admin` | 1Password only: [`Kubernetes \| Prod \| Break-glass kubeconfig`](https://start.1password.com/open/i?a=RWQYBTIV4BG3RD74KLKHPJVTXU&v=rgb7ahgkjpry4bld5uyx5ya5au&i=33hxcvjzs2rzznf5y24vzegode&h=my.1password.com) | `system:admin`, a client certificate - break-glass |
 
 ```shell

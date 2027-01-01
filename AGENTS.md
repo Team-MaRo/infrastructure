@@ -213,7 +213,12 @@ strict; `tofu/cloudflare/scripts/origin-certs.sh` checks it
 ([`tofu/cloudflare/README.md`, "Design"](tofu/cloudflare/README.md#design)).
 
 **Every `kubectl` command names its context** (`--context d3strukt0r-prod`, the login through
-Zitadel) - the admin's current context may be another cluster. A command with
+Zitadel) - the admin's current context may be another cluster. **An agent uses `d3strukt0r-prod-claude`
+instead**, also where a README writes `d3strukt0r-prod`: the same login, acting as `Claude`, so the
+audit log tells the two apart and a mistake cannot change the cluster
+([`kubernetes/components/cluster-rbac/README.md`](kubernetes/components/cluster-rbac/README.md)). It
+may read and run commands in pods; for a change the admin has approved, the agent takes
+`d3strukt0r-prod` for that one command. A command with
 `d3strukt0r-prod-admin` is for the break-glass kubeconfig, which is only in 1Password and only for
 when that login does not work ("Using the break-glass kubeconfig" in
 [`ansible/README.md`](ansible/README.md#using-the-break-glass-kubeconfig)); an agent asks before

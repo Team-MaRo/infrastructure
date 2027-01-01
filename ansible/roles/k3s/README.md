@@ -463,7 +463,8 @@ Grafana's dashboard "Kubernetes audit", or Explore with the datasource Loki. Sea
 first keeps a query cheap:
 
 ```
-{job="kubernetes-audit"} |= "zitadel:<username>"                          # everything one person did
+{job="kubernetes-audit"} |= "zitadel:<username>" != "impersonatedUser"    # everything one person did
+{job="kubernetes-audit"} |= `"impersonatedUser":{"username":"Claude"`     # everything Claude did
 {job="kubernetes-audit"} |= `"resource":"secrets"` |= "<secret's name>"   # who touched one secret
 {job="kubernetes-audit"} |= `"subresource":"exec"`                        # every shell into a pod
 {job="kubernetes-audit"} |= `"verb":"delete"` |= "<object's name>"        # who deleted it

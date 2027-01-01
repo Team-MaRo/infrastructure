@@ -1,0 +1,31 @@
+---
+# What Claude, the admin's coding agent, may do under its own name: look at everything, and run
+# commands in pods. The context d3strukt0r-prod-claude (ansible/kubeconfig.yml) signs in with the
+# admin's login and acts as Claude, so the audit log tells the two apart and a mistake cannot
+# change the cluster. RBAC has no "except", so reading includes Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: claude
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: [get, list, watch]
+  - nonResourceURLs: ["*"]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [pods/exec, pods/portforward]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: claude
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: claude
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: User
+    name: Claude

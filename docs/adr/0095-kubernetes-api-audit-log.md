@@ -47,6 +47,8 @@ It is built into Kubernetes, and Alloy, Loki and Grafana are there already.
 ### Consequences
 
 - Good, because a person's every action has a name, a time and an address.
+- Good, because the admin and their coding agent, which use the same login, are told apart: the agent
+  acts as `Claude`.
 - Good, because the stolen admin certificate shows itself at its first use.
 - Bad, because a shell is recorded only as opened, with its start command, not what is done in it;
   SSH, OpenBao and database logins are not in it at all.

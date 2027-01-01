@@ -7,12 +7,14 @@ Usage: resources.py [namespace|node] [--window 14d]
 
 import json
 import math
+import os
 import subprocess
 import sys
 import time
 import urllib.parse
 
-CONTEXT = "d3strukt0r-prod"
+# Claude Code sets CLAUDECODE in its shell: Claude acts under its own name (AGENTS.md).
+CONTEXT = "d3strukt0r-prod" + ("-claude" if os.environ.get("CLAUDECODE") else "")
 PROM = "/api/v1/namespaces/monitoring/services/http:kube-prometheus-stack-prometheus:9090/proxy/api/v1/query"
 MIB = 1024 * 1024
 # Subqueries over the window sample every 30 min: every 5 min, the containers' CPU over 14 days

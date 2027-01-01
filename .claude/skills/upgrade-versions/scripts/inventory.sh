@@ -4,7 +4,8 @@
 set -euo pipefail
 
 filter=${1:-}
-ctx=d3strukt0r-prod
+# Claude Code sets CLAUDECODE in its shell: Claude acts under its own name (AGENTS.md).
+ctx=d3strukt0r-prod${CLAUDECODE:+-claude}
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

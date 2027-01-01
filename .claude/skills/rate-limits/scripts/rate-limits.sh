@@ -19,7 +19,8 @@ case $since in
   *) echo "--since takes <n>d or <n>h" >&2; exit 2 ;;
 esac
 
-ctx=d3strukt0r-prod
+# Claude Code sets CLAUDECODE in its shell: Claude acts under its own name (AGENTS.md).
+ctx=d3strukt0r-prod${CLAUDECODE:+-claude}
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

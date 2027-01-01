@@ -5,7 +5,8 @@ set -uo pipefail
 
 node=${1:?node, e.g. prod-02}
 type=${2:?server type, e.g. cx43}
-ctx=d3strukt0r-prod
+# Claude Code sets CLAUDECODE in its shell: Claude acts under its own name (AGENTS.md).
+ctx=d3strukt0r-prod${CLAUDECODE:+-claude}
 k() { kubectl --context "$ctx" "$@"; }
 h() { hcloud --context d3strukt0r-infrastructure "$@"; }
 # An empty or failed read must never look like "all clear".

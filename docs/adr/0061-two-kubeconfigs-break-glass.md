@@ -52,6 +52,9 @@ working when Zitadel is down.
   `~/.kube` and served as the everyday login). `ansible/kubeconfig.yml` puts it there and again
   before it expires
   ([`ansible/README.md`, "`kubeconfig.yml`"](../../ansible/README.md#kubeconfigyml)).
+- **An agent works under a name of its own** (2027-01-01): a second context with the same login that
+  acts as `Claude`, with the rights to read and to run commands in pods
+  ([`kubernetes/components/cluster-rbac/README.md`](../../kubernetes/components/cluster-rbac/README.md)).
 - **Every UI keeps a way in without Zitadel**, described in its README: a local admin account
   with its password in 1Password (Argo CD, Grafana, Matomo, zot, a break-glass administrator per
   WordPress site), OpenBao's root token, RabbitMQ's generated admin user, and a port-forward
